@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-18.4d5ee90">
+<meta name="app-version" content="2026-12-19.22154a7">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=08b3f8554e">
+<link rel="stylesheet" href="css/app.css?v=f262493947">
 </head>
 <body>
 
@@ -909,40 +909,8 @@
       <div id="locationSlips"></div>
     </section>
 
-    <!-- People list (0140): drawn by renderPeopleList. The All employees upload
-         below is kept as it is and moved into its place on each draw, so a file
-         part-way to publishing isn't lost when the list redraws. -->
-    <section id="tab-peoplelist">
-      <div id="peopleListAdmin"></div>
-      <section class="sx-panel" id="plUpload" style="--accent:var(--lit-amber)">
-        <header><h3>All employees upload</h3></header>
-        <dl class="cab-rules">
-          <div><dt>What it is</dt><dd>Your HR system's export of everyone who works here (from UKG, its
-            <b>All employees</b> report): name, employee number, work email, job and location.</dd></div>
-          <div><dt>What it does</dt><dd>Brings the <b>People list</b> up to date, which decides who can get in and who's on
-            <b>Training Status</b>: who's a technician and where everyone works. It also gives each
-            account its employee number, by work email.</dd></div>
-          <div><dt>When to use it</dt><dd>Whenever people join, leave, change job or move location: after a change in
-            your HR system, or once a week. If Microsoft 365 keeps the list instead, there's nothing to upload, and
-            this goes away.</dd></div>
-          <div><dt>How</dt><dd>Export <b>everyone</b>, not one location. Drop the file here and check what it would
-            change: who joins, moves and leaves. Nothing changes until you press <b>Publish</b>, and a file that would
-            take off more than a tenth of the list asks first. Anyone it doesn't have is marked as left, except people
-            added by hand.</dd></div>
-        </dl>
-        <div class="drop" id="tsDrop">
-          Drop the All employees export here, or
-          <label for="tsFile" class="drop-pick">choose the file</label>
-          <input id="tsFile" type="file" class="hidden" accept=".csv,.xlsx,.xls,text/csv">
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button class="pdf" data-template="tsEmployees">Blank all employees</button>
-        </div>
-        <div id="tsResult"></div>
-        <h4>Published now</h4>
-        <div id="tsLive"></div>
-      </section>
-    </section>
+    <!-- People list (0140): drawn by renderPeopleList -->
+    <section id="tab-peoplelist"><div id="peopleListAdmin"></div></section>
 
     <!-- Jobs (0150): drawn by renderJobs (jobs.js) -->
     <section id="tab-jobs" class="hidden">
@@ -1215,14 +1183,14 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=1ed7919f89"></script>
-<script src="js/shell.js?v=68885fa9e6"></script>
-<script src="js/location-dashboard.js?v=84289f2c40"></script>
-<script src="js/location-certifications.js?v=b0afb56711"></script>
+<script src="js/core.js?v=00ce54b89c"></script>
+<script src="js/shell.js?v=228a7173af"></script>
+<script src="js/location-dashboard.js?v=8144816a76"></script>
+<script src="js/location-certifications.js?v=b36df5d938"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
 <script src="js/operator-manuals.js?v=00476ca3e2"></script>
-<script src="js/crane-qualifications.js?v=8605d86531"></script>
-<script src="js/training-status.js?v=a9d644a146"></script>
+<script src="js/crane-qualifications.js?v=606be8c562"></script>
+<script src="js/training-status.js?v=013dc27c10"></script>
 <script src="js/forklift.js?v=4529f31244"></script>
 <script src="js/crane.js?v=294479ed28"></script>
 <script src="js/lift-plans.js?v=7339f7c93a"></script>
@@ -1244,8 +1212,8 @@
 <script src="js/fleet.js?v=1dfe259516"></script>
 <script src="js/fleet-map.js?v=32dba9aef7"></script>
 <script src="js/safety-reports.js?v=097b2da086"></script>
-<script src="js/training-dashboard.js?v=96262103bc"></script>
-<script src="js/safety-dashboard.js?v=7068aafefa"></script>
+<script src="js/training-dashboard.js?v=f8eaa73200"></script>
+<script src="js/safety-dashboard.js?v=0ded95632f"></script>
 <script src="js/safety-desk.js?v=b731cdcf03"></script>
 <script src="js/mock-schedule.js?v=04af0220b0"></script>
 <script src="js/groups-and-locations.js?v=7e4c140a30"></script>
@@ -1255,8 +1223,8 @@
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=c96f64eb2a"></script>
 <script src="js/course-catalog.js?v=3bae83a4ca"></script>
-<script src="js/training-credits.js?v=f588f01abe"></script>
-<script src="js/class-schedule.js?v=43232cdc23"></script>
+<script src="js/training-credits.js?v=f5e752aad0"></script>
+<script src="js/class-schedule.js?v=1f03e5b45a"></script>
 <script src="js/class-registration.js?v=62b0633587"></script>
 <script src="js/class-grades.js?v=fe97463e12"></script>
 <script src="js/epa-609.js?v=a75742f593"></script>
@@ -1267,14 +1235,15 @@
 <script src="js/news.js?v=fc03dc6e46"></script>
 <script src="js/agco-map.js?v=2ce094afe1"></script>
 <script src="js/agco-catalog.js?v=bba7e7a6c2"></script>
-<script src="js/my-classes.js?v=632c8ac9a0"></script>
+<script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=2931ddc835"></script>
-<script src="js/training-reports.js?v=44c59471f8"></script>
-<script src="js/imports.js?v=ed37d33064"></script>
+<script src="js/training-reports.js?v=5223ef3e90"></script>
+<script src="js/imports.js?v=2a4964560a"></script>
 <script src="js/company.js?v=9f066d3e62"></script>
-<script src="js/people-list.js?v=2ee6bcb3b8"></script>
+<script src="js/people-list.js?v=cf3334ed2e"></script>
+<script src="js/people-upload.js?v=d80d7a82b2"></script>
 <script src="js/people-picker.js?v=12b43b0e90"></script>
-<script src="js/jobs.js?v=1e5831f9ff"></script>
+<script src="js/jobs.js?v=151da468ba"></script>
 <script src="js/join.js?v=9500ee286f"></script>
 <script src="js/platform.js?v=d043b9aee8"></script>
 <script src="js/usage-agreement.js?v=b505fabe34"></script>

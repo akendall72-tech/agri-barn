@@ -275,7 +275,7 @@ function showAdmin() {
     renderPayroll, renderDirectory, renderLogins, renderSharedReminders,
     renderEvents, renderOrg, renderInspectionsAdmin,
     renderCoursesAdmin, renderSdsAdmin, renderSdsPending, renderArticlesAdmin, renderSkillsAdmin,
-    renderNewsAdmin, renderTsImport, renderTsLive, renderHandbook, renderAgcoImport, renderAgcoLive,
+    renderNewsAdmin, renderTsLive, renderHandbook, renderAgcoImport, renderAgcoLive,
     renderAgcoTechs, renderAgcoRules, renderAgcoAdded, renderAgcoBales, renderMockSchedule, renderSafetyAdmin,
     renderSafetyReportAdmin, renderSafetyReportsAdmin, renderFitnessAdmin, renderTriviaAdmin, renderFleetCheckAdmin,
     renderVehicleMapAdmin, renderManualsAdmin, renderCompanyAdmin, renderFeaturesAdmin, renderPeopleList, renderJobs, renderProgramsAdmin, renderOnboardingAdmin);
@@ -302,7 +302,7 @@ function showTraining(tab) {
   setMode("training");
   document.body.dataset.page = "training";
   evalAgreed = null; evalNotice = "";
-  safely(renderMockSchedule, renderSkillsAdmin, renderCoursesAdmin, renderArticlesAdmin, renderTsImport, renderTsLive,
+  safely(renderMockSchedule, renderSkillsAdmin, renderCoursesAdmin, renderArticlesAdmin, renderTsLive,
     renderAgcoImport, renderAgcoLive, renderAgcoTechs, renderAgcoRules, renderAgcoAdded, renderAgcoBales,
     renderTrainingOverview, renderReports, renderOltAdmin, renderGiveCredit, renderCourseCredits, renderClassSchedule, renderClassGrades, renderEpa609);
   // A tab for a feature the company hasn't switched on isn't one to land on.

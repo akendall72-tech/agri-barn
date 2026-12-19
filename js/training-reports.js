@@ -88,7 +88,7 @@ function renderRpAgco() {
     <div class="rp-head">
       <div><h2>AGCO Training Hours · ${esc(r.period)}</h2>
         <p class="note">The dealer metric: technicians with ${fmtHours(r.need)}+ AGCO hours in ${esc(r.period)}, against a goal of
-          ${r.goalPct}%. ${tsBuiltHere() ? "From the training records kept here: the history taken from UKG and the credits given and classes completed since."
+          ${r.goalPct}%. ${tsBuiltHere() ? "From the training records kept here: the history you started with, and the credits given and classes completed since."
             : `From the credits report${tsSources && tsSources.credits && tsSources.credits.exported
               ? ` exported ${esc(String(tsSources.credits.exported).replace(" MDT", ""))}` : ""}.`}</p></div>
       <div class="rp-tools">
@@ -1146,7 +1146,7 @@ function rpPdf({ title, period, orientation = "portrait" }) {
       for (let p = 1; p <= pages; p++) {
         doc.setPage(p); doc.setDrawColor(220); doc.line(M, H - M + 2, M + CW, H - M + 2);
         doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...grey);
-        doc.text(latin(`${companyLegal()}  -  ${title}  -  ${period}  -  From the UKG Training Status uploads`), M, H - M + 14);
+        doc.text(latin(`${companyLegal()}  -  ${title}  -  ${period}  -  From Training Status`), M, H - M + 14);
         doc.setFont("helvetica", "bold"); doc.text(`Page ${p} of ${pages}`, W - M, H - M + 14, { align: "right" });
       }
       doc.save(name);

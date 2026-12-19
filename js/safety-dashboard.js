@@ -736,7 +736,7 @@ function reqJobsHtml(kind, canChange) {
   </div>`;
 }
 
-// Their row on the UKG roster, where they still are on it.
+// Their row on Training Status, where they still are on it.
 function reqRoster(row) {
   return tsPeople.find(t => t.person_key === row.person_key)
     || (row.employee_number && tsPeople.find(t => t.employee_number === row.employee_number))
@@ -750,7 +750,7 @@ const reqName = (row) => { const t = reqRoster(row); return t ? `${t.first_name}
 function fkReqStatus(row) {
   const t = reqRoster(row);
   const number = (t && t.employee_number) || row.employee_number;
-  // Their emails: UKG's, the one kept with them here, and their app account's.
+  // Their emails: Training Status's, the one kept with them here, and their app account's.
   const account = number && people.find(p => p.employee_number === number);
   const emails = new Set([t && t.email, row.email, account && account.email]
     .map(e => (e || "").trim().toLowerCase()).filter(Boolean));

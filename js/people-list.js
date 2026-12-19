@@ -1,11 +1,11 @@
 // People list (migration 0140, multi-org step 5)
 //
-// Who works for the company. One feed keeps it, whichever the company uses: the
-// All employees upload (training-status.js sends it here after publishing), or
-// the company's Microsoft 365 directory (0145, below: checked and synced from
-// here, and every night by the microsoft-directory function). Anyone else is
-// added by hand. Who in a feed is who on the list is the database's answer
-// (people_list_preview, 0193), and Training Status's people follow the list.
+// Who works for the company, kept one of two ways. With Microsoft 365, its
+// directory keeps it (0145, below: checked and synced from here, and every night
+// by the microsoft-directory function), and only people it doesn't have are
+// added by hand. Without, it's kept here: a bulk upload to put everyone on it at
+// once (people-upload.js, 0194), then people added, changed (0195) and removed by hand. Who in a feed is who on the list is the
+// database's answer (people_list_preview, 0193), and Training Status's people follow the list.
 // Leavers are kept, marked as left. The admin page's People list tab is drawn
 // here, and join slips are given from it.
 
@@ -84,10 +84,12 @@ function renderPeopleList() {
   const shown = (plFilter === "left" ? gone : plFilter === "leftoff" ? leftOff : plFilter === "noaccount" ? noAccount : plFilter === "byhand" ? byHand : here)
     .filter(e => !q || [plName(e), e.email, e.employee_number, e.job, plPlace(e)].some(v => String(v || "").toLowerCase().includes(q)));
   const last = plRuns[0];
-  const feed = plFromMicrosoft() ? "Microsoft 365, every night" : "the All employees upload";
   const tile = (id, label, n, sub, colour, hot) =>
     cabTile(label, sxNum(n), sub, { colour, data: `data-pl-filter="${id}"`, on: plFilter === id, hot });
   const titles = { here: "Here now", noaccount: "No account yet", byhand: "Added by hand", left: "Left", leftoff: "Left off the list" };
+
+  // With nobody on it yet, the bulk upload comes first.
+  const upload = plFromMicrosoft() || !isOwner() ? "" : puCardHtml();
 
   // The slips sheet is printed, so it stays a plain white card, above the rest.
   box.innerHTML = plSlipSheet() + `<div class="sx cab-admin pl" style="${lit("teal")}">
@@ -95,21 +97,21 @@ function renderPeopleList() {
       <div class="sx-hero-text">
         <span class="sx-kicker">People · People list</span>
         <h2>${sxNum(here.length)} ${here.length === 1 ? "person" : "people"} here</h2>
-        <p>Everyone who works for ${esc(companyName())}, kept up to date by ${esc(feed)}${company.microsoft_tenant ? "" : " or Microsoft 365"},
-          and anyone added by hand. Being on it is what lets someone in, with a join slip or Microsoft. Nobody is ever deleted:
-          someone who drops off is marked as left. Who can sign in, and what they can do, is on
+        <p>Everyone who works for ${esc(companyName())}, ${plFromMicrosoft() ? "kept up to date by Microsoft 365, every night, and anyone added by hand"
+          : "kept here: add everyone at once with a bulk upload, then add and remove people as they come and go"}. Being on it is what lets someone in, with a join slip or Microsoft. Someone who leaves is
+          marked as left, and their records are kept. Who can sign in, and what they can do, is on
           <button type="button" class="cab-goto" data-goto-tab="people">Accounts</button>.</p>
       </div>
     </section>
     ${plError && !plMissing ? `<p class="error">${esc(plError)}</p>` : ""}
     ${plMessage ? `<p class="pf-ok">${esc(plMessage)}</p>` : ""}
     ${plProblem ? `<p class="error">${esc(plProblem)}</p>` : ""}
-    <div class="sx-tiles" style="--n:5">
+    <div class="sx-tiles" style="--n:${leftOff.length || company.microsoft_tenant ? 5 : 4}">
       ${tile("here", "Here", here.length, "On the list now", "teal")}
       ${tile("noaccount", "No account yet", noAccount.length, noAccount.length ? "Give them a join slip" : "Everyone has one", noAccount.length ? "amber" : "green", noAccount.length > 0)}
-      ${tile("byhand", "Added by hand", byHand.length, "No feed takes them off", "steel")}
+      ${tile("byhand", "Added by hand", byHand.length, plFromMicrosoft() ? "Microsoft never takes them off" : "One at a time, below", "steel")}
       ${tile("left", "Left", gone.length, "Kept, marked as left", "muted")}
-      ${tile("leftoff", "Left off", leftOff.length, "Not people: every update skips them", "slate")}
+      ${leftOff.length || company.microsoft_tenant ? tile("leftoff", "Left off", leftOff.length, "Not people: every update skips them", "slate") : ""}
     </div>
 
     <section class="sx-panel" style="${lit("teal")}">
@@ -118,36 +120,36 @@ function renderPeopleList() {
           aria-label="Search the People list" value="${esc(plQuery)}"></header>
       ${last ? `<div class="pl-run">
         <span><b>${last.undone_at ? "Undone:" : "Last change:"}</b> ${esc(new Date(last.at).toLocaleString())}${last.file ? ` from ${esc(last.file)}` : ""}
-          · ${last.joined} joined, ${last.changed} changed, ${last.left_list} left, ${last.back} back${last.by_name ? ` · ${esc(last.by_name)}` : ""}</span>
+          · ${[[last.joined, "joined"], [last.changed, "changed"], [last.left_list, "left"], [last.back, "back"]]
+            .filter(([n]) => n).map(([n, word]) => `${n} ${word}`).join(", ") || "nothing changed"}${last.by_name ? ` · ${esc(last.by_name)}` : ""}</span>
         ${!last.undone_at && last.by_name !== "migration 0140" ? `<button type="button" class="btn-secondary" data-pl-undo>Undo it</button>` : ""}
       </div>` : ""}
       ${plTwice()}
       ${plFilter === "noaccount" && noAccount.length ? `<div class="pl-actions"><button type="button"
         data-pl-slips-all ${plSlipBusy ? "disabled" : ""}>Join slips for all ${noAccount.length} with no account</button></div>` : ""}
-      ${plFilter === "leftoff" ? `<p class="note pl-leftoff-note">Accounts a feed brings that aren't people, like a test account or a
+      ${plFilter === "leftoff" ? `<p class="note pl-leftoff-note">Accounts that aren't people, like a test account or a
         shared mailbox. They aren't counted anywhere, can't get a join slip or sign in with Microsoft for a new account, and every
-        upload and Microsoft sync skips them. <b>Put back</b> returns someone to the list.</p>` : ""}
+        Microsoft sync and bulk upload skips them. <b>Put back</b> returns someone to the list.</p>` : ""}
       ${!shown.length ? `<p class="sx-empty">Nobody${q ? " matches" : plFilter === "leftoff" ? " left off" : " here"}.</p>` : `
       <div class="lc-scroll"><table class="lc-table pl-table">
-        <thead><tr><th>Name</th><th>Number</th><th>Email</th><th>Job</th><th>Location</th><th>From</th><th>Account</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Job</th><th>Location</th><th>Account</th><th></th></tr></thead>
         <tbody>${shown.map(e => { const a = plAccount(e); return `<tr class="${e.here ? "" : "pl-gone"}">
-          <td><b>${esc(plName(e))}</b>${e.left_off_at ? `<small>Left off ${esc(new Date(e.left_off_at).toLocaleDateString())}${
+          <td><b>${esc(plName(e))}</b><small>${[e.employee_number && `#${e.employee_number}`, e.email].filter(Boolean).map(esc).join(" · ")}</small>${e.left_off_at ? `<small>Left off ${esc(new Date(e.left_off_at).toLocaleDateString())}${
             e.left_off_by_name ? ` by ${esc(e.left_off_by_name)}` : ""}${e.left_off_reason ? `: ${esc(e.left_off_reason)}` : ""}</small>`
             : e.here ? "" : `<small>Left ${esc(new Date(e.left_at).toLocaleDateString())}</small>`}</td>
-          <td>${esc(e.employee_number || "")}</td><td>${esc(e.email || "")}</td><td>${esc(e.job || "")}</td><td>${esc(plPlace(e))}</td>
-          <td>${e.source === "by hand" ? "By hand" : e.source === "upload" ? "Upload" : e.source === "microsoft" ? "Microsoft" : esc(e.source)}</td>
-          <td>${!a ? `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}</td>
+          <td>${esc(e.job || "")}</td><td>${esc(plPlace(e))}</td>
+          <td>${!a ? `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}
+            <small>${e.source === "by hand" ? "Added by hand" : e.source === "microsoft" ? "From Microsoft" : "Uploaded"}</small></td>
           <td class="pl-do"><span class="cab-actions">${e.left_off_at ? (isOwner() ? `<button type="button" class="pdf" data-pl-putback="${esc(e.id)}">Put back</button>` : "")
-            : `${plSlipButton(e)}${e.source === "by hand" ? `<button type="button" class="pdf" data-pl-remove="${esc(e.id)}">Remove</button>`
-              : e.here && isOwner() ? `<button type="button" class="pdf" data-pl-leaveoff="${esc(e.id)}"
-                title="Not a person: a test account or a shared mailbox. Every update skips them">Leave off</button>` : ""}`}</span></td>
+            : `${plSlipButton(e)}${plRowButtons(e)}`}</span></td>
         </tr>`; }).join("")}</tbody>
       </table></div>`}
     </section>
 
-    ${company.microsoft_tenant && isOwner() ? plMicrosoftCard() : ""}
+    ${plFromMicrosoft() ? "" : here.length ? plHandHtml() + upload : upload + plHandHtml()}
 
-    ${plFromMicrosoft() ? "" : `<div id="plUploadSlot"></div>`}
+    ${company.microsoft_tenant && isOwner() ? plMicrosoftCard() : ""}
+    ${plFromMicrosoft() ? plHandHtml() : ""}
 
     <section class="sx-panel" style="${lit("ember")}">
       <header><h3>When someone leaves</h3></header>
@@ -155,12 +157,18 @@ function renderPeopleList() {
         <span><b>Switch off the account of someone who leaves the list</b>, and back on if they return.
           Owners' accounts are never switched off this way. Off, an owner switches accounts off by hand on Accounts.</span></label>
     </section>
+  </div>`;
+}
 
-    <section class="sx-panel" style="${lit("green")}">
+// The locations to pick from, and the one someone's at even if it's closed.
+const plPlaceOptions = (at) => allLocations.filter(l => l.is_active !== false || l.id === at)
+  .map(l => `<option value="${esc(l.id)}" ${l.id === at ? "selected" : ""}>${esc(l.name)}</option>`).join("");
+
+const plHandHtml = () => `<section class="sx-panel" style="${lit("green")}">
       <header><h3>Add someone by hand</h3></header>
-      <p class="sx-sub">For someone ${plFromMicrosoft() ? "Microsoft doesn't" : "the upload doesn't"} have yet: a new hire, a contractor. They
-        need an employee number or a work email. Type the work email they'll have if you know it: ${plFromMicrosoft()
-          ? "that's how Microsoft finds them here once their account is made" : "it takes them over when a later upload has them"}.</p>
+      <p class="sx-sub">${plFromMicrosoft() ? `For someone Microsoft doesn't have yet: a new hire, a contractor. They need an employee
+        number or a work email. Type the work email they'll have if you know it: that's how Microsoft finds them here once their account is made.`
+        : `A new hire, a contractor, anyone who's started. They need an employee number or a work email.`}</p>
       <div class="pl-fields">
         <div><label for="plFirst">First name</label><input type="text" id="plFirst" maxlength="60"></div>
         <div><label for="plLast">Last name</label><input type="text" id="plLast" maxlength="60"></div>
@@ -168,19 +176,97 @@ function renderPeopleList() {
         <div><label for="plEmail">Work email</label><input type="email" id="plEmail" maxlength="120"></div>
         <div><label for="plJob">Job</label><input type="text" id="plJob" maxlength="80"></div>
         <div><label for="plLocation">Location</label><select id="plLocation"><option value="">—</option>
-          ${allLocations.filter(l => l.is_active !== false).map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select></div>
+          ${plPlaceOptions()}</select></div>
       </div>
       <div class="pl-actions"><button type="button" id="plAdd" ${plAdding ? "disabled" : ""}>Add to the list</button></div>
-    </section>
-  </div>`;
-  // The All employees upload: the same panel each time, with any file still
-  // waiting in it. With Microsoft keeping the list there isn't one.
-  const upload = plUploadPanel || (plUploadPanel = $("plUpload"));
-  const slot = $("plUploadSlot");
-  if (upload && slot) slot.replaceWith(upload);
-  else if (upload) upload.remove();
+    </section>`;
+
+// What an owner can do to someone on the list. Anyone's details can be edited
+// (0195). Microsoft's people come and go with Microsoft, so there they're only
+// left off; anyone else is removed and put back here (0194). One typed in by
+// mistake can be deleted once removed.
+function plRowButtons(e) {
+  if (!isOwner()) return "";
+  const button = (does, words, title) => `<button type="button" class="pdf" data-pl-${does}="${esc(e.id)}"${title ? ` title="${esc(title)}"` : ""}>${words}</button>`;
+  const edit = button("edit", "Edit", "Change their name, number, email, job or location");
+  if (e.source === "microsoft" && plFromMicrosoft()) {
+    return edit + (e.here ? button("leaveoff", "Leave off", "Not a person: a test account or a shared mailbox. Every update skips them") : "");
+  }
+  if (e.here) return edit + button("remove", "Remove", "They've left: marked as left, and kept");
+  return button("back", "Put back") + edit + (e.source === "by hand" ? button("delete", "Delete", "Added by mistake: gone for good") : "");
 }
-let plUploadPanel = null;
+
+// Edit (0195): someone's details in a box over the list, so the place in it is
+// kept. The database refuses a number or email somebody else has, or one their
+// account signs in with, and asks before changing one records are kept under.
+const PL_EDIT = { plEdFirst: "first_name", plEdLast: "last_name", plEdNumber: "employee_number", plEdEmail: "email",
+  plEdJob: "job", plEdDept: "department", plEdPlace: "location_id" };
+
+function plEditOpen(row) {
+  const old = $("plEdit");
+  if (old) old.remove();
+  const known = (field) => [...new Set(plRows.filter(r => r.here && !r.left_off_at).map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+    .map(v => `<option value="${esc(v)}"></option>`).join("");
+  const text = (id, label, size, more = "") => `<div><label for="${id}">${label}</label><input type="text" id="${id}" maxlength="${size}"
+    value="${esc(row[PL_EDIT[id]] || "")}" autocomplete="off" ${more}></div>`;
+  const box = document.createElement("dialog");
+  box.id = "plEdit"; box.className = "cab-admin pl-edit"; box.setAttribute("aria-labelledby", "plEdTitle");
+  box.innerHTML = `<form class="sx-panel" style="${lit("teal")}" novalidate>
+      <header><h3 id="plEdTitle">Edit ${esc(plName(row))}</h3></header>
+      ${row.source === "microsoft" && plFromMicrosoft() ? `<p class="sx-sub">Microsoft 365 keeps this person: whatever it has for their name, work email,
+        job, department and location comes back the next night, so change those there. Their employee number, and anything blank in Microsoft, is kept here.</p>` : ""}
+      <div class="pl-fields">
+        ${text("plEdFirst", "First name", 60)}${text("plEdLast", "Last name", 60)}
+        ${text("plEdNumber", "Employee number", 20)}${text("plEdEmail", "Work email", 120, `inputmode="email" autocapitalize="off" spellcheck="false"`)}
+        ${text("plEdJob", "Job", 120, `list="plEdJobs"`)}${text("plEdDept", "Department", 120, `list="plEdDepts"`)}
+        <div><label for="plEdPlace">Location</label><select id="plEdPlace"><option value="">—</option>${plPlaceOptions(row.location_id)}</select></div>
+      </div>
+      <datalist id="plEdJobs">${known("job")}</datalist><datalist id="plEdDepts">${known("department")}</datalist>
+      <div id="plEdSays" aria-live="polite"></div>
+      <div class="pl-actions pl-edit-do"><button type="submit">Save</button><button type="button" class="ghost" data-pl-edit-close>Cancel</button></div>
+    </form>`;
+  document.body.append(box);
+  const says = $("plEdSays"), form = box.querySelector("form");
+  // What was asked is about what was typed then, so typing again takes it back.
+  form.addEventListener("input", () => { says.innerHTML = ""; });
+  form.addEventListener("submit", (e) => { e.preventDefault(); plEditSave(row, e.submitter && e.submitter.dataset.plEditRecords || null); });
+  box.addEventListener("click", (e) => { if (e.target.closest("[data-pl-edit-close]")) box.close(); });
+  box.addEventListener("close", () => box.remove());
+  box.showModal();
+}
+
+async function plEditSave(row, records) {
+  const box = $("plEdit"), says = $("plEdSays");
+  const details = {};
+  Object.entries(PL_EDIT).forEach(([id, field]) => { const v = $(id).value.trim(); if (v !== (row[field] || "")) details[field] = v; });
+  const typed = (field) => field in details ? details[field] : row[field] || "";
+  const problem = (words) => { says.innerHTML = `<p class="error">${esc(words)}</p>`; };
+  if (!Object.keys(details).length) return box.close();
+  if (!typed("first_name") && !typed("last_name")) return problem("A person on the list needs a name.");
+  if (!typed("employee_number") && !typed("email")) return problem("A person on the list needs an employee number or a work email.");
+  const buttons = [...box.querySelectorAll("button")];
+  buttons.forEach(b => { b.disabled = true; });
+  const { data, error } = await db.rpc("edit_on_people_list", { person: row.id, details, records });
+  buttons.forEach(b => { b.disabled = false; });
+  if (error) {
+    return problem(/edit_on_people_list|schema cache/i.test(error.message)
+      ? "Run migration 0195_edit_people.sql in the SQL editor first, then reload this page." : error.message);
+  }
+  if (data.ask) {
+    const one = /^1 [^,]*$/.test(data.ask);
+    says.innerHTML = `<div class="pl-ask"><p><b>${esc(data.ask)}</b> ${one ? "is" : "are"} kept under ${esc(data.under)}. Bring ${
+        one ? "it" : "them"} along, unless ${one ? "it's" : "they're"} really somebody else's.</p>
+      <div class="pl-actions pl-edit-do"><button type="submit" data-pl-edit-records="move">Bring ${one ? "it" : "them"} along</button>
+        <button type="submit" class="ghost" data-pl-edit-records="leave">Leave ${one ? "it" : "them"} there</button></div></div>`;
+    return says.querySelector("button").focus();
+  }
+  box.close();
+  const now = { ...row, ...details };
+  await plReload(!data.changed ? `Nothing about ${plName(row)} changed.`
+    : `${plName(now)} is updated.${data.account_at ? ` Their account is still at ${data.account_at}: to move it, open Accounts.` : ""}`);
+  // There's more to do, so it's brought into view.
+  if (data.account_at) document.querySelector("#peopleListAdmin .sx > .pf-ok").scrollIntoView({ block: "center" });
+}
 
 // Two rows here now with one work email: someone added by hand and brought by
 // a feed as well, from before a feed looked for them by email (0193).
@@ -357,11 +443,10 @@ function plMicrosoftCard() {
   const last = plMsLast, on = plFromMicrosoft(), waiting = plStillUploads();
   return `<section class="sx-panel" id="plMicrosoft" style="${lit("slate")}">
       <header><h3>From Microsoft 365</h3>${on ? `<span class="badge b-current">On, every night</span>` : ""}</header>
-      <p class="note">${on ? `${esc(company.name)}'s Microsoft 365 keeps this list, and Training Status's people with it, so there's no All
-          employees upload. Someone added in Microsoft is here by the next morning and can sign in with Microsoft; someone switched off or
-          removed there is marked as left. To go back to the upload, untick the box below.`
-        : `${esc(company.name)}'s Microsoft 365 is connected, so its directory can keep this list, and Training Status's people, instead of the
-          All employees upload. <b>Check what it would do</b>, say who anyone left over is, press <b>Update the list now</b>, and then tick
+      <p class="note">${on ? `${esc(company.name)}'s Microsoft 365 keeps this list, and Training Status's people with it. Someone added in Microsoft is here by the next morning and can sign in with Microsoft; someone switched off or
+          removed there is marked as left. To keep the list here instead, untick the box below.`
+        : `${esc(company.name)}'s Microsoft 365 is connected, so its directory can keep this list, and Training Status's people with it.
+          <b>Check what it would do</b>, say who anyone left over is, press <b>Update the list now</b>, and then tick
           the box.`}</p>
       <p class="note">A blank in Microsoft never wipes out what's here: someone with no Job title, Office or Employee ID there keeps the job,
         location and employee number they have on this list.</p>
@@ -369,7 +454,7 @@ function plMicrosoftCard() {
         (${esc(new Date(last.at).toLocaleString())}): ${esc(last.note)}${last.ok ? "." : ". Check it below and update the list by hand if it's right."}</p>` : ""}
       <label class="pl-setting"><input type="checkbox" id="plMsSync" ${company.microsoft_sync ? "checked" : ""} ${!on && waiting ? "disabled" : ""}>
         <span><b>Keep the list up to date from Microsoft 365, every night.</b> ${!on && waiting
-          ? `Update the list from here once first, so you've seen who it changes: ${plCount(waiting, "person is", "people are")} still the upload's.`
+          ? `Update the list from here once first, so you've seen who it changes: ${plCount(waiting, "person is", "people are")} still from a bulk upload.`
           : `It takes off at most a tenth of the list in one night (and never everyone at a location) without an owner checking it here.`}</span></label>
       <div class="pl-fields">
         <div><label for="plMsWho">Who's on the list</label><select id="plMsWho">
@@ -392,6 +477,23 @@ function plMicrosoftCard() {
       ${plMsProblem ? `<p class="error">${esc(plMsProblem)}</p>` : ""}
       ${plMsPlan ? plMsPreviewHtml() : ""}
     </section>`;
+}
+
+// What a feed would change about people already here, for its preview: a line
+// each, opening to who. Where says where the new job titles come from.
+const plMore = (title, rows) => !rows.length ? "" : `<details class="pl-ms-more"><summary>${title}</summary><ul>${rows.map(x => `<li>${x}</li>`).join("")}</ul></details>`;
+function plChangesHtml(pv, where) {
+  const kind = (id) => ((JOB_KINDS.find(k => k.id === id) || {}).label || id).toLowerCase();
+  const place = (id) => esc(locations[id] || "No location");
+  return `${pv.technicians_now !== pv.technicians_after ? `<p class="${pv.technicians_after < pv.technicians_now ? "error" : "note"}">Technicians:
+        <b>${pv.technicians_now}</b> now, <b>${pv.technicians_after}</b> after. A job title decides who's a technician, as
+        <button type="button" class="cab-goto" data-goto-tab="jobs">Jobs</button> says.</p>` : ""}
+      ${plMore(`${plCount(pv.jobs.length, "person counts", "people count")} as something else by their job title ${where}`,
+        pv.jobs.map(j => `<b>${esc(j.name)}</b>: ${esc(j.from || "no job")} (${esc(kind(j.was))}) to ${esc(j.to)} (${esc(kind(j.now))})`))}
+      ${plMore(`${plCount(pv.moved.length, "person moves", "people move")} location`,
+        pv.moved.map(m => `<b>${esc(m.name)}</b>: ${place(m.from)} to ${place(m.to)}`))}
+      ${plMore(`${plCount(pv.renamed.length, "name changes", "names change")}`, pv.renamed.map(m => `<b>${esc(m.from)}</b> to <b>${esc(m.to)}</b> (${esc(m.email || "")})`))}
+      ${plMore(`${plCount(pv.back.length, "person comes", "people come")} back, having left`, pv.back.map(n => `<b>${esc(n)}</b>`))}`;
 }
 
 const plCount = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -422,8 +524,6 @@ function plMsPreviewHtml() {
         `<option value="${esc(e.id)}" ${p.same && p.same.id === e.id ? "selected" : ""}>${esc([plName(e), e.employee_number && `#${e.employee_number}`,
           plPlace(e)].filter(Boolean).join(" · "))}</option>`).join("")}</optgroup>` : ""}</select>`;
   const noEmail = new Set((out.no_email || []).map(n => tsNameKey(n, "")));
-  const more = (title, rows) => !rows.length ? "" : `<details class="pl-ms-more"><summary>${title}</summary><ul>${rows.map(x => `<li>${x}</li>`).join("")}</ul></details>`;
-  const kind = (id) => ((JOB_KINDS.find(k => k.id === id) || {}).label || id).toLowerCase();
   const joining = fresh.filter(p => !p.same && !plMsOff.has(p.email)).length;
   return `<div class="pl-ms-preview">
       <p><b>Microsoft has ${plCount(pv.total, "person", "people")}.</b> ${pv.matched === pv.total ? "All" : pv.matched} ${pv.matched === 1 ? "is" : "are"}
@@ -451,23 +551,15 @@ function plMsPreviewHtml() {
 
       ${pv.jobs.length || pv.moved.length || pv.renamed.length || pv.numbers.length || pv.back.length || pv.unplaced.length || pv.no_place
         || pv.technicians_now !== pv.technicians_after ? `<h4>What else would change</h4>` : ""}
-      ${pv.technicians_now !== pv.technicians_after ? `<p class="${pv.technicians_after < pv.technicians_now ? "error" : "note"}">Technicians:
-        <b>${pv.technicians_now}</b> now, <b>${pv.technicians_after}</b> after. A job title decides who's a technician, as
-        <button type="button" class="cab-goto" data-goto-tab="jobs">Jobs</button> says.</p>` : ""}
-      ${more(`${plCount(pv.jobs.length, "person counts", "people count")} as something else by their job title in Microsoft`,
-        pv.jobs.map(j => `<b>${esc(j.name)}</b>: ${esc(j.from || "no job")} (${esc(kind(j.was))}) to ${esc(j.to)} (${esc(kind(j.now))})`))}
-      ${more(`${plCount(pv.moved.length, "person moves", "people move")} location`,
-        pv.moved.map(m => `<b>${esc(m.name)}</b>: ${esc(place(m.from))} to ${esc(place(m.to))}`))}
-      ${more(`${plCount(pv.renamed.length, "name changes", "names change")}`, pv.renamed.map(m => `<b>${esc(m.from)}</b> to <b>${esc(m.to)}</b> (${esc(m.email || "")})`))}
-      ${more(`${plCount(pv.numbers.length, "Employee ID")} in Microsoft ${pv.numbers.length === 1 ? "isn't" : "aren't"} used`,
+      ${plChangesHtml(pv, "in Microsoft")}
+      ${plMore(`${plCount(pv.numbers.length, "Employee ID")} in Microsoft ${pv.numbers.length === 1 ? "isn't" : "aren't"} used`,
         pv.numbers.map(m => `<b>${esc(m.name)}</b>: ${esc(m.theirs)} in Microsoft, ${m.ours ? `${esc(m.ours)} here, which stays` : "which someone else here has"}`))}
-      ${more(`${plCount(pv.back.length, "person comes", "people come")} back, having left`, pv.back.map(n => `<b>${esc(n)}</b>`))}
       ${pv.unplaced.length ? `<p class="note">These from Microsoft don't match a location here: ${esc(pv.unplaced.map(u => `${u.store} (${u.people})`).join(", "))}.
         Anyone already on the list keeps the location they have. Add the name to a location's other names on
         <button type="button" class="cab-goto" data-goto-tab="org">Groups &amp; Locations</button> to have it count.</p>` : ""}
       ${pv.no_place ? `<p class="note">${plCount(pv.no_place, "person", "people")} would have no location, so ${pv.no_place === 1 ? "is" : "are"} on no
         location's lists: fill in ${esc((PL_MS_PLACES.find(([v]) => v === plMsChoices().location_field) || [])[1] || "Office")} for them in Microsoft.</p>` : ""}
-      ${out.no_email && out.no_email.length ? more(`${plCount(out.no_email.length, "account")} left out, with no email in Microsoft`,
+      ${out.no_email && out.no_email.length ? plMore(`${plCount(out.no_email.length, "account")} left out, with no email in Microsoft`,
         out.no_email.map(esc)) : ""}
       ${out.guests || out.switched_off ? `<p class="note">Also left out: ${plCount(out.guests || 0, "guest")} and ${
         plCount(out.switched_off || 0, "account")} switched off in Microsoft.</p>` : ""}
@@ -565,6 +657,18 @@ async function plReload(message) {
   await plTrainingFollows();
 }
 
+// Someone off the list, or back on it, by hand (0194).
+async function plSetHere(row, here) {
+  plProblem = ""; plMessage = "";
+  const { data, error } = await db.rpc("remove_from_people_list", { person: row.id, remove: !here });
+  if (error) {
+    plProblem = /remove_from_people_list|schema cache/i.test(error.message)
+      ? "Run migration 0194_bulk_upload.sql in the SQL editor first, then reload this page." : error.message;
+    return renderPeopleList();
+  }
+  return plReload(`${plName(row)} is ${here ? "back on the list" : "marked as left"}.${data.accounts ? ` Their account is switched ${here ? "back on" : "off"}.` : ""}`);
+}
+
 document.addEventListener("click", async (e) => {
   const filter = e.target.closest("[data-pl-filter]");
   if (filter) { plFilter = filter.dataset.plFilter; return renderPeopleList(); }
@@ -579,25 +683,50 @@ document.addEventListener("click", async (e) => {
     const { error } = await db.from("employees").insert({ first_name: first, last_name: last, employee_number: number || null,
       email: email || null, job: $("plJob").value.trim(), location_id: place || null,
       store: place ? locations[place] || "" : "", source: "by hand" });
-    if (error) { plAdding = false; plProblem = /duplicate|unique/i.test(error.message)
-      ? "Someone with that employee number or email is already on the list." : error.message; return renderPeopleList(); }
+    if (error) {
+      const there = plRows.find(r => (number && r.employee_number === tsEmployeeNumber(number)) || (email && r.email === email));
+      plAdding = false;
+      plProblem = !/duplicate|unique/i.test(error.message) ? error.message
+        : there && there.left_off_at ? `${plName(there)} has that employee number or email, and is left off the list. Put back, under Left off, returns them.`
+        : there && !there.here ? `${plName(there)} has that employee number or email, and has left. Find them under Left and press Put back.`
+        : "Someone with that employee number or email is already on the list.";
+      return renderPeopleList();
+    }
     return plReload(`${first} ${last}`.trim() + " is on the list.");
   }
   const remove = e.target.closest("[data-pl-remove]");
   if (remove) {
     const row = plRows.find(r => r.id === remove.dataset.plRemove);
-    if (!row || !confirm(`Take ${plName(row)} off the list? Their account, if they have one, isn't touched.`)) return;
+    if (!row || !confirm(`Remove ${plName(row)}? They're marked as left and come off Training Status. Their records are kept, and Put back, under Left, `
+      + `returns them. ${!plAccount(row) ? "They have no account." : company.deactivate_leavers ? "Their account is switched off."
+        : "Their account stays on: switch it off on Accounts if it should go."}`)) return;
+    return plSetHere(row, false);
+  }
+  const edit = e.target.closest("[data-pl-edit]");
+  if (edit) {
+    const row = plRows.find(r => r.id === edit.dataset.plEdit);
+    return row && plEditOpen(row);
+  }
+  const back = e.target.closest("[data-pl-back]");
+  if (back) {
+    const row = plRows.find(r => r.id === back.dataset.plBack);
+    return row && plSetHere(row, true);
+  }
+  const gone = e.target.closest("[data-pl-delete]");
+  if (gone) {
+    const row = plRows.find(r => r.id === gone.dataset.plDelete);
+    if (!row || !confirm(`Delete ${plName(row)} from the People list for good? Only for someone added by mistake: someone who worked here stays under Left.`)) return;
     const { error } = await db.from("employees").delete().eq("id", row.id);
     if (error) { plProblem = error.message; return renderPeopleList(); }
-    return plReload(`${plName(row)} is off the list.`);
+    return plReload(`${plName(row)} is deleted from the list.`);
   }
   const leaveOff = e.target.closest("[data-pl-leaveoff]");
   if (leaveOff) {
     const row = plRows.find(r => r.id === leaveOff.dataset.plLeaveoff);
     if (!row) return;
     const reason = prompt(`Leave ${plName(row)} off the People list?\n\nFor an account that isn't a person, like a test account or a shared `
-      + "mailbox. They won't be counted anywhere, can't get a join slip or sign in with Microsoft for a new account, and every upload "
-      + "and Microsoft sync skips them. An account they already have isn't touched. Put back undoes it.\n\nWhy? (optional)",
+      + "mailbox. They won't be counted anywhere, can't get a join slip or sign in with Microsoft for a new account, and every "
+      + "Microsoft sync skips them. An account they already have isn't touched. Put back undoes it.\n\nWhy? (optional)",
       row.job && /test|shared|dummy|demo/i.test(row.job) ? row.job : "Test account");
     if (reason === null) return;
     const { error } = await db.rpc("leave_off_people_list", { employee: row.id, leave: true, reason });
@@ -711,15 +840,15 @@ document.addEventListener("change", async (e) => {
   if (e.target.id === "plMsSync") {
     const on = e.target.checked;
     if (!confirm(on ? "Every night, the People list and Training Status are brought up to date from Microsoft 365, with the choices saved here. "
-      + "The All employees upload goes away while this is on. Turn it on?"
-      : "Stop keeping the list from Microsoft 365? Nobody on it changes, and the All employees upload comes back.")) {
+      + "People it keeps are added and removed in Microsoft while this is on. Turn it on?"
+      : "Stop keeping the list from Microsoft 365? Nobody on it changes, and you add and remove people here.")) {
       e.target.checked = !on; return;
     }
     const { error } = await db.from("companies").update({ microsoft_sync: on }).eq("id", company.id);
     if (error) { plMsProblem = /column/.test(error.message) ? "Run migration 0145 first." : error.message; e.target.checked = !on; return renderPeopleList(); }
     setCompany(await db.rpc("my_company"));
     plMsMessage = on ? "The list will be brought up to date from Microsoft 365 every night, at about 2 AM Mountain."
-      : "The nightly sync is off, and the All employees upload is back, below.";
+      : "The nightly sync is off. Add and remove people here, or add a lot at once with a bulk upload, below.";
     return renderPeopleList();
   }
   if (e.target.id !== "plDeactivate") return;

@@ -7,8 +7,8 @@
 // qualification is worked out exactly as everywhere else (craneStatus, in
 // crane.js); Remove and Restore are the Crane Center's own.
 //
-// A person's location is the one their UKG store answers to (storeLocation,
-// in core.js): its name, its id, or a UKG name on Groups & Locations, so
+// A person's location is the one their store answers to (storeLocation,
+// in core.js): its name, its id, or one of its other names on Groups & Locations, so
 // Field Support's people sit under Admin, the name it has now. A store no
 // location answers to is named at the top, to be added there.
 
@@ -116,10 +116,10 @@ function renderCraneQuals() {
       <div class="quiet"><b>${all.filter(x => jobPicked(x.r, notTakenKinds) && x.state === "none").length}</b><span>${
         esc(notTakenNoun[0].toUpperCase() + notTakenNoun.slice(1))} who haven't taken it</span></div>
     </div>
-    ${unmatched.length ? `<p class="cq-unmatched">${icon("warning", 15)}<span>UKG lists ${unmatched.map(s =>
+    ${unmatched.length ? `<p class="cq-unmatched">${icon("warning", 15)}<span>The People list has ${unmatched.map(s =>
       `<b>${esc(s)}</b> (${all.filter(x => !x.loc && (x.r.store || "(blank)") === s).length})`).join(", ")} as a location, and no location here
-      answers to ${unmatched.length === 1 ? "it" : "them"}. ${isOwner() ? "Add it as a UKG name on the location it means, under Admin → Groups &amp; Locations, and they'll show there."
-      : "An owner can add it as a UKG name on Groups &amp; Locations."}</span></p>` : ""}
+      answers to ${unmatched.length === 1 ? "it" : "them"}. ${isOwner() ? "Add it to the other names of the location it means, under Admin → Groups &amp; Locations, and they'll show there."
+      : "An owner can add it to a location's other names on Groups &amp; Locations."}</span></p>` : ""}
     <div class="cq-bar">
       <input id="cqSearch" class="search" type="search" placeholder="Find someone by name, location or job" value="${esc(cqQuery)}" aria-label="Search">
       <select id="cqPlace" aria-label="Location">
@@ -139,7 +139,7 @@ function renderCraneQuals() {
       <tbody>${shown.map(x => `<tr class="cq-${x.state}">
         <td><b>${esc(x.name)}</b>${x.job ? `<small>${esc(x.job)}</small>` : ""}</td>
         <td>${esc(x.place)}${x.loc && x.r.store && storeKey(x.r.store) !== storeKey(locations[x.loc] || "")
-          ? `<small>UKG: ${esc(x.r.store)}</small>` : !x.loc ? `<small class="cq-nomatch">No matching location</small>` : ""}</td>
+          ? `<small>Listed as ${esc(x.r.store)}</small>` : !x.loc ? `<small class="cq-nomatch">No matching location</small>` : ""}</td>
         <td><span class="badge ${CQ_STATES[x.state][1]}">${CQ_STATES[x.state][0]}</span>${
           x.state === "expiring" ? `<small>${x.days === 0 ? "Runs out today" : `${x.days} day${x.days === 1 ? "" : "s"} left`}</small>`
           : x.state === "removed" && x.st.change ? `<small>${esc(x.st.change.changed_by_name || "")}: ${esc(x.st.change.reason || "")}</small>` : ""}</td>
@@ -159,7 +159,7 @@ function cqSpreadsheet() {
   const filter = CQ_FILTERS.find(f => f[0] === cqFilter) || CQ_FILTERS[0];
   const rows = cqSorted(narrowed.filter(filter[2]));
   const iso = (d) => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "";
-  downloadCSV(`Crane Qualifications ${fvToday()}.csv`, [["Name", "Job", "Location", "UKG location", "Status", "Completed", "Expires", "Required", "Work email"],
+  downloadCSV(`Crane Qualifications ${fvToday()}.csv`, [["Name", "Job", "Location", "Listed as", "Status", "Completed", "Expires", "Required", "Work email"],
     ...rows.map(x => [x.name, x.job, x.place, x.r.store || "", CQ_STATES[x.state][0], x.completed ? String(x.completed).slice(0, 10) : "",
       iso(x.st.expires), x.required ? "Yes" : "", x.r.email || ""])]);
   return rows.length;

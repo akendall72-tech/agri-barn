@@ -96,25 +96,8 @@ const DIRECTORY_COLUMNS = ["Topic", "Contact 1", "Phone #", "Contact 2", "Phone 
 const PAYROLL_COLUMNS = ["Payroll #", "Pay Period Start", "Pay Period End",
   "Paid Holiday", "Payday"];
 
-// The UKG exports. These aren't ours to design — an importer recognises a file
-// by its column headings, so a blank sheet has to carry the exact ones it looks
-// for. tsIdentify and osrRead are where those lists live; if you change a
-// heading there, change it here.
-const TS_EMPLOYEE_COLUMNS = ["Firstname", "Lastname", "Email", "Jobs", "Store", "Department", "Employee Number"];
-
-const TS_HISTORY_COLUMNS = ["Firstname", "Lastname", "Employee Number", "Email", "Course", "Date Completed",
-  "% Completed"];
-
-const TS_CREDITS_COLUMNS = ["Firstname", "Lastname", "Employee Number", "Email", "Credit Type", "Credits Number",
-  "Earned At", "Credits Rule Title", "Credits Period Cycle", "External Certificate Title"];
-
-const OSR_COLUMNS = ["Event Title", "Event City", "Status", "Event Start Date", "Event End Date",
-  "Registered", "Available Seats"];
-
-const IN_CLASS_COLUMNS = ["Firstname", "Lastname", "Employee Number", "Email", "Store", "Event Title", "Event Id",
-  "Event City", "Event Start Date", "Instructor Names"];
-
 const TEMPLATES = {
+  people: () => puTemplate(),
   tools: () => toolTemplate(),
   certs: () => [
     CERT_COLUMNS,
@@ -125,39 +108,6 @@ const TEMPLATES = {
     DIRECTORY_COLUMNS,
     ["Warranty claims", "Casey Trainer", "2085551234", "Parts desk", "2085555678"],
     ["IT help", "helpdesk@example.com", "", "", ""]
-  ],
-  tsEmployees: () => [
-    TS_EMPLOYEE_COLUMNS,
-    ["Jordan", "Miller", "jordan.miller@example.com", "4070 - Technician Master",
-     "Store - 12 - Pasco", "Service", "004217"],
-    ["Sam", "Ruiz", "sam.ruiz@example.com", "4060 - Technician", "Store - 14 - Nampa", "Service", "004388"]
-  ],
-  tsHistory: () => [
-    TS_HISTORY_COLUMNS,
-    ["Jordan", "Miller", "004217", "jordan.miller@example.com", "Lifting and Rigging ILT",
-     "3/4/2026", "100%"],
-    ["Sam", "Ruiz", "004388", "sam.ruiz@example.com", "Forklift Certification", "4/18/2026", "100%"]
-  ],
-  tsCredits: () => [
-    TS_CREDITS_COLUMNS,
-    ["Jordan", "Miller", "004217", "jordan.miller@example.com", "AGCO Training Hours", "8",
-     "2/11/2026", "AGCO Training Hours - Number of Credits: 24", "2026", "Fendt 1000 Series"],
-    ["Sam", "Ruiz", "004388", "sam.ruiz@example.com", "EPA 609", "1",
-     "6/3/2026", "EPA 609 - Number of Credits: 1", "2026", "EPA 609 Certification"]
-  ],
-  openSeat: () => [
-    ["Export date: " + usDate(new Date().toISOString().slice(0, 10))],
-    [],
-    OSR_COLUMNS,
-    ["Fendt 1000 Series Service", "Jackson, MN", "Open", "10/14/2026", "10/16/2026", "6", "4"],
-    ["Combine Header Service", "Hesston, KS", "Full", "11/3/2026", "11/5/2026", "12", "0"]
-  ],
-  inClass: () => [
-    ["Export date: " + usDate(new Date().toISOString().slice(0, 10))],
-    [],
-    IN_CLASS_COLUMNS,
-    ["Jordan", "Miller", "004217", "jordan.miller@example.com", "Store - 12 - Pasco",
-     "Fendt 1000 Series Service", "E10042", "Jackson, MN", "10/14/2026", "Chris Bauer"]
   ],
   payroll: () => [
     PAYROLL_COLUMNS,
@@ -173,6 +123,7 @@ const TEMPLATES = {
 
 // What's in the database now, in the same columns as the blank sheet.
 const EXPORTS = {
+  people: () => puExport(),
   tools: () => toolExport(),
   // The starting list as it was uploaded, to correct and upload again. Cards from driving
   // tests recorded in Agri-Barn aren't on it: an upload never touches those.
@@ -195,15 +146,11 @@ const EXPORTS = {
 };
 
 const TEMPLATE_NAMES = {
+  people: "People list",
   tools: "Special Tools",
   certs: "Forklift Certifications starting list",
   directory: "Who Does What",
-  payroll: "Payroll Calendar",
-  tsEmployees: "All Employees",
-  tsCredits: "Credits All Time",
-  tsHistory: "OLT and ILT",
-  openSeat: "Open Seat Report",
-  inClass: "In-Class Event Report"
+  payroll: "Payroll Calendar"
 };
 
 document.addEventListener("click", (event) => {

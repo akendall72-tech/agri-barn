@@ -85,13 +85,13 @@ document.addEventListener("click", (event) => {
 // draws it, and the PDF report prints it.
 function lxFigures(loc) {
   const name = lxName(loc);
-  // UKG names the location; storeLocation finds which (0132), old names included.
+  // A store's name finds its location with storeLocation (0132), old names included.
   const here = (store) => storeLocation(store) === loc;
   const byName = (a, b) => a.name.localeCompare(b.name);
   const today = new Date(new Date().toDateString()), DAY = 86400000;
   const short = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-  // Who's here: on the UKG roster at this location, and with an account here.
+  // Who's here: on the People list at this location, and with an account here.
   const roster = tsPeople.filter(r => here(r.store));
   const accounts = people.filter(p => p.location_id === loc && !p.deactivated_at);
   const emails = new Set([...roster.map(r => r.email), ...accounts.map(p => p.email)]
@@ -314,7 +314,7 @@ function renderLocationOverview() {
       <button type="button" data-lx-pdf>${icon("doc", 15)}Export PDF</button></div>
     <section class="sx-hero lx-hero">
       <div class="sx-hero-text">
-        <span class="sx-kicker">${esc(name)} · ${plural(roster.length, "person", "people")} on the UKG reports · ${plural(accounts.length, "app account")}</span>
+        <span class="sx-kicker">${esc(name)} · ${plural(roster.length, "person", "people")} on the People list · ${plural(accounts.length, "app account")}</span>
         <h2>${m.techs.length ? `${tsPct(m.pct)} have ${need}+ hours` : "No technicians yet"}</h2>
         <p>${m.techs.length ? `${m.metCount} of ${m.techs.length} technicians here. ${metGoal
           ? `<b class="ok">At or above the ${goal}% goal.</b>` : `The dealer goal is ${goal}%.`}${close.length ? ` ${close.length} ${close.length === 1 ? "is" : "are"} within 8 hours.` : ""}${
@@ -606,7 +606,7 @@ function lxReportPdf(loc) {
   doc.text(latin(`Prepared ${asOf}${profile && profile.full_name ? ` by ${profile.full_name}` : ""}`), W - M, 58, { align: "right" });
   y = 108;
   doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...grey);
-  doc.text(latin(`Training, safety, certifications and vehicles at ${f.name}: ${lxPlural(f.roster.length, "person", "people")} on the UKG reports, ${lxPlural(f.accounts.length, "app account")}.`), M, y);
+  doc.text(latin(`Training, safety, certifications and vehicles at ${f.name}: ${lxPlural(f.roster.length, "person", "people")} on the People list, ${lxPlural(f.accounts.length, "app account")}.`), M, y);
   y += 18;
 
   // The headline figures, two rows of three.

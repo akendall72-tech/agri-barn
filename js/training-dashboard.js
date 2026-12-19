@@ -31,11 +31,14 @@ function txUploads() {
   const sessions = trainingReports.agco;
   const catalog = ((agcoCatalog && agcoCatalog.source) || {}).catalog || {};
   const catalogDate = sessions ? new Date(sessions.updated_at) : agcoCatalog && agcoCatalog.updated_at ? new Date(agcoCatalog.updated_at) : null;
+  // The People list (0193, 0194): dated by Microsoft's last sync, or kept by
+  // hand, which doesn't go out of date.
+  const peopleRow = plFromMicrosoft() ? { ...block("People list", src.employees, "peoplelist"),
+    text: src.employees && src.employees.exported ? `Microsoft 365, ${src.employees.exported}` : "Microsoft 365" }
+    : { label: "People list", tab: "peoplelist", date: null, missing: !tsPeople.length,
+      text: tsPeople.length ? `${sxNum(tsPeople.length)} ${tsPeople.length === 1 ? "person" : "people"}` : "Nobody yet" };
   const rows = [
-    // Microsoft keeps it (0193), or the last All employees upload.
-    plFromMicrosoft() ? { ...block("People list", src.employees, "peoplelist"), file: "Microsoft 365",
-      text: src.employees && src.employees.exported ? `Microsoft 365, ${src.employees.exported}` : "Microsoft 365" }
-      : block("All employees", src.employees && src.employees.file === "Microsoft 365" ? { ...src.employees, file: null, exported: null } : src.employees, "peoplelist"),
+    peopleRow,
     block(src.credits && src.credits.format === "rules" ? "Credit Rules" : "Credits All Time", src.credits, "peoplelist"),
     block("OLT and ILT", src.history, "peoplelist"),
     { label: "AGCO Training Catalog", tab: "agcocatalog", date: catalogDate,
@@ -159,7 +162,7 @@ function txDrillPanel(m, { goal, need, plan, close }) {
     color = "violet";
     const without = m.techs.filter(t => !t.epa609), with609 = m.techs.filter(t => t.epa609);
     title = `EPA 609 · ${without.length} still need one`;
-    sub = `${with609.length} of ${m.techs.length} technicians have it, from the credits report`;
+    sub = `${with609.length} of ${m.techs.length} technicians have it`;
     const byPlace = (a, b) => a.store.localeCompare(b.store) || a.name.localeCompare(b.name);
     body = `<div class="tx-who">
       <div><h4>Still need EPA 609 · ${without.length}</h4>${without.length
@@ -248,7 +251,7 @@ function renderTrainingOverview() {
         <header><h3>Uploads</h3><span>${stale.length ? `${stale.length} need${stale.length === 1 ? "s" : ""} a fresh one` : "All current"}</span></header>
         <div class="tx-uploads">${uploads.map(u => `<button type="button" class="tx-upload${u.stale ? " stale" : ""}" data-tx-go="${u.tab}">
           <span><b>${esc(u.label)}</b><small>${esc(u.text)}</small></span>
-          <em>${u.missing ? "Upload" : u.days === null ? "" : u.days === 0 ? "Today" : `${u.days}d`}</em></button>`).join("")}</div>
+          <em>${u.missing ? (u.tab === "peoplelist" ? "Add" : "Upload") : u.days === null ? "" : u.days === 0 ? "Today" : `${u.days}d`}</em></button>`).join("")}</div>
       </section>
 
       <section class="sx-panel sx-full">
@@ -309,7 +312,7 @@ function txPlainOverview(box, uploads) {
         <header><h3>Uploads</h3><span>${stale.length ? `${stale.length} need${stale.length === 1 ? "s" : ""} a fresh one` : "All current"}</span></header>
         <div class="tx-uploads">${uploads.map(u => `<button type="button" class="tx-upload${u.stale ? " stale" : ""}" data-tx-go="${u.tab}">
           <span><b>${esc(u.label)}</b><small>${esc(u.text)}</small></span>
-          <em>${u.missing ? "Upload" : u.days === null ? "" : u.days === 0 ? "Today" : `${u.days}d`}</em></button>`).join("")}</div>
+          <em>${u.missing ? (u.tab === "peoplelist" ? "Add" : "Upload") : u.days === null ? "" : u.days === 0 ? "Today" : `${u.days}d`}</em></button>`).join("")}</div>
       </section>
       <section class="sx-panel" style="${lit("slate")}">
         <header><h3>Skills</h3><button type="button" class="sx-link" data-tx-go="skillsadmin">Open &rsaquo;</button></header>

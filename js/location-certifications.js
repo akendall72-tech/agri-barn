@@ -48,7 +48,7 @@ function lcDated(expires, soonDays, held = "Holds it") {
 const LC_NONE = { tone: "none", text: "", csv: "" };
 
 // Everyone at the location, each with a cell per certification. People are
-// the UKG roster at this location and the app accounts here, joined by
+// the People list at this location and the app accounts here, joined by
 // employee number, then work email.
 function lcFigures(loc) {
   const name = lxName(loc);
@@ -196,7 +196,7 @@ function renderLocationCerts() {
         : `<p class="sx-empty${lcFilter === "attention" ? " sx-clear" : ""}">${lcFilter === "attention"
           ? `${icon("checkCircle", 18)} Nothing at ${esc(name)} has run out or is about to.`
           : lcShow !== "all" ? `Nobody at ${esc(name)} has ${esc(lcColumns().find(c => c.id === lcShow).name)} on record.`
-          : `Nobody is on the UKG roster or has an app account at ${esc(name)} yet.`}</p>`}
+          : `Nobody is on the People list or has an app account at ${esc(name)} yet.`}</p>`}
       <p class="sx-sub">DOT Medical Card, Welding Certification, CPR and First Aid are optional. Each person adds their own in the app, under HR, My Certifications, with when it expires and a picture of the card; they're reminded before it runs out. Anything else they add there stays private. Forklift cards come from the Forklift Center, crane and rigging from ${esc(craneCourse())}, and EPA 609 from the Training Manager.</p>
     </section>
   </div>`;

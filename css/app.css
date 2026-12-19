@@ -64,13 +64,16 @@ body:not(.signed-in) .shell { display: none; }
   background: rgba(255,255,255,.92); backdrop-filter: saturate(160%) blur(8px);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+/* The bar never gets wider than the page: a long company name is the part that gives way. */
+.brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; min-width: 0; }
 .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--red);
               display: grid; place-items: center; color: #fff; flex: 0 0 32px; }
-.brand-name { font-weight: 800; letter-spacing: .06em; font-size: 15px; color: var(--ink); }
+.brand-name { font-weight: 800; letter-spacing: .06em; font-size: 15px; color: var(--ink);
+              min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-sub { font-size: 13px; color: var(--muted); padding-left: 10px;
-             border-left: 1px solid var(--line-strong); }
-.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+             border-left: 1px solid var(--line-strong); white-space: nowrap; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; flex: none; }
+.topbar .icon-btn { flex: none; }
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 /* Your name opens Your Account (account.js). */
 body.signed-in .who { cursor: pointer; border-radius: 10px; }
@@ -82,6 +85,7 @@ body.signed-in .who:hover .who-text b { text-decoration: underline; }
 .who-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .who-text b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-text small { font-size: 12px; color: var(--muted); }
+@media (max-width: 1099px) { .brand-sub, .who-text { display: none; } }
 .menu-btn { display: none !important; }
 
 .sidebar {
@@ -121,7 +125,8 @@ body.signed-in .who:hover .who-text b { text-decoration: underline; }
   body.nav-open .scrim { display: block; position: fixed; inset: 60px 0 0 0; background: rgba(28,25,23,.3);
                          z-index: 35; }
   .content { padding: 20px 16px 56px; }
-  .brand-sub, .who-text { display: none; }
+  /* The menu button is out, and these four are in the menu. */
+  #adminBtn, #trainingBtn, #safetyBtn, #locationBtn { display: none !important; }
 }
 
 /* ------------------------------------------------------------------ type & page headers */
@@ -1135,10 +1140,9 @@ td a { font-weight: 500; }
 
 @media (max-width: 600px) {
   .topbar { gap: 8px; padding: 0 10px; }
-  .brand-name { font-size: 14px; white-space: nowrap; }
+  .brand-name { font-size: 14px; }
   .brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
   .topbar-right { gap: 8px; }
-  #adminBtn, #safetyBtn, #trainingBtn { display: none !important; }   /* they're in the menu */
   #signOut { padding: 6px 10px; font-size: 13px; }
   .who-avatar { width: 30px; height: 30px; flex-basis: 30px; font-size: 12px; }
   .stat-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1668,7 +1672,7 @@ button.sx-attn-row:hover { background: rgba(255,255,255,.09); }
 @media (max-width: 520px) { .lx-cert-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* The Location Dashboard's report button, above the hero. */
-.lx-pdfbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.lx-pdfbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; }
 .lx-pdfbar .msg { margin: 0; color: var(--muted); font-size: 13px; }
 
 /* The Location Dashboard's Fleet panel: a row a vehicle, the most pressing first. */
@@ -4447,14 +4451,31 @@ button.pf-small { padding: 6px 12px; font-size: 13px; }
 .pl-table tr.pl-gone td { color: var(--muted); }
 .pl-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .pl-actions { margin-top: 12px; }
+@media (max-width: 600px) { .pl-actions button { max-width: 100%; height: auto; white-space: normal; } }
 @media (max-width: 760px) { .pl-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .pl-fields { grid-template-columns: minmax(0, 1fr); } }
 
 /* Join slips (0141): to hand out, and to print, cut along the dashed line. */
 .pl-do { white-space: nowrap; }
+.pl-table td, .pl-table thead th { padding-left: 10px; padding-right: 10px; }
 /* A row's buttons one above the other, the same width, so they line up down the list and the table fits. */
 .pl-do .cab-actions { display: inline-grid; grid-auto-rows: auto; gap: 6px; min-width: 112px; }
 .pl-do .cab-actions button { justify-content: center; width: 100%; }
+/* On the People list two across, a slip over both. */
+.pl-table .pl-do .cab-actions { grid-template-columns: auto 1fr; min-width: 128px; }
+.pl-table .pl-do .cab-actions button { padding-left: 10px; padding-right: 10px; }
+.pl-table .pl-do [data-pl-slip], .pl-table .pl-do [data-pl-putback] { grid-column: 1 / -1; }
+/* Edit (0195): a box over the list. */
+.pl-edit { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 16px; background: none; color: #fff; overflow: auto; }
+.pl-edit::backdrop { background: rgba(8,10,12,.6); }
+.pl-edit .sx-panel { box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+.pl-edit .error { margin: 12px 0 0; }
+@media (min-width: 481px) { .pl-edit .pl-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pl-edit-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-edit-do button { margin: 0; }
+.pl-edit:has(.pl-ask) [type=submit]:not([data-pl-edit-records]) { display: none; }
+.pl-ask { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--lit-amber) 14%, transparent); }
+.pl-ask p { margin: 0; color: #fff; font-size: 14px; }
 .pl-print { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
 .pl-slip { border: 1.5px dashed #A8A29E; border-radius: 6px; padding: 14px 16px; background: #fff; color: #1C1917; break-inside: avoid; }
 .pl-slip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 2px solid #CC0033; padding-bottom: 6px; }
@@ -4549,6 +4570,9 @@ body:not([data-features~="trivia"]) [data-feature="trivia"] { display: none !imp
 .cab-admin .msg.bad, .cab-admin .msg.error { color: var(--lit-red); }
 .cab-admin .pf-ok, .cab-admin .co-ok { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 13.5px;
   background: color-mix(in srgb, var(--lit-green) 14%, transparent); color: var(--lit-green); }
+/* Between the dark panels, on the page itself, which is light. */
+.sx.cab-admin > .pf-ok { margin: 0; background: #E6F4EA; color: #17692E; }
+.sx.cab-admin > .error { margin: 0; color: var(--red-dark); }
 .cab-admin .pl-confirm { background: color-mix(in srgb, var(--lit-amber) 14%, transparent); color: var(--lit-amber); }
 .cab-admin .pl-run { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.22); color: var(--cab-sub); }
 .cab-admin .pl-run b { color: #fff; }
@@ -4597,6 +4621,11 @@ button.cab-goto:hover { background: none; color: #fff; }
 .cab-admin .sx-tiles.six { --n: 6; }
 @container (max-width: 1100px) { .cab-admin .sx-tiles.six { --n: 3; } }
 @container (max-width: 720px) { .cab-admin .sx-tiles, .cab-admin .sx-tiles.six { --n: 2; } }
+/* On a phone, two across whatever the page asks for (an inline --n beats the rule above). */
+@container (max-width: 560px) {
+  .cab-admin .sx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cab-admin .sx-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
 /* In-Person Training (Training dashboard → Reports): the year and location
    beside the hero's words, the months as lit bars, and dark tables that end
@@ -4753,15 +4782,13 @@ button.ob-tick:hover { border-color: var(--lit-green); background: color-mix(in 
 /* A row that really is switched off or gone says so in words too; dimmed, but readable. */
 .cab-admin .lc-table tr.gone td, .cab-admin .lc-table tr.pl-gone td { opacity: .7; }
 
-/* The All employees upload on the People list (it was the Training
-   dashboard's): the drop zone and its preview on a dark panel. */
-#plUpload { margin-top: 0; }
-#plUpload .drop { margin-top: 14px; background: rgba(0,0,0,.22); border-color: rgba(255,255,255,.28); color: var(--cab-sub); }
+/* The People list's bulk upload (0194): the steps and the drop zone on a dark panel. */
+#plUpload .drop { margin-top: 8px; padding: 22px 20px; background: rgba(0,0,0,.22); border-color: rgba(255,255,255,.28); color: var(--cab-sub); }
 #plUpload .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .drop-pick { display: inline; color: var(--lit-amber); cursor: pointer; text-decoration: underline; }
-#plUpload .role { background: rgba(0,0,0,.22); border-color: rgba(255,255,255,.12); color: #fff; }
-#plUpload .ok { color: var(--lit-green); }
-#plUpload h4 { margin-top: 18px; }
+#plUpload ol.cs-steps { gap: 14px; color: var(--cab-sub); }
+#plUpload ol.cs-steps b { color: #fff; }
+.pu-left { margin: 0 0 8px; padding-left: 20px; font-size: 14px; max-height: 220px; overflow: auto; }
 
 /* The starting list of forklift certifications (0174): the steps, and what the sheet was found to hold */
 ol.cs-steps { margin: 10px 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; color: var(--ink-2); }
@@ -4863,7 +4890,8 @@ button.sk-stack .cab-chev { position: absolute; right: 16px; top: 50%; transform
 :is(.csx, .evx, .tvx, .nwx, .rmx, .omx, .hbx, .scx, .fxx) .cs-history ul { color: var(--cab-sub); }
 @container (max-width: 700px) {
   :is(.csx, .evx, .tvx, .nwx, .rmx, .omx, .hbx, .scx, .fxx) .cs-class { grid-template-columns: 58px minmax(0, 1fr); }
-  :is(.csx, .evx, .tvx, .nwx, .rmx, .omx, .hbx, .scx, .fxx) .cs-actions { grid-column: 2; flex-direction: row; flex-wrap: wrap; min-width: 0; }
+  :is(.csx, .evx, .tvx, .nwx, .rmx, .omx, .hbx, .scx, .fxx) .cs-actions { grid-column: 2; flex-direction: row; flex-wrap: wrap; min-width: 0; padding-left: 0; }
+  :is(.csx, .evx, .tvx, .nwx, .rmx, .omx, .hbx, .scx, .fxx) .cs-actions button { max-width: 100%; white-space: normal; text-align: left; }
 }
 /* The form, on its own: sections under small headings, the choices lit. */
 :is(.csx, .evx, .tvx, .nwx, .rmx, .omx, .hbx, .scx, .fxx) .cs-form h4 { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); color: var(--accent);

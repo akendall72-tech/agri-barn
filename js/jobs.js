@@ -170,7 +170,7 @@ function renderJobs() {
           set to <b>Technician</b> counts, whatever its words; one set to anything else doesn't, even with Technician in it.</dd></div>
         <div><dt>Parts and sales</dt><dd>Picked out on the reports (the <b>Parts</b> and <b>Sales</b> ticks), the Safety Manager's
           Required by job boxes and In-Person Training's averages, on the web page and in the app.</dd></div>
-        <div><dt>A new title</dt><dd>Arrives with the next All employees upload or Microsoft sync, guessed from its words. It shows
+        <div><dt>A new title</dt><dd>Arrives with someone new, a bulk upload or the Microsoft sync, guessed from its words. It shows
           under <b>Not set yet</b> until someone sets it.</dd></div>
         <div><dt>Skills</dt><dd>Keeps its own list of who's on each Skill Stack, added by location admins. This page doesn't change it.</dd></div>
       </dl>

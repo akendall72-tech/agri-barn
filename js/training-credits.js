@@ -84,9 +84,8 @@ function renderGiveCredit() {
   const typed = ($("tcCourse") || {}).value || "";
   box.innerHTML = `<div class="card tc-form" id="tcForm">
       <h2>Give credit</h2>
-      <p class="note">For a course someone completed that UKG doesn't have: a class run on paper, one taken somewhere else, or an
-        online course. It goes on their training record straight away and counts everywhere the uploads count. It stays through every
-        Training Status upload.</p>
+      <p class="note">For a course someone completed that isn't on their record: a class run on paper, one taken somewhere else, or an
+        online course. It goes on their training record straight away and counts everywhere a class does.</p>
       <div class="fields">
         <div class="wide"><label for="tcCourse">Course</label>
           <input id="tcCourse" list="tcCourses" maxlength="200" autocomplete="off" value="${esc(typed)}"

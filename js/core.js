@@ -241,7 +241,7 @@ const myLocations = () => {
 };
 const adminAt = (loc) => !!loc && isAdmin() && myLocations().includes(loc);
 
-// The location a UKG store means (0132), as the database's store_location()
+// The location a store's name means (0132), as the database's store_location()
 // decides it: by its name, then its id (made from the name it was first given,
 // so Field Support's people still find it now it's called Admin), then any of
 // its UKG names. Compared as store keys: lower case, anything but a-z and 0-9 a

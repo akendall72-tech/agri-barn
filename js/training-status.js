@@ -1,29 +1,23 @@
 // Training Status
 //
-// The three UKG exports (All employees, Credits All Time, OLT and ILT), the
-// AGCO dealer metric worked out from them, Training Status for everyone, its
-// Classes tab (the course report), and uploading the exports.
+// The AGCO dealer metric, Training Status for everyone, and its Classes tab
+// (the course report).
 
 // ---------------------------------------------------------------- training status
 //
 // Technician AGCO training hours, EPA 609 and everyone's training history
-// (migration 0043), built from three UKG exports an owner uploads on the admin
-// page's Training Status tab:
-//
-//   All employees        who everyone is, their job and store. Technicians are
-//                        the jobs that count as technicians on Admin → Jobs.
-//   Credit Rules Report  each technician's hours toward the 24-hour AGCO
-//                        training credit, and whether they hold EPA 609.
-//   OLT and ILT          every course completion, with its date.
+// (migration 0043). Its people are the People list's (0193), with their job and
+// location; technicians are the jobs that count as technicians on Admin →
+// Jobs. What they've taken is kept here: the history a company started with,
+// credit given and classes completed.
 //
 // The dealer metric: a share of technicians need the full AGCO training hours.
 //
-// Publishing turns the three into one row per employee. The database decides
-// who sees which rows: everyone their own, a location admin their location's,
-// owners everyone's. So the same page works for all three — it just shows
-// whatever came back.
+// The database decides who sees which rows: everyone their own, a location
+// admin their location's, owners everyone's. So the same page works for all
+// three: it just shows whatever came back.
 
-let tsPeople = [], tsSources = null, tsRaw = null, trainingStatusError = null;
+let tsPeople = [], tsSources = null, trainingStatusError = null;
 // Who a driving test can be about: since 0092, people who passed the online
 // course in the last 30 days and haven't been tested, from
 // forklift_eligible_people(). The same list the app uses.
@@ -47,7 +41,6 @@ let tsAgcoYears = [];
 // agcoYear: the AGCO year Summary, Technicians and Planning show; null is this
 // one. year is the History tab's class year.
 let tsState = { tab: "summary", filter: "all", store: null, everyone: false, year: null, agcoYear: null };
-let tsPending = { employees: null, credits: null, history: null };
 
 // The dealer metric: the share of technicians who need 24+ AGCO hours. AGCO
 // sets it, so it's a setting owners change on the admin page (65% by default).
@@ -68,11 +61,10 @@ const tsRequiredHours = () => {
 const tsGoal = () => tsGoalPercent() / 100;
 
 async function loadTrainingStatus() {
-  const [people, sources, plan, raw, evaluable, registered, agcoYears] = await Promise.all([
+  const [people, sources, plan, evaluable, registered, agcoYears] = await Promise.all([
     allRows(() => db.from("training_status_people").select("*").order("person_key")),
     db.rpc("training_status_sources"),
     allRows(() => db.from("training_plan_marks").select("*").order("person_key").order("id")),
-    db.from("training_status").select("*").eq("id", "current").maybeSingle(),
     db.rpc("forklift_eligible_people"),
     db.rpc("training_plan_registrations"),
     db.rpc("training_agco_years")
@@ -91,7 +83,6 @@ async function loadTrainingStatus() {
   tsAgcoYears = agcoYears.error ? [] : (agcoYears.data || []).map(Number);
   // Another year's hours are as fresh as this load.
   tsYears.clear();
-  tsRaw = raw.error ? null : raw.data;   // owners only
 }
 
 const tsRegistrations = (answer) => new Map((answer.error ? [] : answer.data || [])
@@ -185,11 +176,11 @@ const tsPlanned = (t) => !t.met && (tsPlan.has(t.key) || tsByRegistration(t));
 const tsRegisteredClasses = (t) => ((tsRegistered.get(t.key) || {}).classes || [])
   .map(c => `${c.title} (${Number(c.hours)} hrs, ${usDate(c.starts_on)})`).join(", ");
 
-// ---- reading the exports -------------------------------------------------------------
+// ---- names and numbers ---------------------------------------------------------------
 
 const tsText = (value) => String(value ?? "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
 
-// People are matched by their UKG employee number (tsEmployeeNumber), then by
+// People are matched by their employee number (tsEmployeeNumber), then by
 // work email. A name only stands in for someone with neither, which today is
 // nobody: "Andrés  Pérez-Gómez" and "andres perez gomez" are the same key.
 //
@@ -216,206 +207,7 @@ const tsEmployeeNumber = (value) => {
   return /^\d+$/.test(text) ? text.replace(/^0+/, "").padStart(6, "0") : text.toUpperCase();
 };
 
-const tsStoreName = (store) => tsText(store).replace(/^store\s*-\s*\d+\s*-\s*/i, "") || "No store";
-
-// Who's a technician: what their job title counts as on Admin → People → Jobs
-// (0150), else guessed from its words. The database marks them by the same
-// rule when they're published, whatever this says; this is for the preview.
-const tsIsTech = (job) => jobKind(job) === "technician";
-
-// Which export a file is, from its column headings — the file names don't matter.
-function tsIdentify(rows) {
-  const heads = [
-    ["employees", "employees", ["firstname", "lastname", "email", "jobs", "store"]],
-    ["history", "history", ["firstname", "lastname", "email", "course", "date completed"]],
-    // Credits All Time: every credit earned, with emails. The one to use.
-    ["credits", "all-time", ["firstname", "lastname", "email", "credit type", "credits number", "earned at"]],
-    // The older Credit Rules Report: a total per rule, names but no emails.
-    ["credits", "rules", ["first name", "last name", "credit rule", "credits", "completion"]]
-  ];
-  for (let i = 0; i < Math.min(rows.length, 40); i++) {
-    const row = (rows[i] || []).map(c => tsText(c).toLowerCase());
-    for (const [kind, format, names] of heads) {
-      if (names.every(n => row.includes(n))) {
-        const col = Object.fromEntries(row.map((name, index) => [name, index]));
-        return { kind, format, headerIndex: i, col };
-      }
-    }
-  }
-  return null;
-}
-
-// "Export Date: Sep 18, 2026 MDT" from the lines above the table.
-function tsExported(rows, headerIndex) {
-  for (const row of rows.slice(0, headerIndex)) {
-    const m = /^export date:\s*(.+)$/i.exec(tsText((row || [])[0]));
-    if (m) return m[1];
-  }
-  return "";
-}
-
-// "2026-09-14 16:41:59 MDT", a spreadsheet date, or anything a browser reads.
-function tsDate(value) {
-  const text = tsText(value);
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const serial = excelDate(value);
-  if (serial) return serial;
-  const parsed = text ? new Date(text) : null;
-  return parsed && !isNaN(parsed) ? parsed.toISOString().slice(0, 10) : null;
-}
-
-function tsParse(rows, file) {
-  const found = tsIdentify(rows);
-  if (!found) return null;
-  const { kind, format, headerIndex, col } = found;
-  const get = (row, name) => tsText(row[col[name]]);
-  // Exports from before UKG added the column have none; everyone falls back to email.
-  const number = (row) => "employee number" in col ? tsEmployeeNumber(row[col["employee number"]]) : "";
-  const body = rows.slice(headerIndex + 1).filter(r => r && r.some(c => tsText(c)));
-  const meta = { file: file.name, exported: tsExported(rows, headerIndex) };
-
-  if (kind === "employees") {
-    const list = body.map(r => ({
-      first: get(r, "firstname"), last: get(r, "lastname"), email: get(r, "email").toLowerCase(),
-      number: number(r),
-      department: tsText(r[col["department"]]).replace(/^department\s*-\s*\d+\s*-\s*/i, ""),
-      job: get(r, "jobs"), store: tsStoreName(get(r, "store"))
-    })).filter(p => p.first || p.last);
-    return { kind, data: { ...meta, rows: list } };
-  }
-
-  if (kind === "history") {
-    const list = body.map(r => ({
-      email: get(r, "email").toLowerCase(), number: number(r), first: get(r, "firstname"), last: get(r, "lastname"),
-      course: get(r, "course"), completed: tsDate(r[col["date completed"]]),
-      percent: parseFloat(get(r, "% completed")) || 0
-    })).filter(h => h.course && h.completed && (h.percent >= 100 || !("% completed" in col)))
-      .map(({ percent: _percent, ...h }) => h);
-    return { kind, data: { ...meta, rows: list } };
-  }
-
-  if (format === "all-time") {
-    // One row per credit ever earned. AGCO hours count toward the calendar
-    // year they're earned in — the year the export was taken — and EPA 609
-    // counts for life.
-    const yearOf = (text) => (/\b(20\d\d)\b/.exec(text || "") || [])[1] || "";
-    const exportYear = yearOf(meta.exported);
-    const isAgco = (r) => /agco training hours/i.test(get(r, "credit type") + " " + get(r, "credits rule title"));
-    const cycles = [...new Set(body.filter(isAgco).map(r => get(r, "credits period cycle")).filter(Boolean))]
-      .sort((a, b) => yearOf(b).localeCompare(yearOf(a)));
-    const period = cycles.find(c => yearOf(c) === exportYear) || cycles[0] || "";
-
-    const people = new Map();
-    for (const r of body) {
-      const email = get(r, "email").toLowerCase(), num = number(r);
-      const first = get(r, "firstname"), last = get(r, "lastname");
-      if (!num && !email && !first && !last) continue;
-      const key = num || email || `name:${tsNameKey(first, last)}`;
-      // agcoAll keeps every year's AGCO hours, for the training history (0125);
-      // agcoEntries and agcoHours are the AGCO year's, as before.
-      const person = people.get(key)
-        || { number: num, email, first, last, agcoHours: 0, agcoRequired: null, epa609: false, agcoEntries: [], agcoAll: [] };
-      const rule = get(r, "credits rule title");
-      const credits = parseFloat(get(r, "credits number")) || 0;
-      const earned = tsDate(r[col["earned at"]]);
-      if (isAgco(r)) {
-        const cycle = get(r, "credits period cycle");
-        person.agcoAll.push({ hours: credits, earned, title: get(r, "external certificate title"),
-          year: yearOf(cycle) || (earned || "").slice(0, 4) });
-        const inPeriod = period ? cycle === period
-          : !!earned && earned.startsWith(exportYear);
-        if (inPeriod) {
-          person.agcoHours += credits;
-          person.agcoEntries.push({ hours: credits, earned, title: get(r, "external certificate title") });
-        }
-        const required = parseFloat((/number of credits:\s*([\d.]+)/i.exec(rule) || [])[1]);
-        if (required) person.agcoRequired = required;
-      } else if (/epa\s*609/i.test(get(r, "credit type") + " " + rule)) {
-        person.epa609 = true;
-      }
-      people.set(key, person);
-    }
-    const list = [...people.values()].map(p => ({
-      ...p, agcoRequired: p.agcoRequired || tsRequiredHours(),
-      agcoMet: p.agcoHours >= tsRequiredHours(),
-      agcoEntries: p.agcoEntries.sort((a, b) => (a.earned || "").localeCompare(b.earned || "")),
-      agcoAll: p.agcoAll.sort((a, b) => (a.earned || "").localeCompare(b.earned || ""))
-    }));
-    return { kind, data: { ...meta, format, period: yearOf(period) || period || exportYear, rows: list } };
-  }
-
-  // The Credit Rules Report: one row per person per rule; kept as one row per person.
-  const people = new Map();
-  for (const r of body) {
-    const first = get(r, "first name"), last = get(r, "last name");
-    if (!first && !last) continue;
-    const key = tsNameKey(first, last);
-    const person = people.get(key) || { first, last, agcoHours: null, agcoRequired: null, agcoMet: null, epa609: null };
-    const rule = get(r, "credit rule");
-    const credits = parseFloat(get(r, "credits")) || 0;
-    const done = /^100\s*%?$/.test(get(r, "completion"));
-    const required = parseFloat((/number of credits:\s*([\d.]+)/i.exec(rule) || [])[1]);
-    if (/agco training hours/i.test(rule)) {
-      person.agcoHours = credits;
-      person.agcoRequired = required || tsRequiredHours();
-      person.agcoMet = done || credits >= tsRequiredHours();
-    } else if (/epa\s*609/i.test(rule)) {
-      person.epa609 = done || credits >= (required || 1);
-    }
-    people.set(key, person);
-  }
-  const list = [...people.values()].filter(p => p.agcoHours !== null || p.epa609 !== null);
-  return { kind, data: { ...meta, format, rows: list } };
-}
-
 // ---- the model --------------------------------------------------------------------------
-
-// The exports, joined into one row per employee, as the database stores them:
-// by employee number, then by email. A name joins only the older Credit Rules
-// Report, which has neither.
-function tsPeopleFromRaw(raw) {
-  const employees = (raw && raw.employees && raw.employees.rows) || [];
-  const credits = (raw && raw.credits && raw.credits.rows) || [];
-  const history = (raw && raw.history && raw.history.rows) || [];
-  // Credits All Time lists everyone with a credit, so anyone missing simply has
-  // none. The older Credit Rules Report only lists technicians, by name.
-  const allTime = !!(raw && raw.credits && raw.credits.format === "all-time" && raw.credits.rows);
-  const creditByNumber = new Map(credits.filter(c => c.number).map(c => [c.number, c]));
-  const creditByEmail = new Map(credits.filter(c => c.email).map(c => [c.email, c]));
-  // Only the older report, with no emails, is ever joined by name.
-  const creditByName = new Map(credits.filter(c => !c.number && !c.email).map(c => [tsNameKey(c.first, c.last), c]));
-  const classesByNumber = new Map(), classesByEmail = new Map();
-  const file = (map, key, h) => { if (!map.has(key)) map.set(key, []); map.get(key).push(h); };
-  for (const h of history) {
-    if (h.number) file(classesByNumber, h.number, h);
-    if (h.email) file(classesByEmail, h.email, h);
-  }
-  const seen = new Set();
-  return employees.map(e => {
-    const key = tsNameKey(e.first, e.last);
-    const number = e.number || "";
-    const credit = (number && creditByNumber.get(number)) || (e.email && creditByEmail.get(e.email))
-      || creditByName.get(key);
-    // By number; a class reported without one (an older export) by email.
-    const theirs = number && classesByNumber.has(number)
-      ? [...classesByNumber.get(number), ...(classesByEmail.get(e.email) || []).filter(h => !h.number)]
-      : classesByEmail.get(e.email) || [];
-    const classes = theirs.map(h => ({ course: h.course, completed: h.completed }))
-      .sort((a, b) => b.completed.localeCompare(a.completed) || a.course.localeCompare(b.course));
-    return {
-      person_key: number || e.email || `name:${key}`, employee_number: number || null, email: e.email || null,
-      first_name: e.first, last_name: e.last, name_key: key,
-      department: e.department || "", job: e.job || "", store: e.store || "",
-      is_technician: tsIsTech(e.job),
-      agco_hours: credit ? credit.agcoHours : allTime ? 0 : null,
-      agco_required: credit ? credit.agcoRequired : allTime ? tsRequiredHours() : null,
-      agco_met: !!(credit && credit.agcoMet), epa_609: !!(credit && credit.epa609),
-      in_credits: !!credit || allTime, classes,
-      agco_entries: (credit && credit.agcoEntries) || []
-    };
-  }).filter(p => (p.first_name || p.last_name) && !seen.has(p.person_key) && seen.add(p.person_key));
-}
 
 // Field Support, the office, goes after the locations that sell and service,
 // under whichever name it has now.
@@ -465,7 +257,7 @@ function tsModel(rows = tsPeople) {
 const tsPeriod = () => (tsSources && tsSources.credits && tsSources.credits.period) || "";
 const tsHoursHead = () => `AGCO hours (${tsShownYear()})`;
 
-// A course or credit the Training Manager gave by hand (0121), not from UKG.
+// A course or credit the Training Manager gave by hand (0121).
 // Credits this system wrote (0121): given by hand, or from a completed class (0124).
 const tsGivenTag = (c) => c && c.source === "manual"
   ? ` <span class="badge b-none ts-given">${c.kind === "class" ? "From a class" : "Given by hand"}</span>` : "";
@@ -495,10 +287,8 @@ function trainingStatusView() {
   const model = tsModel();
   if (!admin) return intro + tsSelfView(model);
   if (!model.people.length) {
-    const uploaded = tsSources && tsSources.employees && tsSources.employees.file;
-    return intro + `<div class="card"><p class="note">${!uploaded ? "No reports yet. " + (isOwner()
-      ? "Bring everyone in on Admin → People → <b>People list</b>, from your HR system or Microsoft 365." : "An owner brings everyone in.")
-      : "Nobody at your location is on the latest reports."}</p></div>`;
+    return intro + `<div class="card"><p class="note">${isOwner() ? "Nobody yet. Put everyone on Admin → People → <b>People list</b>, and they're here too."
+      : "Nobody at your location is on the People list yet."}</p></div>`;
   }
   const scope = isOwner() ? "All locations" : myLocations().length > 1
     ? `Your locations: ${esc(myLocationNames().join(", "))}` : `Your location: ${esc(locations[profile.location_id] || "not set")}`;
@@ -521,7 +311,7 @@ function tsSelfView(m) {
     const number = profile && profile.employee_number;
     return `<div class="card"><b>No training record found for you yet</b>
       <p class="note" style="margin-bottom:0">Records are matched by your employee number${number ? ` (#${esc(number)})` : ""},
-        then by your work email${me.email ? ` (${esc(me.email)})` : ""}. If UKG lists you under another number or
+        then by your work email${me.email ? ` (${esc(me.email)})` : ""}. If yours is kept under another number or
         address, ask the training department.</p></div>`;
   }
   const years = {};
@@ -815,147 +605,17 @@ document.addEventListener("change", (event) => {
   if (event.target.matches("[data-ts-year]")) { tsState.year = event.target.value; return tsRedraw(); }
 });
 
-// ---- admin: uploading ---------------------------------------------------------------------
+// ---- admin: the goal and the hours -----------------------------------------------------------
 
-const TS_KINDS = { employees: "All employees", credits: "Credits All Time", history: "OLT and ILT" };
-
-async function tsReadFiles(files) {
-  const problems = [];
-  for (const file of files) {
-    let rows;
-    try { rows = await rowsFromFile(file); }
-    catch (e) { problems.push(`${file.name}: couldn't be read (${e.message}).`); continue; }
-    const parsed = tsParse(rows, file);
-    if (!parsed) { problems.push(`${file.name}: not one of the three reports — its columns don't match.`); continue; }
-    if (!parsed.data.rows.length) { problems.push(`${file.name}: the ${TS_KINDS[parsed.kind]} report has no rows.`); continue; }
-    // All internal (0127): training records are kept here, so only All employees is uploaded.
-    if (parsed.kind !== "employees") {
-      problems.push(`${file.name}: that's ${TS_KINDS[parsed.kind]}, which isn't uploaded any more: training records are kept here. `
-        + "Upload All employees.");
-      continue;
-    }
-    tsPending[parsed.kind] = parsed.data;
-  }
-  // What the file would do to the People list (0140), as the database works it out (0193).
-  tsListCheck = null;
-  if (tsPending.employees && isOwner() && !plMissing) {
-    $("tsResult").innerHTML = `<p class="note">Checking it against the People list…</p>`;
-    try { tsListCheck = await plCheck(tsPeopleFromRaw({ ...(tsRaw || {}), employees: tsPending.employees }), "upload"); }
-    catch (err) { problems.push(`The People list couldn't be checked: ${err.message}`); }
-  }
-  renderTsImport(problems);
-}
-// The last file read's effect on the People list, null with none.
-let tsListCheck = null;
-
-function renderTsImport(problems = []) {
-  const box = $("tsResult");
-  if (!box) return;
-  const kinds = Object.keys(TS_KINDS).filter(k => tsPending[k]);
-  if (!kinds.length && !problems.length) { box.innerHTML = ""; return; }
-
-  // What it would look like with these files over what's published now.
-  const merged = { ...(tsRaw || {}), ...Object.fromEntries(kinds.map(k => [k, tsPending[k]])) };
-  const rows = tsPeopleFromRaw(merged);
-  const m = tsModel(rows);
-  const jobs = {};
-  m.techs.forEach(t => { jobs[t.job] = (jobs[t.job] || 0) + 1; });
-  const has = (k) => merged[k] && merged[k].rows;
-  const staff = (merged.employees && merged.employees.rows) || [];
-  const knownNumbers = new Set(staff.map(e => e.number).filter(Boolean));
-  const knownNames = new Set(staff.map(e => tsNameKey(e.first, e.last)));
-  const knownEmails = new Set(staff.map(e => e.email).filter(Boolean));
-  const creditRows = (merged.credits && merged.credits.rows) || [];
-  const unmatched = creditRows.filter(c => !(c.number && knownNumbers.has(c.number))
-    && !(c.email && knownEmails.has(c.email)) && !(!c.number && !c.email && knownNames.has(tsNameKey(c.first, c.last))));
-  // Who has no employee number, so their records are kept against their email.
-  const unnumbered = has("employees") ? staff.filter(e => !e.number) : [];
-  // Only the older Credit Rules Report, with neither numbers nor emails, finds
-  // people by name; two employees with one name can't be told apart there.
-  const byNameOnly = creditRows.some(c => !c.number && !c.email);
-  const nameCount = {};
-  staff.forEach(e => { const k = tsNameKey(e.first, e.last); if (k) nameCount[k] = (nameCount[k] || 0) + 1; });
-  const sharedNames = staff.filter((e, i, all) => nameCount[tsNameKey(e.first, e.last)] > 1
-    && all.findIndex(x => tsNameKey(x.first, x.last) === tsNameKey(e.first, e.last)) === i)
-    .map(e => `${e.first} ${e.last}`.trim());
-  const pv = tsPending.employees ? tsListCheck : null;
-  const leaving = pv ? pv.leaving.map(plRow).filter(Boolean) : [];
-  const appStores = new Set(allLocations.map(l => l.name.toLowerCase()));
-  const strayStores = m.stores.filter(s => s !== "No store" && !appStores.has(s.toLowerCase())
-    && m.people.some(p => p.store === s));
-
-  box.innerHTML = `${problems.map(p => `<p class="error">${esc(p)}</p>`).join("")}
-    ${kinds.length ? `<div class="role" style="margin-top:12px">
-      <b>Ready to publish</b>
-      <ul class="note" style="margin:6px 0 10px">${kinds.map(k => `<li><b>${TS_KINDS[k]}</b> — ${esc(tsPending[k].file)}${
-        tsPending[k].exported ? `, exported ${esc(tsPending[k].exported)}` : ""}: ${tsPending[k].rows.length} ${
-        k === "history" ? "completions" : k === "credits" ? "people" : "employees"}</li>`).join("")}</ul>
-      ${!has("employees") ? `<p class="error" style="margin:0 0 6px">All employees hasn't been uploaded yet — it's needed
-        before anything can be published.</p>` : ""}
-      ${m.techs.length ? `<p class="note" style="margin:0 0 6px">That makes <b>${m.techs.length} technicians</b>
-        (${Object.entries(jobs).map(([job, n]) => `${esc(job.replace(/^\d+\s*-\s*/, ""))} ${n}`).join(", ")})${companyHas("agco")
-          ? `, <b>${m.metCount}</b> with 24+ hours — <b>${tsPct(m.pct)}</b>` : ""}.</p>` : ""}
-      ${m.missingCredits.length && has("credits") ? `<p class="note" style="margin:0 0 6px">Technicians not on the
-        credits report (counted as not met): ${m.missingCredits.map(t => esc(t.name)).join(", ")}.</p>` : ""}
-      ${unmatched.length && has("employees") ? `<p class="note" style="margin:0 0 6px">On the credits report but not
-        in All employees, so left out: ${unmatched.map(c => esc(c.first + " " + c.last)).join(", ")}.</p>` : ""}
-      ${sharedNames.length && byNameOnly ? `<p class="error" style="margin:0 0 6px">Two or more people on All employees
-        share a name: ${sharedNames.map(esc).join(", ")}. This credits report has no employee numbers or emails, so it finds
-        people by name, and their AGCO hours can't be told apart: check theirs by hand in UKG.</p>` : ""}
-      ${unnumbered.length ? `<p class="note" style="margin:0 0 6px">${unnumbered.length === staff.length
-        ? `This All employees export has no Employee Number column, so everyone's records are kept against their email.
-           Export it again with the column to key them by number.`
-        : `No employee number on All employees, so kept against their email: ${unnumbered.map(e => esc(`${e.first} ${e.last}`.trim())).join(", ")}.`}</p>` : ""}
-      ${strayStores.length ? `<p class="note" style="margin:0 0 6px">Stores with no location of the same name in the app,
-        so no location admin sees them (owners still do): ${strayStores.map(esc).join(", ")}. Rename the location under
-        Groups &amp; Locations to match.</p>` : ""}
-      ${pv ? `<p class="note" style="margin:0 0 6px"><b>People list:</b> ${pv.joined.length} join, ${pv.moved.length} move location,
-        ${leaving.length} leave${pv.back.length ? `, ${pv.back.length} come back` : ""}${leaving.length && leaving.length <= 8
-          ? ` (${leaving.map(e => esc(plName(e))).join(", ")})` : ""}${pv.skipped ? `; ${pv.skipped} left off the list, skipped` : ""}.</p>
-      ${pv.too_many ? `<label class="pl-confirm"><input type="checkbox" id="tsEveryone">
-        <span>That takes ${leaving.length} of ${pv.here_now} people off the People list${pv.emptied
-          ? `, and everyone at ${esc(pv.emptied)}` : ""}. If this file is one location's rather than everyone's, don't
-          publish it. <b>This file is everyone</b>: take them off.</span></label>` : ""}` : ""}
-      <div class="row"><button data-act="ts-publish" ${has("employees") ? "" : "disabled"}>Publish</button>
-        <button class="ghost" data-act="ts-discard">Discard</button><span class="msg"></span></div>
-    </div>` : ""}`;
-}
-
+// What's read from Training Status elsewhere on the dashboards: the reports, and
+// the two boxes on Settings.
 function renderTsLive() {
-  // The reports read the same uploads.
   renderReports();
-  const box = $("tsLive");
-  if (!box) return;
-  if (trainingStatusError) {
-    box.innerHTML = `<p class="error">${/does not exist|schema cache/i.test(trainingStatusError)
-      ? "Run migration 0043_training_status.sql in the SQL editor, then reload this page." : esc(trainingStatusError)}</p>`;
-    return;
-  }
   const goalInput = $("tsGoalInput");
   if (goalInput && document.activeElement !== goalInput) goalInput.value = tsGoalPercent();
   const hoursInput = $("tsHoursInput");
   if (hoursInput && document.activeElement !== hoursInput) hoursInput.value = tsRequiredHours();
-  if (!tsSources || !(tsSources.employees && tsSources.employees.file)) {
-    box.innerHTML = `<p class="note">Nothing published yet.</p>`;
-    return;
-  }
-  const m = tsModel();
-  box.innerHTML = `<ul class="note" style="margin:0 0 8px">${Object.entries(TS_KINDS).filter(([k]) => k === "employees").map(([k, label]) => {
-      const block = tsSources[k];
-      if (block && block.file === "Microsoft 365") return `<li><b>From Microsoft 365</b>: brought up to date ${esc(block.exported || "")}</li>`;
-      return `<li><b>${label}</b>: ${block && block.file ? `${esc(block.file)}${block.exported
-        ? `, exported ${esc(block.exported)}` : ""}` : "not uploaded yet"}</li>`;
-    }).join("")}</ul>
-    <p class="note" style="margin:0">Published ${esc(new Date(tsSources.updated_at).toLocaleString())}.
-      ${m.people.length} employees, ${m.techs.length} technicians${companyHas("agco") ? `, ${m.metCount} at 24+ hours (${tsPct(m.pct)})` : ""}.</p>`;
 }
-
-$("tsFile").addEventListener("change", (e) => { tsReadFiles([...e.target.files]); e.target.value = ""; });
-["dragenter", "dragover"].forEach(type =>
-  $("tsDrop").addEventListener(type, (e) => { e.preventDefault(); $("tsDrop").classList.add("over"); }));
-["dragleave", "drop"].forEach(type =>
-  $("tsDrop").addEventListener(type, () => $("tsDrop").classList.remove("over")));
-$("tsDrop").addEventListener("drop", (e) => { e.preventDefault(); tsReadFiles([...e.dataTransfer.files]); });
 
 $("admin").addEventListener("click", async (event) => {
   const button = event.target.closest('button[data-act="ts-goal"]');
@@ -990,54 +650,6 @@ $("admin").addEventListener("click", async (event) => {
   await loadTrainingStatus();
   renderTsLive();
   speak(card, `Saved. ${tsGoalPercent()}% of technicians with ${tsRequiredHours()}+ hours.`, false);
-});
-
-$("admin").addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-act]");
-  if (!button || !["ts-publish", "ts-discard"].includes(button.dataset.act)) return;
-  if (button.dataset.act === "ts-discard") {
-    tsPending = { employees: null, credits: null, history: null };
-    return renderTsImport();
-  }
-  const card = button.closest(".role");
-  const raw = {};
-  Object.keys(TS_KINDS).forEach(k => { if (tsPending[k]) raw[k] = tsPending[k]; });
-  const people = tsPeopleFromRaw({ ...(tsRaw || {}), ...raw });
-  // The People list's guard (0140), before anything is published.
-  const listing = raw.employees && isOwner() && !plMissing;
-  const everyone = !!($("tsEveryone") && $("tsEveryone").checked);
-  if (listing && !tsListCheck) {
-    return speak(card, "The People list couldn't be checked against this file, so nothing is published. Choose the file again.", true);
-  }
-  if (listing && tsListCheck.too_many && !everyone) {
-    return speak(card, "This takes a lot of people off the People list. Tick that the file is everyone, or check the file.", true);
-  }
-  button.disabled = true;
-  speak(card, "Publishing…", false);
-  const { error } = await db.rpc("publish_training_status", { raw, people });
-  button.disabled = false;
-  if (error) return speak(card, error.message, true);
-  let listNote = "";
-  if (listing) {
-    const sync = await db.rpc("sync_employees", { people, feed: "upload", file: raw.employees.file || "", everyone_confirmed: everyone });
-    const d = sync.data || {};
-    listNote = sync.error ? `The People list wasn't updated: ${sync.error.message}`
-      : `People list: ${d.joined} joined, ${d.changed} changed, ${d.left} left${d.back ? `, ${d.back} back` : ""}${
-        d.accounts ? `; ${d.accounts} accounts switched off or on` : ""}.`;
-    await loadEmployees();
-    plMsForget();
-  }
-  tsPending = { employees: null, credits: null, history: null };
-  await loadTrainingStatus();
-  renderTsImport();
-  renderTsLive();
-  $("tsResult").innerHTML = `<p class="ok" style="margin-top:12px">Published. The app shows it the next time Training Status is opened.</p>`
-    + (listNote ? `<p class="note">${esc(listNote)}</p>` : "");
-  renderPeopleList();
-  // The AGCO maps follow the roster: a new technician gets one straight away.
-  await agcoRebuild();
-  renderAgcoLive();
-  renderAgcoTechs();
 });
 
 // The signed-in person's own training row: by their employee number, then

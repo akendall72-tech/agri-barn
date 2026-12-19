@@ -116,7 +116,7 @@ function scFormHtml() {
       <p class="note">${c && c.status === "scheduled"
         ? "It's on the schedule: a change here moves it on the company calendar and the Open Seat Report too, tells the people registered, and goes in its history."
         : "A class on the schedule goes on the company calendar and the Open Seat Report straight away. A draft stays here until you put it on. "
-          + "Schedule a class here or in UKG, not both, or it shows twice."}</p>
+          + "If you schedule classes in another system too, put each one in one place only, or it shows twice."}</p>
 
       <h4>The course</h4>
       <div class="fields">
@@ -252,7 +252,7 @@ function scListHtml() {
       <header><h3>How it works</h3></header>
       <dl class="cab-rules">
         <div><dt>On the schedule</dt><dd>On the company calendar and the Open Seat Report at once, where people register
-          as the class allows. Schedule a class here or in UKG, not both, or it shows twice.</dd></div>
+          as the class allows. If you schedule classes in another system too, put each one in one place only, or it shows twice.</dd></div>
         <div><dt>Drafts</dt><dd>Kept here only, to finish later. <b>Put it on the schedule</b> when it's ready.</dd></div>
         <div><dt>Changes</dt><dd>Moving a class moves it everywhere and tells the people registered; each change goes in
           its history.</dd></div>
