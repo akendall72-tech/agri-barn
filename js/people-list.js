@@ -78,7 +78,7 @@ function renderPeopleList() {
   }
   const leftOff = plRows.filter(e => e.left_off_at);
   const here = plRows.filter(e => e.here && !e.left_off_at), gone = plRows.filter(e => !e.here && !e.left_off_at);
-  const noAccount = here.filter(e => !plAccount(e));
+  const noAccount = here.filter(e => !plAccount(e)), needSlip = plNeedsSlip(here);
   const byHand = plRows.filter(e => e.source === "by hand" && !e.left_off_at);
   const q = plQuery.trim().toLowerCase();
   const shown = (plFilter === "left" ? gone : plFilter === "leftoff" ? leftOff : plFilter === "noaccount" ? noAccount : plFilter === "byhand" ? byHand : here)
@@ -108,7 +108,9 @@ function renderPeopleList() {
     ${plProblem ? `<p class="error">${esc(plProblem)}</p>` : ""}
     <div class="sx-tiles" style="--n:${leftOff.length || company.microsoft_tenant ? 5 : 4}">
       ${tile("here", "Here", here.length, "On the list now", "teal")}
-      ${tile("noaccount", "No account yet", noAccount.length, noAccount.length ? "Give them a join slip" : "Everyone has one", noAccount.length ? "amber" : "green", noAccount.length > 0)}
+      ${tile("noaccount", "No account yet", noAccount.length, !noAccount.length ? "Everyone has one" : !plMicrosoftSignIn() ? "Give them a join slip"
+        : needSlip.length ? `${sxNum(needSlip.length)} ${needSlip.length === 1 ? "needs" : "need"} a join slip` : "They can use Microsoft: no slip needed",
+        needSlip.length ? "amber" : "green", needSlip.length > 0)}
       ${tile("byhand", "Added by hand", byHand.length, plFromMicrosoft() ? "Microsoft never takes them off" : "One at a time, below", "steel")}
       ${tile("left", "Left", gone.length, "Kept, marked as left", "muted")}
       ${leftOff.length || company.microsoft_tenant ? tile("leftoff", "Left off", leftOff.length, "Not people: every update skips them", "slate") : ""}
@@ -125,8 +127,8 @@ function renderPeopleList() {
         ${!last.undone_at && last.by_name !== "migration 0140" ? `<button type="button" class="btn-secondary" data-pl-undo>Undo it</button>` : ""}
       </div>` : ""}
       ${plTwice()}
-      ${plFilter === "noaccount" && noAccount.length ? `<div class="pl-actions"><button type="button"
-        data-pl-slips-all ${plSlipBusy ? "disabled" : ""}>Join slips for all ${noAccount.length} with no account</button></div>` : ""}
+      ${plFilter !== "noaccount" ? "" : plTellHtml(here) + (needSlip.length ? `<div class="pl-actions"><button type="button"
+        data-pl-slips-all ${plSlipBusy ? "disabled" : ""}>Join slips for ${plMicrosoftSignIn() ? `the ${needSlip.length} who ${needSlip.length === 1 ? "needs" : "need"} one` : `all ${needSlip.length} with no account`}</button></div>` : "")}
       ${plFilter === "leftoff" ? `<p class="note pl-leftoff-note">Accounts that aren't people, like a test account or a
         shared mailbox. They aren't counted anywhere, can't get a join slip or sign in with Microsoft for a new account, and every
         Microsoft sync and bulk upload skips them. <b>Put back</b> returns someone to the list.</p>` : ""}
@@ -138,7 +140,7 @@ function renderPeopleList() {
             e.left_off_by_name ? ` by ${esc(e.left_off_by_name)}` : ""}${e.left_off_reason ? `: ${esc(e.left_off_reason)}` : ""}</small>`
             : e.here ? "" : `<small>Left ${esc(new Date(e.left_at).toLocaleDateString())}</small>`}</td>
           <td>${esc(e.job || "")}</td><td>${esc(plPlace(e))}</td>
-          <td>${!a ? `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}
+          <td>${!a ? e.here && !e.left_off_at ? plNoAccountHtml(e) : `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}
             <small>${e.source === "by hand" ? "Added by hand" : e.source === "microsoft" ? "From Microsoft" : "Uploaded"}</small></td>
           <td class="pl-do"><span class="cab-actions">${e.left_off_at ? (isOwner() ? `<button type="button" class="pdf" data-pl-putback="${esc(e.id)}">Put back</button>` : "")
             : `${plSlipButton(e)}${plRowButtons(e)}`}</span></td>
@@ -278,6 +280,19 @@ function plTwice() {
     press <b>Remove</b> on the one added by hand.</p>`;
 }
 
+// Whether someone can make their own account with Microsoft, needing no slip:
+// the company signs in with it and their work email is at one of its domains, as
+// the database asks (before_user_created, 0142). With Microsoft keeping the list,
+// someone its directory doesn't have has no Microsoft account to use.
+const plMicrosoftSignIn = () => !!(company.microsoft_tenant && company.sign_in_microsoft);
+const plCanUseMicrosoft = (e) => plMicrosoftSignIn() && !!e.email && (company.email_domains || []).includes(e.email.toLowerCase().split("@")[1])
+  && (!plFromMicrosoft() || !!e.microsoft_id);
+// With no account yet: the ones to give a slip to, and the ones who only need telling.
+const plWaiting = (rows) => rows.filter(e => e.here && !e.left_off_at && !plAccount(e) && (e.employee_number || e.email));
+const plNeedsSlip = (rows) => plWaiting(rows).filter(e => !plCanUseMicrosoft(e));
+const PL_MS_TELL = "Your Agri-Barn account is ready to set up. Open the Agri-Barn app, or go to agri-barn.com. Type your work email, "
+  + "then tap Continue with Microsoft and sign in the way you do for work. That's all: no code and no new password.";
+
 // A slip button for someone on the list: a join slip with no account yet, a
 // password slip with one. An admin doesn't give password slips for admins or
 // owners (the database refuses too).
@@ -305,7 +320,7 @@ function plSlipSheet() {
         <div class="pl-slip-code">${esc(s.code)}</div>
         <div class="pl-slip-small">Sign in as <b>${esc(s.sign_in)}</b> · use by ${esc(until(s.expires_at))} · works once</div>
         <ol>
-          <li>Open the ${esc(companyName())} app on your phone.</li>
+          <li>Open the Agri-Barn app on your phone, or go to agri-barn.com.</li>
           <li>Tap <b>Have a join slip?</b> on the sign-in screen and enter the code.</li>
           <li>Check it's your name, then pick ${s.kind === "password" ? "a new" : "your own"} password. Keep this slip private.</li>
         </ol>
@@ -339,6 +354,22 @@ function plRedrawSlips() {
   if (typeof renderLocationSlips === "function") renderLocationSlips();
 }
 
+// What someone with no account yet does about it, in their row.
+const plNoAccountHtml = (e) => !e.employee_number && !e.email ? `<span class="note">None yet: needs a number or email first</span>`
+  : !plMicrosoftSignIn() ? `<span class="note">None yet</span>`
+  : plCanUseMicrosoft(e) ? `<span class="note">None yet: can use Microsoft</span>` : `<span class="cab-tag pl-tag-slip">Needs a join slip</span>`;
+
+// The ones Microsoft lets in: nobody has to give them anything, only say so.
+// The app sends no email, so it's copied into the admin's own.
+function plTellHtml(rows) {
+  const can = plWaiting(rows).filter(plCanUseMicrosoft), emails = can.map(e => e.email);
+  if (!can.length) return "";
+  return `<div class="pl-tell"><p><b>${can.length === 1 ? `${esc(plName(can[0]))} doesn't` : `${sxNum(can.length)} of them don't`} need a slip.</b>
+      They type their work email on the sign-in screen and tap <b>Continue with Microsoft</b>, and their account is made. They only need telling:</p>
+    <div class="row"><button type="button" class="pdf" data-pl-copy="${esc(emails.join("; "))}" data-said="Copied. Paste them into BCC.">Copy ${can.length === 1 ? "their email" : `their ${can.length} emails`}</button>
+      <button type="button" class="pdf" data-pl-copy="${esc(PL_MS_TELL)}" data-said="Copied. Paste it into your email.">Copy what to tell them</button><span class="msg" role="status"></span></div></div>`;
+}
+
 // The Location Dashboard's Join slips tab: this location's people, for its admins.
 function renderLocationSlips() {
   const box = $("locationSlips");
@@ -348,9 +379,10 @@ function renderLocationSlips() {
     return;
   }
   const loc = lxCurrent();
-  const here = plRows.filter(e => e.here && e.location_id === loc);
-  const waiting = here.filter(e => !plAccount(e) && (e.employee_number || e.email));
-  const withAccount = here.filter(e => plAccount(e)).length;
+  const everyone = plRows.filter(e => e.here && !e.left_off_at && e.location_id === loc);
+  const waiting = plWaiting(everyone), needSlip = plNeedsSlip(everyone), ms = plMicrosoftSignIn();
+  // The ones to do something about first.
+  const here = [...needSlip, ...everyone.filter(e => !needSlip.includes(e))];
   // The Field Status tick (0162), for an employee here with an account, at a
   // company linked to it: an admin gives it to their location's employees.
   const tickCell = (a) => {
@@ -367,29 +399,38 @@ function renderLocationSlips() {
     <section class="sx-hero">
       <div class="sx-hero-text">
         <span class="sx-kicker">${esc(lxName())} · Join slips</span>
-        <h2>${waiting.length ? `${sxNum(waiting.length)} with no account yet` : "Everyone here has an account"}</h2>
-        <p>Someone here with no account yet gets a join slip: a code they type into the app to make their own account and
+        <h2>${!waiting.length ? "Everyone here has an account" : !ms ? `${sxNum(waiting.length)} with no account yet`
+          : needSlip.length ? `${sxNum(needSlip.length)} ${needSlip.length === 1 ? "needs" : "need"} a join slip` : "Nobody here needs a slip"}</h2>
+        ${ms ? `<p>${esc(companyName())} signs in with Microsoft, so most people make their own account with their work email and need
+          nothing from you. A join slip is for someone Microsoft can't let in, like a person with no work email: a code they type into
+          the app to make their account and pick a password. It lasts 14 days and works once, and giving a new one cancels the last.</p>
+        <p>A <b>password slip</b> is for someone who signs in with an Agri-Barn password and has forgotten it. Someone who uses
+          Microsoft goes to your IT for that.</p>`
+        : `<p>Someone here with no account yet gets a join slip: a code they type into the app to make their own account and
           password. Someone who's forgotten their password gets a password slip. Each lasts 14 days and works once; giving a
-          new one cancels the last.</p>
+          new one cancels the last.</p>`}
       </div>
     </section>
     ${plProblem ? `<p class="error">${esc(plProblem)}</p>` : ""}
-    <div class="sx-tiles" style="--n:3">
+    <div class="sx-tiles" style="--n:${ms ? 4 : 3}">
       ${cabTile("On the list", sxNum(here.length), `at ${esc(lxName())}`, { colour: "slate", data: 'data-sx-go=""' })}
-      ${cabTile("Have an account", sxNum(withAccount), "Can sign in", { colour: "green", data: 'data-sx-go=""' })}
-      ${cabTile("No account yet", sxNum(waiting.length), waiting.length ? "Give them a join slip" : "Nobody waiting", { colour: waiting.length ? "amber" : "green", hot: waiting.length > 0, data: 'data-sx-go=""' })}
+      ${cabTile("Have an account", sxNum(here.filter(e => plAccount(e)).length), "Can sign in", { colour: "green", data: 'data-sx-go=""' })}
+      ${ms ? cabTile("Can use Microsoft", sxNum(waiting.length - needSlip.length), "No account yet, and no slip needed", { colour: "teal", data: 'data-sx-go=""' }) : ""}
+      ${cabTile(ms ? "Need a join slip" : "No account yet", sxNum(needSlip.length), needSlip.length ? ms ? "Microsoft can't let them in" : "Give them a join slip" : ms ? "Nobody" : "Nobody waiting",
+        { colour: needSlip.length ? "amber" : "green", hot: needSlip.length > 0, data: 'data-sx-go=""' })}
     </div>
     <section class="sx-panel" style="${lit("slate")}">
       <header><h3>People at ${esc(lxName())}</h3><span>${sxNum(here.length)}</span></header>
-      ${waiting.length ? `<div class="pl-actions"><button type="button" data-pl-slips-here ${plSlipBusy ? "disabled" : ""}>
-        Join slips for all ${waiting.length} at ${esc(lxName())} with no account</button></div>` : ""}
+      ${plTellHtml(here)}
+      ${needSlip.length ? `<div class="pl-actions"><button type="button" data-pl-slips-here ${plSlipBusy ? "disabled" : ""}>
+        Join slips for ${ms ? `the ${needSlip.length} who ${needSlip.length === 1 ? "needs" : "need"} one` : `all ${needSlip.length} at ${esc(lxName())} with no account`}</button></div>` : ""}
       ${!here.length ? `<p class="sx-empty">Nobody at ${esc(lxName())} on the People list yet.</p>` : `
       <div class="lc-scroll"><table class="lc-table pl-table">
         <thead><tr><th>Name</th><th>Sign in as</th><th>Job</th><th>Account</th><th></th></tr></thead>
         <tbody>${here.map(e => { const a = plAccount(e); return `<tr>
           <td><b>${esc(plName(e))}</b></td><td>${esc(e.email || (e.employee_number ? `${e.employee_number}@${company.id}` : ""))}</td>
           <td>${esc(e.job || "")}</td>
-          <td>${!a ? `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}${tickCell(a)}</td>
+          <td>${!a ? plNoAccountHtml(e) : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}${tickCell(a)}</td>
           <td class="pl-do">${plSlipButton(e)}</td></tr>`; }).join("")}</tbody>
       </table></div>`}
     </section>
@@ -742,6 +783,12 @@ document.addEventListener("click", async (e) => {
     if (error) { plProblem = error.message; return renderPeopleList(); }
     return plReload(`${plName(row)} is back on the list.`);
   }
+  const copy = e.target.closest("[data-pl-copy]");
+  if (copy) {
+    try { await navigator.clipboard.writeText(copy.dataset.plCopy); speak(copy.closest(".row"), copy.dataset.said, false); }
+    catch { speak(copy.closest(".row"), "Couldn't copy. Your browser may have blocked it.", true); }
+    return;
+  }
   const slip = e.target.closest("[data-pl-slip]");
   if (slip) {
     const row = plRows.find(r => r.id === slip.dataset.plSlip);
@@ -749,13 +796,13 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (e.target.closest("[data-pl-slips-all]")) {
-    const list = plRows.filter(r => r.here && !plAccount(r) && (r.employee_number || r.email));
-    if (list.length && confirm(`Give ${list.length} join slips? Any slip they already have stops working.`)) plMakeSlips(list);
+    const list = plNeedsSlip(plRows);
+    if (list.length && confirm(`Give ${plural(list.length, "join slip")}? Any slip they already have stops working.`)) plMakeSlips(list);
     return;
   }
   if (e.target.closest("[data-pl-slips-here]")) {
-    const list = plRows.filter(r => r.here && r.location_id === lxCurrent() && !plAccount(r) && (r.employee_number || r.email));
-    if (list.length && confirm(`Give ${list.length} join slips for ${lxName()}? Any slip they already have stops working.`)) plMakeSlips(list);
+    const list = plNeedsSlip(plRows.filter(r => r.location_id === lxCurrent()));
+    if (list.length && confirm(`Give ${plural(list.length, "join slip")} for ${lxName()}? Any slip they already have stops working.`)) plMakeSlips(list);
     return;
   }
   if (e.target.closest("[data-pl-print]")) {

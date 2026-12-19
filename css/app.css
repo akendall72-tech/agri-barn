@@ -4451,6 +4451,15 @@ button.pf-small { padding: 6px 12px; font-size: 13px; }
 .pl-table tr.pl-gone td { color: var(--muted); }
 .pl-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .pl-actions { margin-top: 12px; }
+.cab-admin .cab-tag.pl-tag-slip { --accent: var(--lit-amber); white-space: nowrap; }
+.cab-admin .sx-hero-text p + p { margin-top: 8px; }
+.cab-admin .pl-tell { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--lit-teal) 35%, transparent);
+  background: color-mix(in srgb, var(--lit-teal) 9%, transparent); }
+.cab-admin .pl-tell p { margin: 0 0 10px; color: var(--cab-sub); font-size: 14px; }
+.cab-admin .pl-tell b { color: #fff; }
+.cab-admin .pl-tell .row { gap: 8px; }
+.cab-admin .pl-tell button { margin: 0; }
+.cab-admin .pl-tell + .pl-actions, .cab-admin .pl-actions + .lc-scroll { margin-bottom: 12px; }
 @media (max-width: 600px) { .pl-actions button { max-width: 100%; height: auto; white-space: normal; } }
 @media (max-width: 760px) { .pl-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .pl-fields { grid-template-columns: minmax(0, 1fr); } }
