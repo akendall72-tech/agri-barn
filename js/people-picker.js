@@ -18,6 +18,9 @@
 //   off(e)       why someone can't be picked ("On it already"), or ""
 //   warn(e)      something wrong with who's picked ("Has left"), or ""
 //   optional     they can be taken off again, leaving nobody
+//   free         what's typed may stay as it is, when it isn't someone on the
+//                list (a shared mailbox): these words say so, with nobody
+//                found. typed is what it starts with; pkPickers[id].typed what it has
 //   onPick(e, before)   after a pick; e is null when they're taken off
 
 const pkPickers = {};
@@ -28,7 +31,7 @@ const pkFold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ'’]/g, "
 const pkTyped = (text) => pkFold(text).split(/[\s,]+/).filter(Boolean);
 
 function peoplePickerHtml(id, options) {
-  pkPickers[id] = { ...options, id, value: options.value || "", typed: "", open: false, changing: false, at: -1, shown: [] };
+  pkPickers[id] = { ...options, id, value: options.value || "", typed: options.typed || "", open: false, changing: false, at: -1, shown: [] };
   return `<div class="pk" data-pk="${esc(id)}">${pkInside(pkPickers[id])}</div>`;
 }
 
@@ -166,11 +169,12 @@ function pkShow(p) {
   list.innerHTML = html || `<p class="pk-none">${words.length ? `Nobody on the People list matches “${esc(p.typed.trim())}”.` : "Nobody to pick from."}</p>`;
   list.scrollTop = 0;
   list.hidden = foot.hidden = false;
-  foot.textContent = !total ? "Try part of a name, a job or a location." : total > p.shown.length
+  foot.textContent = !total ? p.free || "Try part of a name, a job or a location." : total > p.shown.length
     ? `Showing ${p.shown.length} of ${total}. Type to narrow it down.` : `${total} ${total === 1 ? "person" : "people"}`;
   find.setAttribute("aria-expanded", "true");
-  // Typed something: Enter takes the first. Only browsing: nobody until an arrow.
-  pkAim(p, words.length ? p.shown.findIndex(Boolean) : -1);
+  // Typed something: Enter takes the first. Only browsing: nobody until an
+  // arrow, nor when what's typed may stay and only looks like someone.
+  pkAim(p, words.length && !(p.free && !sections[0].rows.length) ? p.shown.findIndex(Boolean) : -1);
 }
 
 function pkAim(p, at) {
@@ -241,6 +245,7 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key === "Enter") {
     event.preventDefault();
     if (p.open && p.shown[p.at]) pkPick(p, p.shown[p.at].id);
+    else if (p.free) pkClose(p);
   } else if (event.key === "Escape") {
     event.preventDefault();
     // Once for what's typed, again for the list.

@@ -5127,8 +5127,8 @@ button.ev-cal-later-row:hover { border-color: color-mix(in srgb, var(--accent) 4
 button.ev-cal-day.other { opacity: .38; background: transparent; }
 button.ev-cal-day.other:hover { opacity: .7; }
 
-/* ---- Reminders, Operator's Manuals, the Employee Handbook, the Support Center and the Fitness Challenge
-   in the cab look (reminders.js, operator-manuals.js, hr.js, support.js, fitness.js). Each lists its things
+/* ---- Reminders, Operator's Manuals, the Employee Handbook, the Support Center, Who Does What and the Fitness
+   Challenge in the cab look (reminders.js, operator-manuals.js, hr.js, support.js, who-does-what.js, fitness.js). Each lists its things
    as cards with a glyph and their buttons in a row; a thing opens on its own, beside how it looks. ---- */
 .cab-admin .cs-class.cab-item { grid-template-columns: 42px minmax(0, 1fr) auto; }
 .cab-admin .cab-well { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 10px;
@@ -5237,6 +5237,23 @@ button.ev-cal-day.other:hover { opacity: .7; }
 .scx .sc-people b { color: #fff; font-weight: 600; }
 .scx .sc-people .sc-num { font-family: var(--font-mono); font-size: 12.5px; color: var(--cab-detail); }
 .scx .cab-preview .sc-role { margin: 0; }
+/* Who Does What (who-does-what.js), in the Support Center's clothes: a topic's one or two, and the card as the app draws it. */
+.wdx .wd-who { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+.wdx .wd-who .pk { margin: 0; }
+.wdx .wd-who .cab-move { grid-column: 1 / -1; padding: 0; }
+.wdx #wdMore[hidden] { display: none; }
+.wdx .sc-crew ~ .note { margin: 10px 0 0; }
+.wdx .sc-people .sc-num { white-space: nowrap; }
+.wdx #wdTopic, .wdx #wdAfter { width: 100%; margin: 0; }
+@container (max-width: 520px) { .wdx .wd-who { grid-template-columns: minmax(0, 1fr); } }
+.wd-card { display: grid; gap: 10px; padding: 14px 14px 14px 18px; border-radius: 14px; border-left: 4px solid var(--green); background: #fff; color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.wd-card > b { font: 600 17px/1.25 var(--font-cab); overflow-wrap: anywhere; }
+.wd-card > div { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; }
+.wd-card span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wd-card small { display: block; color: var(--muted); font-size: 13px; }
+.wd-card i { display: grid; place-items: center; flex: none; width: 40px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--green) 12%, transparent); color: var(--green); }
+.wdx .cab-preview .note { margin: 10px 0 0; font-size: 13px; }
 
 /* The Fitness Challenge: the months to pick between, and the month's rules. */
 .fxx .fx-months { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; scrollbar-color: rgba(255,255,255,.22) transparent; }

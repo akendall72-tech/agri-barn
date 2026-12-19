@@ -2121,6 +2121,13 @@
     mailbox, like <code>it@agri-service.com</code>, gets an email button
     instead. On an iPad neither works, since it has no phone or mail app, so
     the number is shown to read off.</p>
+  <p>Owners keep it on the web page, at Admin → <strong>Who Does What</strong>. <b>Add to the list</b> takes a topic
+    and one or two people to ask, picked from the People list, or typed for a shared mailbox or someone outside the
+    company, each with a phone number if they have one (one already here for them is filled in). A preview shows the
+    topic as the app will, and says what each can be tapped for: a number needs ten digits for its call button. <b>Edit</b>
+    changes one, the arrows or <b>On the list</b> in its form put it where it belongs, and <b>Remove</b> takes it off.
+    A topic whose person has left the People list is marked <em>Has left</em>, and a tile counts them, until it's given to
+    someone else. Phones have a change the next time someone opens it.</p>
 
   <h3>My Certifications</h3>
   <p>Every certification you hold, together. At the top, the company's: your <strong>forklift</strong> card, your
@@ -2690,8 +2697,8 @@
         <tr><td>Vehicles &amp; Locations</td><td>With Motive connected: every Motive vehicle on a map, coloured by its location. Link one that's waiting to a Fleet Center vehicle, add it (or <b>Add all</b>, each at its suggested location), or ignore it; move a vehicle to another location; place each location on the map. See <a href="#fleet">Fleet Center</a></td></tr>
         <tr><td>Support Center</td><td>The Who to call cards, in order, with the people on each; arrows move a card. <b>Add a card</b> or <b>Edit</b> opens it on its own: what it's for, its icon, and the people to call, each with a name, job title and mobile, beside a preview. One Save keeps it all</td></tr>
         <tr><td>Shared Logins</td><td>Set up the apparel store's address and password, or change them. Only matters with the Apparel tab switched on</td></tr>
+        <tr><td>Who Does What</td><td>What people ask about and who to ask, kept here by hand: add a topic, pick its one or two people, change, move or remove one. Tiles pick out topics with just a name, and ones whose person has left. A whole list can still come from a spreadsheet, at the foot of the page. See <a href="#hr">Experts</a></td></tr>
         <tr><td>Payroll</td><td>Import the payroll calendar</td></tr>
-        <tr><td>Who Does What</td><td>Import the directory</td></tr>
         <tr><td>Special Tools</td><td>Download the whole list as CSV, with where every tool is. Bulk upload a changed list: it shows what will be added, changed and removed before anything is saved, and a tool that's checked out can't be removed or moved. Below that, the fields on the tool form: add, rename, reorder, hide or delete them, as text, long text, number, date, a pick list or yes/no. A new field is on every phone's form with no app update</td></tr>
         <tr><td>Groups &amp; Locations</td><td>Add, rename, reorder, switch off or delete groups and locations, and set each location's time zone. Switching one off takes it out of the pick lists but leaves everything already recorded against it. A location that people, lift plans or events belong to can't be deleted. <b>Other names</b> are the other names an upload or Microsoft 365 uses for a location: a person's location there finds its location here by the location's name, its id (made from the name it was first given) or any of these. Renaming a location adds its old name by itself. Each location says how many on the People list it covers, and a location name nothing answers to is named at the top, to be added</td></tr>
         <tr><td>People list</td><td>The first page under <b>People</b>, in the Cab look, with tiles for who's here, who has no account yet, who was added by hand and who's left. Under the list, <b>From Microsoft 365</b>, once that's connected: it checks what Microsoft's directory would change, updates the list, and does it every night. Otherwise <b>Add someone by hand</b> and the <b>Bulk upload</b>: a sheet to download, fill in and upload to add everyone at once, which shows what it would change first and never takes anyone off; <b>Remove</b> beside a person does that. Whichever keeps the list, Training Status's people follow it. Everyone who works here, how it's kept up to date, join slips and password slips, and whether leavers' accounts are switched off by themselves. Everything about it is in <a href="#people">Bringing people in</a></td></tr>
@@ -3010,7 +3017,7 @@
       <dt>Payroll calendar</dt>
       <dd>The <code>.xlsx</code> as-is. Needs a row carrying Payroll #, Pay Period Start, Pay Period End, Paid Holiday and Payday.</dd>
       <dt>Who Does What</dt>
-      <dd>CSV, five columns in order: Topic, Contact 1, Phone #, Contact 2, Phone #.</dd>
+      <dd>Only to start with a lot at once, or change many: it's kept by hand otherwise. CSV or Excel, five columns in order: Topic, Contact 1, Phone #, Contact 2, Phone #. The file is the whole list, and the page asks before it replaces what's there.</dd>
       <dt>Special tools</dt>
       <dd>CSV or Excel, found by heading: Part Number, Name, Description, Home Location, Quantity, then one column per field, headed with its name. The file is the whole list.</dd>
       <dt>Forklift certifications</dt>
@@ -3032,9 +3039,10 @@
   <p>Every import <strong>replaces</strong> its table rather than merging, so
     upload the complete file each time, not a partial one. It happens in a
     single step: either the new data lands or the old data stays. A half
-    import isn't possible. The one exception is forklift: its starting list replaces only the
-    last starting list and leaves every driving test recorded in the app or on the page
-    where it is, and it shows what it found before anything is saved. Special tools show you every change before anything is saved, and keep
+    import isn't possible. There are two exceptions. The People list's sheet only adds and updates.
+    And forklift's starting list replaces only the
+    last starting list, leaves every driving test recorded in the app or on the page
+    where it is, and shows what it found before anything is saved. Special tools show you every change before anything is saved, and keep
     the checkout history of every tool that stays.</p>
 
   <p>Two useful behaviours. Somebody can hold more than one forklift record —

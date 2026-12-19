@@ -2,7 +2,7 @@
 //
 // The importer several admin tabs share (CSV and spreadsheets), the blank
 // templates and the downloads, and the drop zones for the certification,
-// payroll, directory and special tools uploads.
+// payroll and special tools uploads.
 
 // ---------------------------------------------------------------- CSV import
 
@@ -181,7 +181,6 @@ $("file").addEventListener("change", ev => {
 
 // Drop zones, same behaviour as the certification import above.
 [["payrollDrop", "payrollFile", importPayroll],
- ["directoryDrop", "directoryFile", importDirectory],
  ["toolsDrop", "toolsFile", importTools]].forEach(([zone, input, run]) => {
   $(input).addEventListener("change", (e) => {
     if (e.target.files[0]) run(e.target.files[0]);

@@ -1,7 +1,6 @@
 // HR
 //
-// The HR page, the payroll calendar and Who Does What, their uploads, and
-// the employee handbook.
+// The HR page, the payroll calendar and its upload, and the employee handbook.
 
 // ---- HR: the payroll calendar and the employee handbook -------------------------------
 //
@@ -99,49 +98,10 @@ function payrollView() {
         <span class="note"> · ${past.length}</span></summary><div class="inner">${table(past.reverse())}</div></details>` : "");
 }
 
-function directoryView() {
-  const head = hero("Who Does What", "Who to call for what, company-wide.");
-  if (!directory.length) return head + comingSoon("The directory hasn't been uploaded yet.");
-
-  const contact = (name, phone) => {
-    const n = (name || "").trim(), p = (phone || "").trim();
-    if (!n && !p) return `<span class="note">—</span>`;
-    const email = n.includes("@") ? n : (p.includes("@") ? p : "");
-    const digits = p.replace(/\D/g, "");
-    return `<b>${esc(n)}</b>${email ? `<br><a href="mailto:${esc(email)}">Email</a>`
-      : digits ? `<br><a href="tel:${esc(digits)}">${esc(p)}</a>` : ""}`;
-  };
-
-  return head + `<div class="card">
-    <div class="row" style="margin-bottom:14px">
-      <input class="search" id="dirSearch" placeholder="Search a topic or name…">
-      <span class="note" id="dirCount">${directory.length} topics</span>
-    </div>
-    <div style="overflow-x:auto"><table id="dirTable">
-      <thead><tr><th>Topic</th><th>Contact</th><th>Also</th></tr></thead>
-      <tbody>${directory.map(d => `<tr data-dir="${esc(`${d.topic} ${d.contact1 || ""} ${d.contact2 || ""}`.toLowerCase())}">
-        <td><b>${esc(d.topic)}</b></td>
-        <td>${contact(d.contact1, d.phone1)}</td>
-        <td>${contact(d.contact2, d.phone2)}</td></tr>`).join("")}</tbody>
-    </table></div></div>`;
-}
-
-$("view").addEventListener("input", (event) => {
-  if (event.target.id !== "dirSearch") return;
-  const q = event.target.value.trim().toLowerCase();
-  let shown = 0;
-  document.querySelectorAll("#dirTable tbody tr").forEach(tr => {
-    const show = !q || tr.dataset.dir.includes(q);
-    tr.hidden = !show;
-    if (show) shown++;
-  });
-  $("dirCount").textContent = `${shown} of ${directory.length} topics`;
-});
-
-// ---------------------------------------------------------------- payroll & directory
+// ---------------------------------------------------------------- payroll
 
 // Both files arrive as a spreadsheet. Reading them into rows-of-cells here
-// means the two importers below don't care which format was dropped.
+// means the importers (the one below, and Who Does What's) don't care which format was dropped.
 async function rowsFromFile(file) {
   if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
     return parseCSV(await file.text());
@@ -284,65 +244,6 @@ function renderPayroll() {
         <td>${fmtDate(p.period_start)} – ${fmtDate(p.period_end)}</td>
         <td><b>${fmtDate(p.payday)}</b></td>
         <td>${esc(p.holiday || "—")}</td>
-      </tr>`).join("")}</tbody></table></div>`;
-}
-
-async function importDirectory(file) {
-  const result = $("directoryResult");
-  const say = (html, cls) => { result.innerHTML = `<p class="${cls}">${html}</p>`; };
-
-  let rows;
-  try { rows = await rowsFromFile(file); }
-  catch (e) { return say(`Couldn't read that file: ${esc(e.message)}`, "error"); }
-
-  // Columns are read by position, not by name: the sheet has two columns both
-  // called "Phone #", so names can't tell them apart.
-  const entries = rows
-    .filter((row, index) => {
-      if (!cell(row, 0)) return false;
-      return !(index === 0 && cell(row, 0).toLowerCase() === "topic");
-    })
-    .map((row, index) => ({
-      topic: cell(row, 0),
-      contact1: cell(row, 1) || null,
-      phone1: cell(row, 2) || null,
-      contact2: cell(row, 3) || null,
-      phone2: cell(row, 4) || null,
-      sort_order: (index + 1) * 10
-    }));
-
-  if (!entries.length) return say("No rows found in that file.", "error");
-
-  say(`Importing ${entries.length} rows…`, "note");
-
-  // One transaction, so a bad row leaves the old directory standing.
-  const { error } = await db.rpc("replace_directory", { entries });
-  if (error) return say(esc(error.message), "error");
-
-  await loadAll();
-  renderDirectory();
-  say(`Imported ${entries.length} rows.`, "ok");
-}
-
-function renderDirectory() {
-  const box = $("directorySummary");
-  if (!box) return;
-
-  if (!directory.length) {
-    box.innerHTML = `<p class="note">Nothing imported yet.</p>`;
-    return;
-  }
-
-  box.innerHTML = `<span class="stat"><b>${directory.length}</b>topics</span>` +
-    `<div style="overflow-x:auto;margin-top:12px"><table>
-      <thead><tr><th>Topic</th><th>Contact 1</th><th>Phone</th>
-        <th>Contact 2</th><th>Phone</th></tr></thead>
-      <tbody>${directory.map(d => `<tr>
-        <td><b>${esc(d.topic)}</b></td>
-        <td>${esc(d.contact1 || "—")}</td>
-        <td>${esc(d.phone1 || "—")}</td>
-        <td>${esc(d.contact2 || "—")}</td>
-        <td>${esc(d.phone2 || "—")}</td>
       </tr>`).join("")}</tbody></table></div>`;
 }
 

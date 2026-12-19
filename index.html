@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-19.22154a7">
+<meta name="app-version" content="2026-12-19.c47ac1a">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=f262493947">
+<link rel="stylesheet" href="css/app.css?v=f08fd24cca">
 </head>
 <body>
 
@@ -114,11 +114,11 @@
       <button data-tab="fleetcheck" data-title="Weekly Fleet Check"><i data-icon="fleet"></i><span>Fleet Check</span></button>
       <button data-tab="vehiclemap" data-title="Vehicles &amp; Locations"><i data-icon="map"></i><span>Vehicles &amp; Locations</span></button>
       <button data-tab="support"><i data-icon="support"></i><span>Support Center</span></button>
+      <button data-tab="directory"><i data-icon="phone"></i><span>Who Does What</span></button>
       <button data-tab="logins"><i data-icon="key"></i><span>Shared Logins</span></button>
 
       <div class="nav-group">Imports</div>
       <button data-tab="payroll"><i data-icon="calendar"></i><span>Payroll</span></button>
-      <button data-tab="directory"><i data-icon="phone"></i><span>Who Does What</span></button>
       <button data-feature="special_tools" data-tab="tools"><i data-icon="wrench"></i><span>Special Tools</span></button>
 
       <div class="nav-group">Setup</div>
@@ -548,30 +548,7 @@
     </section>
 
     <!-- Who does what -->
-    <section id="tab-directory" class="hidden">
-      <div class="card">
-        <h2>Who does what</h2>
-        <div class="drop" id="directoryDrop">
-          Drop the <b>Who Does What</b> CSV here, or
-          <label for="directoryFile" style="display:inline;color:var(--red);
-                 cursor:pointer;text-decoration:underline">choose a file</label>
-          <input id="directoryFile" type="file" class="hidden"
-                 accept=".csv,.xlsx,.xls,text/csv">
-        </div>
-        <p class="note" style="margin-top:12px">Five columns in this order:
-          <b>Topic</b>, <b>Contact 1</b>, <b>Phone #</b>, <b>Contact 2</b>,
-          <b>Phone #</b>. A header row is skipped. Anything with an @ in the
-          contact column is treated as a mailbox and gets an email button in the
-          app instead of a call button. An import replaces the whole list. The buttons
-          below give you a blank sheet, or the current list to edit and send back.</p>
-        <div class="row" style="margin-top:12px">
-          <button class="pdf" data-template="directory">Download a blank sheet</button>
-          <button class="pdf" data-export="directory">Download what's in the app now</button>
-        </div>
-        <div id="directoryResult"></div>
-        <div id="directorySummary" style="margin-top:14px"></div>
-      </div>
-    </section>
+    <section id="tab-directory" class="hidden"><div id="directoryAdmin"></div></section>
 
     <!-- Special tools -->
     <section id="tab-tools" class="hidden">
@@ -1219,7 +1196,7 @@
 <script src="js/groups-and-locations.js?v=7e4c140a30"></script>
 <script src="js/open-seat-report.js?v=41c156fae8"></script>
 <script src="js/inspections.js?v=74d2fab564"></script>
-<script src="js/hr.js?v=93f6417263"></script>
+<script src="js/hr.js?v=be09101fd3"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=c96f64eb2a"></script>
 <script src="js/course-catalog.js?v=3bae83a4ca"></script>
@@ -1238,11 +1215,11 @@
 <script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=2931ddc835"></script>
 <script src="js/training-reports.js?v=5223ef3e90"></script>
-<script src="js/imports.js?v=2a4964560a"></script>
+<script src="js/imports.js?v=d93101f310"></script>
 <script src="js/company.js?v=9f066d3e62"></script>
 <script src="js/people-list.js?v=cf3334ed2e"></script>
 <script src="js/people-upload.js?v=d80d7a82b2"></script>
-<script src="js/people-picker.js?v=12b43b0e90"></script>
+<script src="js/people-picker.js?v=2497b14410"></script>
 <script src="js/jobs.js?v=151da468ba"></script>
 <script src="js/join.js?v=9500ee286f"></script>
 <script src="js/platform.js?v=d043b9aee8"></script>
@@ -1250,6 +1227,7 @@
 <script src="js/programs.js?v=db22c98953"></script>
 <script src="js/features.js?v=344cae5969"></script>
 <script src="js/onboarding.js?v=74a68d4fb8"></script>
+<script src="js/who-does-what.js?v=c1a13e458e"></script>
 <script src="js/boot.js?v=a6a254fead"></script>
 </body>
 </html>
