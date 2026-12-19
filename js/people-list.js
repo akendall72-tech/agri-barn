@@ -38,6 +38,13 @@ function plAccount(e) {
     || people.find(p => e.email && (p.email || "").toLowerCase() === e.email) || null;
 }
 
+// What their account signs in with, when that isn't the work email here: a
+// number's, one an owner chose, or Microsoft's new one still to come (0196).
+function plSignsIn(a, e) {
+  const mail = (a.email || "").toLowerCase();
+  return mail && e.email && mail !== e.email ? mail.replace(".signin.agri-barn.com", "") : "";
+}
+
 const plName = (e) => `${e.first_name || ""} ${e.last_name || ""}`.trim() || e.email || e.person_key;
 const plPlace = (e) => locations[e.location_id] || e.store || "";
 
@@ -141,6 +148,7 @@ function renderPeopleList() {
             : e.here ? "" : `<small>Left ${esc(new Date(e.left_at).toLocaleDateString())}</small>`}</td>
           <td>${esc(e.job || "")}</td><td>${esc(plPlace(e))}</td>
           <td>${!a ? e.here && !e.left_off_at ? plNoAccountHtml(e) : `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}
+            ${a && !a.deactivated_at && plSignsIn(a, e) ? `<small>Signs in with ${esc(plSignsIn(a, e))}</small>` : ""}
             <small>${e.source === "by hand" ? "Added by hand" : e.source === "microsoft" ? "From Microsoft" : "Uploaded"}</small></td>
           <td class="pl-do"><span class="cab-actions">${e.left_off_at ? (isOwner() ? `<button type="button" class="pdf" data-pl-putback="${esc(e.id)}">Put back</button>` : "")
             : `${plSlipButton(e)}${plRowButtons(e)}`}</span></td>
@@ -534,6 +542,8 @@ function plChangesHtml(pv, where) {
       ${plMore(`${plCount(pv.moved.length, "person moves", "people move")} location`,
         pv.moved.map(m => `<b>${esc(m.name)}</b>: ${place(m.from)} to ${place(m.to)}`))}
       ${plMore(`${plCount(pv.renamed.length, "name changes", "names change")}`, pv.renamed.map(m => `<b>${esc(m.from)}</b> to <b>${esc(m.to)}</b> (${esc(m.email || "")})`))}
+      ${plMore(`${plCount((pv.sign_ins || []).length, "account signs", "accounts sign")} in with a new email`, (pv.sign_ins || []).map(s =>
+        `<b>${esc(s.name)}</b>: ${esc(s.from)} to ${esc(s.to)}`).concat((pv.sign_ins || []).length ? ["They stay signed in. Whoever uses a password uses the new email with it from then on."] : []))}
       ${plMore(`${plCount(pv.back.length, "person comes", "people come")} back, having left`, pv.back.map(n => `<b>${esc(n)}</b>`))}`;
 }
 
@@ -590,7 +600,7 @@ function plMsPreviewHtml() {
           <td>${esc(e.employee_number || "")}</td><td>${esc(e.job || "")}</td><td>${esc(plPlace(e))}</td>
           <td><label class="check"><input type="checkbox" data-pl-ms-keep="${esc(e.id)}" ${plMsKeep.has(e.id) ? "checked" : ""} ${busy}> Keep</label></td></tr>`).join("")}</tbody></table></div>` : ""}
 
-      ${pv.jobs.length || pv.moved.length || pv.renamed.length || pv.numbers.length || pv.back.length || pv.unplaced.length || pv.no_place
+      ${pv.jobs.length || pv.moved.length || pv.renamed.length || (pv.sign_ins || []).length || pv.numbers.length || pv.back.length || pv.unplaced.length || pv.no_place
         || pv.technicians_now !== pv.technicians_after ? `<h4>What else would change</h4>` : ""}
       ${plChangesHtml(pv, "in Microsoft")}
       ${plMore(`${plCount(pv.numbers.length, "Employee ID")} in Microsoft ${pv.numbers.length === 1 ? "isn't" : "aren't"} used`,
@@ -657,6 +667,7 @@ async function plMsApply() {
   }
   const { data, error } = await db.rpc("sync_employees", { people: plMsPeople(), feed: "microsoft", file: "Microsoft 365", everyone_confirmed: everyone });
   if (error) return error.message;
+  const followed = await plAccountsFollow();
   await loadEmployees();
   const notPeople = [...plMsOff].map(mail => plRows.find(e => e.here && e.email === mail)).filter(Boolean), failed = [];
   for (const e of notPeople) {
@@ -666,7 +677,7 @@ async function plMsApply() {
   plMsForget();
   await plReload(`From Microsoft 365: ${data.joined - notPeople.length + failed.length} joined, ${data.changed} changed, ${data.left} left${
     data.back ? `, ${data.back} back` : ""}${notPeople.length - failed.length ? `, ${notPeople.length - failed.length} left off` : ""}${
-    data.accounts ? `; ${data.accounts} accounts switched off or on` : ""}.${failed.length ? ` Not left off: ${failed.join(", ")}. Press Leave off beside each.` : ""}${
+    data.accounts ? `; ${data.accounts} accounts switched off or on` : ""}.${followed}${failed.length ? ` Not left off: ${failed.join(", ")}. Press Leave off beside each.` : ""}${
     plFromMicrosoft() ? "" : " Now tick Keep the list up to date, under From Microsoft 365, to have it done every night."}`);
   return null;
 }
@@ -679,6 +690,23 @@ async function plMsCall(body) {
     throw new Error(/Failed to send|not found|404/i.test(said) ? "The microsoft-directory function isn't deployed yet." : said);
   }
   return data;
+}
+
+// After an update from Microsoft, or undoing one (0196): the accounts whose
+// email changed take the new one, and the page reads the accounts again.
+// Answers what to say about it. What doesn't go through now is tried tonight.
+async function plAccountsFollow() {
+  if (!company.microsoft_tenant) return "";
+  let said = "";
+  try {
+    const { changed = 0, waiting = 0 } = await plMsCall({ action: "accounts" }) || {};
+    said = (changed ? ` ${plCount(changed, "account signs", "accounts sign")} in with ${changed === 1 ? "its" : "their"} new email now.` : "")
+      + (waiting ? ` ${plCount(waiting, "account")} couldn't take ${waiting === 1 ? "its" : "their"} new email yet: it's tried again every night.` : "");
+  } catch (err) { console.warn("accounts taking their new email", err); }
+  const { data, error } = await allRows(() => db.from("profiles")
+    .select("id,full_name,email,role,location_id,groups,deactivated_at,created_at,employee_number,company_id").order("id"));
+  if (!error && data) { people = data; renderPeople(); }
+  return said;
 }
 
 async function plMsLoadGroups() {
@@ -852,7 +880,8 @@ document.addEventListener("click", async (e) => {
     if (!confirm("Put the list back as it was before the last change? Anyone it switched off is switched back on.")) return;
     const { data, error } = await db.rpc("undo_employee_run");
     if (error) { plProblem = error.message; return renderPeopleList(); }
-    return plReload(`Undone: ${data.restored} put back, ${data.removed} taken off${data.accounts ? `, ${data.accounts} accounts on again` : ""}.`);
+    const followed = await plAccountsFollow();
+    return plReload(`Undone: ${data.restored} put back, ${data.removed} taken off${data.accounts ? `, ${data.accounts} accounts on again` : ""}.${followed}`);
   }
 });
 
