@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-22.f33ba8a">
+<meta name="app-version" content="2026-12-22.baf5b7f">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=f51e2837be">
+<link rel="stylesheet" href="css/app.css?v=20c814bd8d">
 </head>
 <body>
 
@@ -174,6 +174,7 @@
 
       <div class="nav-group">Dashboard</div>
       <button data-tab="safetyoverview" data-title="Safety Dashboard" class="active"><i data-icon="safety"></i><span>Overview</span></button>
+      <button data-tab="safetyrecords" data-title="Safety Records"><i data-icon="person"></i><span>Safety Records</span></button>
 
       <div class="nav-group" data-feature="safety_reports">Safety Reports</div>
       <button data-feature="safety_reports" data-tab="safetyreports" data-title="Safety Reports"><i data-icon="megaphone"></i><span>Reports</span><b class="nav-count" data-sx-count="reports"></b></button>
@@ -274,6 +275,11 @@
     <!-- The Safety dashboard's front page: drawn by renderSafetyOverview -->
     <section id="tab-safetyoverview" class="hidden">
       <div id="sxOverview"></div>
+    </section>
+
+    <!-- One person's safety records, or a location's: drawn by renderSafetyRecords -->
+    <section id="tab-safetyrecords" class="hidden">
+      <div id="srecPage"></div>
     </section>
 
     <!-- Certifications -->
@@ -1161,9 +1167,9 @@
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
 <script src="js/core.js?v=00ce54b89c"></script>
-<script src="js/shell.js?v=228a7173af"></script>
+<script src="js/shell.js?v=b97715def2"></script>
 <script src="js/location-dashboard.js?v=cc4ff92c3f"></script>
-<script src="js/location-certifications.js?v=b36df5d938"></script>
+<script src="js/location-certifications.js?v=e8e55b9774"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
 <script src="js/operator-manuals.js?v=00476ca3e2"></script>
 <script src="js/crane-qualifications.js?v=606be8c562"></script>
@@ -1188,14 +1194,15 @@
 <script src="js/trivia.js?v=db43e21de2"></script>
 <script src="js/fleet.js?v=1dfe259516"></script>
 <script src="js/fleet-map.js?v=32dba9aef7"></script>
-<script src="js/safety-reports.js?v=097b2da086"></script>
+<script src="js/safety-reports.js?v=9560c42ca3"></script>
 <script src="js/training-dashboard.js?v=f8eaa73200"></script>
-<script src="js/safety-dashboard.js?v=0ded95632f"></script>
+<script src="js/safety-dashboard.js?v=efbdc2aea9"></script>
 <script src="js/safety-desk.js?v=b731cdcf03"></script>
+<script src="js/safety-records.js?v=1630b9f37b"></script>
 <script src="js/mock-schedule.js?v=04af0220b0"></script>
 <script src="js/groups-and-locations.js?v=7e4c140a30"></script>
 <script src="js/open-seat-report.js?v=41c156fae8"></script>
-<script src="js/inspections.js?v=74d2fab564"></script>
+<script src="js/inspections.js?v=5cd9bdd420"></script>
 <script src="js/hr.js?v=be09101fd3"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=c96f64eb2a"></script>
@@ -1214,7 +1221,7 @@
 <script src="js/agco-catalog.js?v=bba7e7a6c2"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=2931ddc835"></script>
-<script src="js/training-reports.js?v=5223ef3e90"></script>
+<script src="js/training-reports.js?v=f8f4a138b9"></script>
 <script src="js/imports.js?v=d93101f310"></script>
 <script src="js/company.js?v=9f066d3e62"></script>
 <script src="js/people-list.js?v=a89cb46530"></script>

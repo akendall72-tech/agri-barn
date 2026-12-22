@@ -321,7 +321,7 @@ function showSafety(tab) {
   document.body.dataset.page = "safety";
   evalAgreed = null; evalNotice = "";
   safely(renderCerts, renderEvalForm, renderPlans, renderSafetyAdmin, renderSdsAdmin, renderSdsPending,
-    renderSafetyReportAdmin, renderSafetyReportsAdmin, renderSafetyOverview, renderFkWaiting,
+    renderSafetyReportAdmin, renderSafetyReportsAdmin, renderSafetyOverview, renderSafetyRecords, renderFkWaiting,
     renderRequired.bind(null, "forklift"), renderRequired.bind(null, "crane"), renderCraneInspectionAdmin, renderForkliftInspectionAdmin, renderDrivingTestAdmin, renderDrivingTesters, renderCraneQuals);
   const open = [...document.querySelectorAll("#safetyNav [data-tab]")].filter(b => !b.dataset.feature || companyHas(b.dataset.feature));
   (open.find(b => b.dataset.tab === (tab || safetyTab)) || open[0]).click();
@@ -678,7 +678,7 @@ document.querySelectorAll(".tabs button[data-tab]").forEach(btn => {
     document.querySelectorAll(".tabs button[data-tab]").forEach(b =>
       b.classList.toggle("active", b === btn));
     ["certs", "plans", "people", "support", "payroll", "tools",
-      "directory", "logins", "reminders", "fleetcheck", "vehiclemap", "events", "fitness", "trivia", "org", "inspections", "programs", "courses", "articles", "skillsadmin", "sds", "news", "handbook", "agco", "mock", "safetydesk", "safetyreportform", "safetyreports", "safetyoverview", "fkwaiting", "trainingoverview", "agcocatalog", "rpagco", "rpclass", "rpytd", "rpout", "oltadmin", "locationoverview", "locationcerts", "locationprograms", "manuals", "cranequals", "fkrequired", "crrequired", "craneinspection", "forkliftinspection", "drivingtest", "drivingtesters", "givecredit", "coursecredits", "classschedule", "trainingsettings", "epa609", "grades", "company", "features", "peoplelist", "jobs", "locationslips", "onboarding", "locationonboarding"].forEach(name =>
+      "directory", "logins", "reminders", "fleetcheck", "vehiclemap", "events", "fitness", "trivia", "org", "inspections", "programs", "courses", "articles", "skillsadmin", "sds", "news", "handbook", "agco", "mock", "safetydesk", "safetyreportform", "safetyreports", "safetyoverview", "safetyrecords", "fkwaiting", "trainingoverview", "agcocatalog", "rpagco", "rpclass", "rpytd", "rpout", "oltadmin", "locationoverview", "locationcerts", "locationprograms", "manuals", "cranequals", "fkrequired", "crrequired", "craneinspection", "forkliftinspection", "drivingtest", "drivingtesters", "givecredit", "coursecredits", "classschedule", "trainingsettings", "epa609", "grades", "company", "features", "peoplelist", "jobs", "locationslips", "onboarding", "locationonboarding"].forEach(name =>
       $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab));
     $("adminTitle").textContent = btn.dataset.title || btn.querySelector("span").textContent.trim();
     if (btn.closest("#safetyNav")) safetyTab = btn.dataset.tab;

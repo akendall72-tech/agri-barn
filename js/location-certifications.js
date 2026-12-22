@@ -47,68 +47,78 @@ function lcDated(expires, soonDays, held = "Holds it") {
 }
 const LC_NONE = { tone: "none", text: "", csv: "" };
 
+const lcNum = (v) => v ? tsEmployeeNumber(v) : "";
+const lcMail = (v) => String(v || "").trim().toLowerCase();
+
+// Forklift cards carry an email, or for an old one only a name.
+function lcCardBook() {
+  const cards = certsPerPerson();
+  return { byEmail: new Map(cards.filter(r => r.email).map(r => [lcMail(r.email), r])),
+    byName: new Map(cards.filter(r => !r.email).map(r => [tsNameKey(r.operator_name || "", ""), r])) };
+}
+
+// What one person holds, a cell per certification: x has their name, number,
+// email, Training Status row (roster) and account, whichever there are. Safety
+// Records reads the same cells.
+function lcCells(x, cards) {
+  const cells = {}, today = new Date(new Date().toDateString());
+  const card = cards.byEmail.get(x.email) || (x.account && cards.byEmail.get(lcMail(x.account.email)))
+    || cards.byName.get(tsNameKey(x.name, ""));
+  if (card) {
+    const [label, cls] = certStatusNow(card), date = card.expiration_date ? String(card.expiration_date).slice(0, 10) : "";
+    const days = date ? Math.round((new Date(date + "T00:00:00") - today) / 86400000) : null;
+    // As the Forklift Center counts them: expiring is its own rule.
+    cells.forklift = label === "Removed" ? { tone: "bad", text: "Removed", csv: "Removed" }
+      : label === "Expired" ? { tone: "bad", text: `Expired ${fmtDate(date)}`, csv: `${date} (expired)`, days }
+      : cls === "b-expiring" ? { tone: "warn", text: days === 1 ? "1 day left" : `${days} days left`, sub: fmtDate(date), csv: date, days }
+      : cls === "b-current" ? { tone: "ok", text: date ? `Until ${fmtDate(date)}` : label, csv: date || label, days }
+      // Passed the online course, waiting on a driving test.
+      : { tone: "wait", text: label, csv: label };
+  } else cells.forklift = LC_NONE;
+
+  const crane = x.roster ? craneStatus(x.roster) : { kind: "none" };
+  cells.crane = crane.kind === "removed" ? { tone: "bad", text: "Removed", csv: "Removed" }
+    : crane.kind === "none" ? LC_NONE
+    : lcDated(crane.expires ? craneIso(crane.expires) : null, 60, "Qualified");
+
+  const epa = epaCertFor(x.roster || { employee_number: x.number, email: x.email });
+  cells.epa = (x.roster && x.roster.epa_609) || epa
+    ? { tone: "ok", text: epa && epa.certified_on ? `Since ${fmtDate(epa.certified_on)}` : "Certified", csv: "Certified" }
+    : LC_NONE;
+
+  const mine = lcCerts.filter(c => (x.account && c.user_id === x.account.id)
+    || (c.employee_number && x.number && lcNum(c.employee_number) === x.number) || (c.email && x.email && lcMail(c.email) === x.email));
+  CERT_KINDS.forEach(k => {
+    const c = mine.find(m => m.kind === k.id);
+    if (!c) { cells[k.id] = LC_NONE; return; }
+    const detail = c.name && c.name !== k.name ? c.name : "";
+    cells[k.id] = { ...lcDated(c.expires_on, LC_SOON_DAYS), detail, cert: c };
+  });
+  return cells;
+}
+
 // Everyone at the location, each with a cell per certification. People are
 // the People list at this location and the app accounts here, joined by
 // employee number, then work email.
 function lcFigures(loc) {
   const name = lxName(loc);
-  const num = (v) => v ? tsEmployeeNumber(v) : "";
-  const mail = (v) => String(v || "").trim().toLowerCase();
   const rows = tsPeople.filter(r => storeLocation(r.store) === loc).map(r => ({
     name: `${r.first_name || ""} ${r.last_name || ""}`.trim() || r.email || "Someone",
-    job: (r.job || "").replace(/^\d+\s*-\s*/, ""), number: num(r.employee_number), email: mail(r.email), roster: r, account: null }));
+    job: (r.job || "").replace(/^\d+\s*-\s*/, ""), number: lcNum(r.employee_number), email: lcMail(r.email), roster: r, account: null }));
   const byNumber = new Map(rows.filter(x => x.number).map(x => [x.number, x]));
   const byEmail = new Map(rows.filter(x => x.email).map(x => [x.email, x]));
   people.filter(p => p.location_id === loc && !p.deactivated_at).forEach(p => {
-    const number = num(p.employee_number), email = mail(p.email);
+    const number = lcNum(p.employee_number), email = lcMail(p.email);
     const hit = (number && byNumber.get(number)) || (email && byEmail.get(email));
     if (hit) { hit.account = p; return; }
     rows.push({ name: p.full_name || p.email || "No name yet", job: "", number, email, roster: null, account: p });
   });
 
-  // Forklift cards carry an email, or for an old one only a name.
-  const cards = certsPerPerson();
-  const cardByEmail = new Map(cards.filter(r => r.email).map(r => [mail(r.email), r]));
-  const cardByName = new Map(cards.filter(r => !r.email).map(r => [tsNameKey(r.operator_name || "", ""), r]));
-  const today = new Date(new Date().toDateString());
-
+  const cards = lcCardBook();
   rows.forEach(x => {
-    const cells = {};
-    const card = cardByEmail.get(x.email) || (x.account && cardByEmail.get(mail(x.account.email)))
-      || cardByName.get(tsNameKey(x.name, ""));
-    if (card) {
-      const [label, cls] = certStatusNow(card), date = card.expiration_date ? String(card.expiration_date).slice(0, 10) : "";
-      const days = date ? Math.round((new Date(date + "T00:00:00") - today) / 86400000) : null;
-      // As the Forklift Center counts them: expiring is its own rule.
-      cells.forklift = label === "Removed" ? { tone: "bad", text: "Removed", csv: "Removed" }
-        : label === "Expired" ? { tone: "bad", text: `Expired ${fmtDate(date)}`, csv: `${date} (expired)`, days }
-        : cls === "b-expiring" ? { tone: "warn", text: days === 1 ? "1 day left" : `${days} days left`, sub: fmtDate(date), csv: date, days }
-        : cls === "b-current" ? { tone: "ok", text: date ? `Until ${fmtDate(date)}` : label, csv: date || label, days }
-        // Passed the online course, waiting on a driving test.
-        : { tone: "wait", text: label, csv: label };
-    } else cells.forklift = LC_NONE;
-
-    const crane = x.roster ? craneStatus(x.roster) : { kind: "none" };
-    cells.crane = crane.kind === "removed" ? { tone: "bad", text: "Removed", csv: "Removed" }
-      : crane.kind === "none" ? LC_NONE
-      : lcDated(crane.expires ? craneIso(crane.expires) : null, 60, "Qualified");
-
-    const epa = epaCertFor(x.roster || { employee_number: x.number, email: x.email });
-    cells.epa = (x.roster && x.roster.epa_609) || epa
-      ? { tone: "ok", text: epa && epa.certified_on ? `Since ${fmtDate(epa.certified_on)}` : "Certified", csv: "Certified" }
-      : LC_NONE;
-
-    const mine = lcCerts.filter(c => (x.account && c.user_id === x.account.id)
-      || (c.employee_number && x.number && num(c.employee_number) === x.number) || (c.email && x.email && mail(c.email) === x.email));
-    CERT_KINDS.forEach(k => {
-      const c = mine.find(m => m.kind === k.id);
-      if (!c) { cells[k.id] = LC_NONE; return; }
-      const detail = c.name && c.name !== k.name ? c.name : "";
-      cells[k.id] = { ...lcDated(c.expires_on, LC_SOON_DAYS), detail, cert: c };
-    });
-    x.cells = cells;
-    x.holds = lcColumns().filter(col => cells[col.id].tone !== "none").length;
-    x.attention = lcColumns().some(col => cells[col.id].tone === "bad" || cells[col.id].tone === "warn");
+    x.cells = lcCells(x, cards);
+    x.holds = lcColumns().filter(col => x.cells[col.id].tone !== "none").length;
+    x.attention = lcColumns().some(col => x.cells[col.id].tone === "bad" || x.cells[col.id].tone === "warn");
   });
   rows.sort((a, b) => a.name.localeCompare(b.name));
 

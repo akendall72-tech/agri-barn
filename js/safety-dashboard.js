@@ -384,7 +384,9 @@ $("admin").addEventListener("click", (event) => {
   if (review) {
     srrOpenId = review.dataset.sxReview;
     renderSafetyReportsAdmin();
-    return document.querySelector('#safetyNav [data-tab="safetyreports"]').click();
+    document.querySelector('#safetyNav [data-tab="safetyreports"]').click();
+    // The report itself is under the page's figures.
+    return $("srrAdmin").scrollIntoView({ block: "start" });
   }
   const go = event.target.closest("[data-sx-go]");
   if (go && go.dataset.sxGo) document.querySelector(`#safetyNav [data-tab="${go.dataset.sxGo}"]`).click();

@@ -47,6 +47,7 @@ async function loadSafetyReportData() {
   const own = reports.data || [], seen = new Set(own.map(r => r.id));
   srReports = own.concat((log.data || []).filter(r => !seen.has(r.id)))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  srecForget();
 }
 
 olderLoaders.safetyreports = async () => {

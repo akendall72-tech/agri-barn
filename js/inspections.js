@@ -95,8 +95,8 @@ async function loadInspections() {
   if (!inspForms.some(f => f.id === inspFormId)) inspFormId = inspForms.length ? inspForms[0].id : null;
 }
 
-// One part of an inspection — before or after class — read-only or editable.
-function inspPartHtml(record, stage, editable) {
+// One part of an inspection, before or after class, to correct on Admin → Inspections.
+function inspPartHtml(record, stage) {
   const snapshot = stage === "before" ? record.fields_snapshot : record.post_fields_snapshot;
   const answers = (stage === "before" ? record.answers : record.post_answers) || {};
   const form = inspForms.find(f => f.id === record.form_id);
@@ -113,11 +113,8 @@ function inspPartHtml(record, stage, editable) {
       cell = paths.length ? `<div class="insp-photos">${paths.map(path => `
         <label class="insp-photo">
           <a data-photo-link="${esc(path)}" target="_blank" rel="noopener"><img data-photo="${esc(path)}" alt=""></a>
-          ${editable ? `<span><input type="checkbox" data-keep="${esc(name)}" value="${esc(path)}" checked> Keep</span>` : ""}
+          <span><input type="checkbox" data-keep="${esc(name)}" value="${esc(path)}" checked> Keep</span>
         </label>`).join("")}</div>` : `<span class="note">No photos</span>`;
-    } else if (!editable) {
-      const shown = inspDisplay(value, field.type);
-      cell = shown ? `<span style="white-space:pre-wrap">${esc(shown)}</span>` : `<span class="note">—</span>`;
     } else {
       const current = value === undefined || value === null ? "" : value;
       const attrs = `data-ans="${esc(name)}" data-type="${esc(field.type)}" style="margin:0"`;
@@ -144,42 +141,53 @@ function inspPartHtml(record, stage, editable) {
   return `<table style="margin-bottom:10px"><tbody>${rows}</tbody></table>`;
 }
 
-function inspRecordHtml(record, editable) {
+// An answer read back: short ones beside their question, written ones and
+// photos under it.
+function inspAnswersHtml(snapshot, answers) {
+  return `<dl class="insp-answers">${(snapshot || []).map(field => {
+    const value = (answers || {})[inspKey(field.id)];
+    if (field.type === "photos") {
+      const paths = Array.isArray(value) ? value : [];
+      return `<div class="long"><dt>${esc(field.label)}</dt><dd>${paths.length
+        ? `<div class="insp-photos">${paths.map(path => `<a class="insp-photo" data-photo-link="${esc(path)}" target="_blank" rel="noopener"
+            aria-label="Open the photo"><img data-photo="${esc(path)}" alt=""></a>`).join("")}</div>`
+        : `<span class="none">No photos</span>`}</dd></div>`;
+    }
+    const shown = inspDisplay(value, field.type);
+    return `<div${field.type === "long_text" ? ` class="long"` : ""}><dt>${esc(field.label)}</dt>
+      <dd>${shown ? esc(shown) : `<span class="none">—</span>`}</dd></div>`;
+  }).join("")}</dl>`;
+}
+
+// One inspection as a slate card that opens: what and whose on it, the
+// answers and its PDFs inside. Amber while its after-class part is to do.
+function inspRecordHtml(record) {
   const form = inspForms.find(f => f.id === record.form_id);
   const twoPart = form ? form.has_after_class : !!record.post_fields_snapshot;
   const done = !!record.post_submitted_at;
   const photos = inspPhotoPaths(record).length;
-  const shop = locations[record.location_id] || "";
   const used = inspSummary(record).used;
-  // The summary needs both parts; the full PDF works at any stage.
-  const pdfButtons = `${done ? `<button class="pdf" data-insp-summary="${esc(record.id)}">Summary PDF</button>` : ""}
-    <button class="pdf" data-insp-pdf="${esc(record.id)}">Full PDF, with photos</button>`;
-
   return `
-    <details class="ticket" data-insp="${esc(record.id)}">
+    <details class="cab-rec" data-insp="${esc(record.id)}" style="${lit(twoPart && !done ? "amber" : "green")}">
       <summary>
-        <b>${esc(inspTitle(record))}</b>
-        ${twoPart ? (done ? `<span class="badge b-closed">Complete</span>`
-                          : `<span class="badge b-answered">After class to do</span>`) : ""}
-        <div class="note">${esc([inspWhen(record.submitted_at), record.created_by_name, shop].filter(Boolean).join(" · "))}
-          ${photos ? ` · ${photos} photo${photos === 1 ? "" : "s"}` : ""}
-          ${record.edited_by_name ? ` · edited by ${esc(record.edited_by_name)}` : ""}</div>
+        <span class="cab-rec-main"><b>${esc(inspTitle(record))}</b>
+          <small>${esc([inspWhen(record.submitted_at), record.created_by_name, locations[record.location_id],
+            photos ? `${photos} photo${photos === 1 ? "" : "s"}` : "",
+            record.edited_by_name ? `edited by ${record.edited_by_name}` : ""].filter(Boolean).join(" · "))}</small></span>
+        ${twoPart ? `<span class="cab-tag">${done ? "Complete" : "After class to do"}</span>` : ""}
       </summary>
-      <div class="inner">
-        <h2 style="margin:4px 0 8px">${twoPart ? "Before class" : "Answers"}</h2>
-        ${inspPartHtml(record, "before", editable)}
-        ${twoPart ? `<h2 style="margin:14px 0 4px">After class</h2>
-          ${done ? `<p class="note" style="margin-top:0">${esc([inspWhen(record.post_submitted_at), record.post_by_name,
+      <div class="cab-rec-in cab-admin">
+        <h3>${twoPart ? "Before class" : "Answers"}</h3>
+        ${inspAnswersHtml(record.fields_snapshot, record.answers)}
+        ${twoPart ? `<h3>After class</h3>
+          ${done ? `<p class="note">${esc([inspWhen(record.post_submitted_at), record.post_by_name,
                    used !== null ? `${inspHoursPhrase(used)} used` : ""].filter(Boolean).join(" · "))}</p>
-                   ${inspPartHtml(record, "after", editable)}`
+                   ${inspAnswersHtml(record.post_fields_snapshot, record.post_answers)}`
                  : `<p class="note">Not done yet. ${esc(record.created_by_name || "Whoever started it")} finishes it here or in the app,
                      under "After class to do". Only the person who started an inspection can finish it.</p>`}` : ""}
-        ${editable ? `<div class="row">
-          <button data-act="insp-save">Save changes</button>
-          ${pdfButtons}
-          <button class="ghost" data-act="insp-delete" style="margin-left:auto">Delete inspection</button>
-          <span class="msg"></span></div>`
-          : `<div class="row">${pdfButtons}</div>`}
+        <div class="row">
+          ${done ? `<button type="button" class="pdf" data-insp-summary="${esc(record.id)}">Summary PDF</button>` : ""}
+          <button type="button" class="pdf" data-insp-pdf="${esc(record.id)}">Full PDF, with photos</button></div>
       </div>
     </details>`;
 }
@@ -471,11 +479,11 @@ function inspRecordEditorHtml(record) {
         ${twoPart ? (done ? ` <span class="badge b-current">Complete</span>` : ` <span class="badge b-todo">After class to do</span>`) : ""}</p>
       <div class="inner">
         <h4>${twoPart ? "Before class" : "Answers"}</h4>
-        <div class="insp-part">${inspPartHtml(record, "before", true)}</div>
+        <div class="insp-part">${inspPartHtml(record, "before")}</div>
         ${twoPart ? `<h4>After class</h4>
           ${done ? `<p class="insp-meta">${esc([inspWhen(record.post_submitted_at), record.post_by_name,
                      used !== null ? `${inspHoursPhrase(used)} used` : ""].filter(Boolean).join(" · "))}</p>
-                   <div class="insp-part">${inspPartHtml(record, "after", true)}</div>`
+                   <div class="insp-part">${inspPartHtml(record, "after")}</div>`
                  : `<p class="note">Not done yet. ${esc(record.created_by_name || "Whoever started it")} finishes it in the app or on this
                      page, under "After class to do": only the person who started an inspection can finish it.</p>`}` : ""}
         <p class="note">Correct an answer, or untick <b>Keep</b> under a photo to take it out, then save. Photos are added from the app.</p>
@@ -738,7 +746,7 @@ function inspectionView() {
   if (!forms.length) return head + inspectAppCard() + comingSoon("No inspections have been set up yet.");
 
   const notice = inspNotice
-    ? `<div class="card insp-notice"><p class="ok" style="margin:0">${esc(inspNotice)}</p></div>` : "";
+    ? `<p class="lp-notice insp-notice" role="status">${icon("checkCircle", 17)} ${esc(inspNotice)}</p>` : "";
   inspNotice = "";
   return head + notice + inspectAppCard() + forms.map(form => {
     const records = inspections.filter(r => r.form_id === form.id);
@@ -748,22 +756,23 @@ function inspectionView() {
     const draftHere = inspDraft && inspDraft.formId === form.id;
     return `
       <div class="group-title">${esc(form.title)}</div>
-      ${form.description ? `<p class="note" style="margin:0 4px 10px">${esc(form.description)}</p>` : ""}
-      <div class="row insp-start">
-        <button type="button" data-insp-start="${esc(form.id)}">${form.has_after_class
-          ? "Start a before-class inspection" : "Start an inspection"}</button>
-        ${draftHere ? `<button type="button" class="ghost" data-view="inspform">Carry on with the one you started</button>` : ""}
-      </div>
+      <section class="lp-sec cab-admin insp-start" style="${lit("green")}">
+        ${form.description ? `<p>${esc(form.description)}</p>` : ""}
+        <div class="row">
+          <button type="button" data-insp-start="${esc(form.id)}">${icon("plus", 16)}${form.has_after_class
+            ? "Start a before-class inspection" : "Start an inspection"}</button>
+          ${draftHere ? `<button type="button" class="ghost" data-view="inspform">Carry on with the one you started</button>` : ""}
+        </div>
+      </section>
       ${toDo.length ? `<p class="insp-sub">After class to do</p>
-        <div class="link-grid">${toDo.map(r => `
-          <button type="button" class="link-card" data-insp-after="${esc(r.id)}" style="width:100%;text-align:left;${lit("deep")}">
-            <span class="well">${icon("inspection")}</span>
-            <span><b>${esc(inspTitle(r))}</b>
-              <span>${esc(["Before class", inspWhen(r.submitted_at)].filter(Boolean).join(" · "))}</span>
-              <span class="go">Finish after class &rarr;</span></span>
+        <div class="insp-list">${toDo.map(r => `
+          <button type="button" class="cab-card insp-finish" data-insp-after="${esc(r.id)}" style="${lit("amber")}">
+            <b>${esc(inspTitle(r))}</b>
+            <small>${esc(["Before class", inspWhen(r.submitted_at)].filter(Boolean).join(" · "))}</small>
+            <span class="go">Finish after class &rsaquo;</span>
           </button>`).join("")}</div>` : ""}
       <p class="insp-sub">Recent inspections</p>
-      ${records.map(r => inspRecordHtml(r, false)).join("") || `<p class="note" style="margin-left:4px">None yet.</p>`}`;
+      <div class="insp-list">${records.map(inspRecordHtml).join("") || `<p class="note" style="margin-left:4px">None yet.</p>`}</div>`;
   }).join("");
 }
 
@@ -933,7 +942,7 @@ function inspFieldHtml(field, record) {
   const earlier = inspDraft.stage === "after" && record && field.field_type !== "photos"
     ? inspDisplay((record.answers || {})[key], field.field_type) : "";
   const chip = (label, on, attrs) =>
-    `<button type="button" class="chip${on ? " on" : ""}" ${attrs}>${on ? "✓ " : ""}${esc(label)}</button>`;
+    `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" ${attrs}>${esc(label)}</button>`;
 
   let input;
   switch (field.field_type) {
@@ -956,7 +965,7 @@ function inspFieldHtml(field, record) {
           <button type="button" data-insp-unphoto="${key}" data-photo-id="${esc(p.id)}" aria-label="Remove photo">×</button>
         </span>`).join("")}</div>` : ""}
         <p class="note insp-photo-count">${esc(photoCountText(list.length))}</p>
-        ${list.length < PHOTOS_PER_QUESTION ? `<label class="pdf insp-add-photo" for="insp-in-${key}">${icon("inspection", 15)} ${list.length ? "Add more photos" : "Add photos"}</label>
+        ${list.length < PHOTOS_PER_QUESTION ? `<label class="pdf insp-add-photo" for="insp-in-${key}">${icon("camera", 15)} ${list.length ? "Add more photos" : "Add photos"}</label>
         <input type="file" id="insp-in-${key}" accept="image/*" multiple data-insp-photos="${key}" class="hidden">` : ""}`;
       break;
     }
@@ -965,12 +974,36 @@ function inspFieldHtml(field, record) {
       input = `<input type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-insp-field="${key}" id="insp-in-${key}" value="${esc(v || "")}">`;
   }
 
-  return `<div class="card insp-field${flagged ? " missing" : ""}" id="insp-card-${key}">
-    <label class="insp-label" for="insp-in-${key}">${esc(field.label)}${field.is_required ? `<span class="req">*</span>` : ""}</label>
-    ${field.help_text ? `<p class="note insp-help">${esc(field.help_text)}</p>` : ""}
-    ${earlier ? `<p class="insp-earlier">Before class: ${esc(earlier)}</p>` : ""}
-    ${input}
+  // Buttons aren't one box a label can point at, so they're a named group.
+  const picks = ["choice", "yes_no"].includes(field.field_type);
+  const name = `${esc(field.label)}${field.is_required ? `<span class="req" aria-hidden="true">*</span>` : ""}`;
+  return `<div class="insp-q${flagged ? " missing" : ""}${inspAnswered(field, inspDraft) ? " done" : ""}" id="insp-card-${key}"${
+      picks ? ` role="group" aria-labelledby="insp-name-${key}"` : ""}>
+    <div class="insp-ask">
+      ${picks ? `<span class="insp-name" id="insp-name-${key}">${name}</span>` : `<label class="insp-name" for="insp-in-${key}">${name}</label>`}
+      ${field.help_text ? `<p>${esc(field.help_text)}</p>` : ""}
+      ${earlier ? `<p class="insp-earlier">${icon("clock", 14)} Before class: ${esc(earlier)}</p>` : ""}
+    </div>
+    <div class="insp-answer">${input}</div>
+    <span class="insp-tick">${icon("checkCircle", 18)}</span>
   </div>`;
+}
+
+// How much is answered, and what's still needed once someone's tried to send.
+function inspProgress() {
+  const { asked } = inspDraftParts();
+  const done = asked.filter(f => inspAnswered(f, inspDraft)).length;
+  return { done, total: asked.length, share: asked.length ? Math.round(done / asked.length * 100) : 0,
+    missing: inspDraft.showMissing ? asked.filter(f => f.is_required && !inspAnswered(f, inspDraft)) : [] };
+}
+const inspNeeded = (missing) => missing.length ? `Still needed: ${missing.map(f => f.label).join(", ")}.` : "";
+
+function inspShowProgress() {
+  const now = inspProgress(), bar = $("inspBar");
+  if (!bar) return;
+  bar.style.width = `${now.share}%`;
+  $("inspCount").textContent = `${now.done} of ${now.total} answered`;
+  $("inspMissing").textContent = inspNeeded(now.missing);
 }
 
 function inspFormView() {
@@ -985,21 +1018,25 @@ function inspFormView() {
   }
   const twoPart = form.has_after_class;
   const before = inspDraft.stage === "before";
-  const missing = inspDraft.showMissing ? asked.filter(f => f.is_required && !inspAnswered(f, inspDraft)) : [];
+  const now = inspProgress();
 
   return hero(form.title, twoPart ? (before ? "Before class" : "After class") : "New inspection")
     + `<div class="insp-form">
-      ${twoPart ? `<div class="card insp-stage">
-          <b>${before ? "Part 1 of 2 · Before class" : "Part 2 of 2 · After class"}</b>
-          <p>${before
+      <section class="lp-status insp-intro" style="${lit("green")}">
+        ${twoPart ? `<span class="cab-tag">${before ? "Part 1 of 2 · Before class" : "Part 2 of 2 · After class"}</span>` : ""}
+        ${before ? "" : `<b>${esc(inspTitle(record))}</b>`}
+        ${twoPart ? `<p>${before
             ? "Save this before the class starts. The after-class part will be waiting under “After class to do”, here or in the app."
-            : `${esc(inspTitle(record))}: answer the same questions now the class is over.`}</p></div>`
-        : form.description ? `<p class="note">${esc(form.description)}</p>` : ""}
-      ${carried.length ? `<div class="card insp-carried">${carried.map(f => `<div class="insp-carried-row">
-          <span>${esc(f.label)}</span><b>${esc(inspDisplay((record.answers || {})[inspKey(f.id)], f.field_type) || "—")}</b></div>`).join("")}
-          <p class="note" style="margin:6px 0 0">Carried over from before class.</p></div>` : ""}
-      ${asked.map(f => inspFieldHtml(f, record)).join("")}
-      <p class="error" id="inspMissing">${missing.length ? `Still needed: ${esc(missing.map(f => f.label).join(", "))}.` : ""}</p>
+            : "Answer the same questions now the class is over."}</p>`
+          : form.description ? `<p>${esc(form.description)}</p>` : ""}
+        <span class="insp-meter" aria-hidden="true"><i id="inspBar" style="width:${now.share}%"></i></span>
+        <small id="inspCount" aria-live="polite">${now.done} of ${now.total} answered</small>
+      </section>
+      ${carried.length ? `<section class="lp-sec insp-carried" style="${lit("slate")}"><h3>From before class</h3>
+          <dl class="insp-answers">${carried.map(f => `<div><dt>${esc(f.label)}</dt>
+            <dd>${esc(inspDisplay((record.answers || {})[inspKey(f.id)], f.field_type) || "—")}</dd></div>`).join("")}</dl></section>` : ""}
+      <section class="lp-sec cab-admin insp-questions" style="${lit("green")}">${asked.map(f => inspFieldHtml(f, record)).join("")}</section>
+      <p class="error" id="inspMissing">${esc(inspNeeded(now.missing))}</p>
       <div class="row insp-actions">
         <button type="button" data-insp-submit>${!twoPart ? "Submit inspection"
           : before ? "Save before-class inspection" : "Finish after-class inspection"}</button>
@@ -1016,6 +1053,7 @@ function inspRedrawField(key) {
   const field = asked.find(f => inspKey(f.id) === key);
   const card = $(`insp-card-${key}`);
   if (field && card) card.outerHTML = inspFieldHtml(field, record);
+  inspShowProgress();
 }
 
 // A phone photo is several megabytes; 1600 pixels on the long side, as the
@@ -1037,7 +1075,6 @@ async function inspSubmit(button) {
   const missing = asked.filter(f => f.is_required && !inspAnswered(f, inspDraft));
   if (missing.length) {
     missing.forEach(f => inspRedrawField(inspKey(f.id)));
-    $("inspMissing").textContent = `Still needed: ${missing.map(f => f.label).join(", ")}.`;
     const first = $(`insp-card-${inspKey(missing[0].id)}`);
     if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -1158,7 +1195,14 @@ document.addEventListener("click", (event) => {
 // Typing is kept as it happens; nothing is redrawn, so the cursor stays put.
 document.addEventListener("input", (event) => {
   const key = event.target.dataset && event.target.dataset.inspField;
-  if (key && inspDraft) inspDraft.values[key] = event.target.value;
+  if (!key || !inspDraft) return;
+  inspDraft.values[key] = event.target.value;
+  const field = inspDraftParts().asked.find(f => inspKey(f.id) === key), row = $(`insp-card-${key}`);
+  if (!field || !row) return;
+  const answered = inspAnswered(field, inspDraft);
+  row.classList.toggle("done", answered);
+  row.classList.toggle("missing", inspDraft.showMissing && field.is_required && !answered);
+  inspShowProgress();
 });
 
 document.addEventListener("change", async (event) => {

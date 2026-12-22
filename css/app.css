@@ -564,7 +564,7 @@ button.mc-action.mc-leave { margin-left: 16px; opacity: .75; }
    shut until Add a course, Edit or Copy opens it. */
 .ca .sx-hero p b { color: #fff; }
 button.ca-add { flex: none; gap: 8px; height: auto; padding: 11px 18px; border-radius: 12px; font-size: 15px; }
-.ca-editor, .ca-course { scroll-margin-top: 76px; }
+.ca-editor, .ca-course, #srrAdmin { scroll-margin-top: 76px; }
 .ca-editor > h4:first-of-type { margin-top: 0; }
 .ca-editor .fields { align-items: start; }
 .ca-editor .sx-sub { margin-top: -2px; }
@@ -3955,25 +3955,137 @@ label.rp-class.on { background: var(--red-soft); color: var(--red-dark); font-we
 label.rp-class input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--red); }
 label.rp-class span { flex: 1; }
 label.rp-class small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-/* Filling in an inspection: one white card per question on the rise page. */
-.insp-start { margin: 0 2px 12px; }
+/* The Inspection Center (inspections.js), in the Cab look on the lift plans'
+   slate cards (.lp-sec): starting one, the ones to finish, and the ones done,
+   each opening to its answers. */
+.insp-start, .insp-list, .insp-notice, .insp-form { max-width: 860px; }
+.insp-start { margin: 0 0 4px; }
+.insp-start p { margin: 0 0 12px; color: var(--cab-sub); font-size: 14.5px; }
+.insp-start .row { gap: 10px; }
+.insp-start button { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
 p.insp-sub { font: 600 11.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase;
-  color: var(--cab-heading); margin: 14px 4px 8px; }
-.insp-notice, .insp-form { max-width: 760px; }
-.insp-form .card { margin-bottom: 12px; padding: 16px 18px; }
-.insp-stage { border-left: 4px solid #137026; }
-.insp-stage b { color: #137026; }
-.insp-stage p { margin: 4px 0 0; font-size: 14px; }
-.insp-carried-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
-.insp-carried-row span { color: var(--muted); }
-label.insp-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--muted); margin-bottom: 6px; }
-.insp-label .req { color: var(--red); margin-left: 3px; }
-p.insp-help { margin: -2px 0 8px; font-size: 13px; }
-.insp-earlier { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #137026; }
-.insp-field input, .insp-field textarea { margin-bottom: 0; }
-.insp-field .chips { margin-bottom: 0; }
-.insp-field.missing { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+  color: var(--cab-heading); margin: 16px 4px 8px; }
+p.lp-notice.insp-notice { margin: 0 0 14px; }
+.insp-list { display: flex; flex-direction: column; gap: 9px; }
+button.cab-card.insp-finish { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 18px 14px 27px; }
+.insp-finish b, .cab-rec-main b { font: 600 17px/1.2 var(--font-cab); letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.insp-finish small, .cab-rec-main small { color: var(--cab-sub); font-size: 13.5px; }
+.insp-finish .go { margin-top: 4px; color: var(--accent); font: 600 13px var(--font-cab); letter-spacing: .06em; text-transform: uppercase; }
+.cab-rec { position: relative; color: #fff; border: 1px solid var(--cab-edge); border-radius: 14px;
+  background: linear-gradient(var(--cab-top), var(--cab-bottom)); box-shadow: 0 4px 14px rgba(20,28,34,.2); }
+.cab-rec::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px;
+  background: var(--accent); box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 65%, transparent); }
+.cab-rec > summary { position: relative; display: flex; align-items: center; gap: 12px; padding: 13px 42px 13px 27px;
+  border-radius: 14px; cursor: pointer; list-style: none; }
+.cab-rec > summary::-webkit-details-marker { display: none; }
+.cab-rec > summary::after { content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; margin-top: -7px;
+  border-right: 2px solid var(--cab-detail); border-bottom: 2px solid var(--cab-detail); transform: rotate(45deg); transition: transform .15s ease; }
+.cab-rec[open] > summary::after { margin-top: -2px; transform: rotate(-135deg); }
+.cab-rec > summary:hover { background: rgba(255,255,255,.05); }
+.cab-rec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cab-rec-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cab-rec .cab-tag { flex: none; }
+.cab-rec-in { padding: 0 18px 17px 27px; }
+.cab-rec-in h3, .insp-form h3 { margin: 0 0 6px; color: var(--accent); font: 600 11.5px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+.cab-rec-in h3 { padding-top: 13px; border-top: 1px solid rgba(255,255,255,.1); }
+.cab-rec-in h3 ~ h3 { margin-top: 16px; }
+.cab-rec-in p.note { margin: 0 0 6px; }
+.cab-rec-in .row { margin-top: 14px; }
+dl.insp-answers { display: block; margin: 0; }
+dl.insp-answers div { display: grid; grid-template-columns: minmax(130px, 34%) minmax(0, 1fr); gap: 4px 18px; padding: 8px 0; }
+.insp-answers > div + div { border-top: 1px solid rgba(255,255,255,.07); }
+dl.insp-answers dt { color: var(--cab-sub); font-size: 14px; }
+dl.insp-answers dd { margin: 0; color: #fff; font-size: 15px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+dl.insp-answers .long dd { font-weight: 400; }
+.insp-answers dd .none { color: var(--cab-detail); font-weight: 400; }
+dl.insp-answers div.insp-photos { display: flex; padding: 0; }
+.insp-answers .insp-photo img { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); }
+
+/* Safety Records (safety-records.js): whose, then their records. */
+.srec-choose .chips { margin: 0 0 14px; }
+.cab-admin .srec-choose button.chip.on { background: var(--accent); border-color: var(--accent); color: #1F0C00; }
+.srec-pick { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 14px; align-items: start; }
+.srec-pick label { margin-bottom: 5px; }
+.srec-pick select { height: 46px; margin: 0; }
+.srec-pick .pk { margin: 0; }
+.srec, .srec-out { grid-template-columns: minmax(0, 1fr); }
+.srec-out { display: grid; gap: 14px; }
+.srec-out:empty { display: none; }
+p.srec-start { display: flex; align-items: center; gap: 9px; margin: 2px 4px; color: var(--cab-heading); font-size: 15px; }
+.srec-start svg { flex: none; }
+.srec p.srec-problem { margin: 0 4px; color: var(--red-dark); font-weight: 600; }
+.srec .sx-hero > button { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
+.sx-tile.srec-tile { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 13px 14px 14px 25px; border-radius: 14px;
+  border: 1px solid var(--cab-edge); background: linear-gradient(var(--cab-top), var(--cab-bottom)); color: #fff; box-shadow: 0 4px 14px rgba(20,28,34,.2); }
+.srec-tile::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px;
+  background: var(--accent); box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 65%, transparent); }
+.srec-tile .sx-tile-value small { font-weight: 600; color: var(--cab-sub); }
+.srec .lc-table { font-size: 14px; }
+.srec .lc-table td { white-space: normal; }
+.srec .lc-table td.srec-small { white-space: nowrap; }
+.srec td.srec-ok { color: var(--lit-green); } .srec td.srec-no { color: var(--lit-amber); }
+.srec td.srec-bad { color: var(--lit-red); } .srec td.srec-none { color: var(--cab-detail); }
+.srec td.srec-do { width: 1%; text-align: right; }
+.srec td.srec-do button { margin: 0; padding: 4px 12px; font-size: 13px; }
+.srec-listhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 4px -4px; color: var(--cab-heading);
+  font: 600 11.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.srec .srec-listhead button.pdf { margin: 0; background: linear-gradient(var(--cab-top), var(--cab-bottom)); border-color: var(--cab-edge); }
+.srec-people { display: flex; flex-direction: column; gap: 9px; }
+.srec-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+@container (max-width: 620px) {
+  .srec-pick { grid-template-columns: minmax(0, 1fr); }
+  .srec-tags { justify-content: flex-start; }
+  /* A phone reads each row as a block: when, what, then how it went. */
+  .srec .lc-table thead { display: none; }
+  .srec .lc-table, .srec .lc-table tbody { display: block; }
+  .srec .lc-table tr { position: relative; display: block; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .srec .lc-table tr:last-child { border-bottom: 0; }
+  .srec .lc-table td { display: block; padding: 1px 0; border: 0; background: none; }
+  .srec .lc-table td.srec-small { color: var(--cab-sub); font-size: 13px; }
+  .srec .lc-table td.srec-bare { display: none; }
+  .srec .lc-table td.srec-do { width: auto; padding-top: 7px; text-align: left; }
+}
+
+/* Filling one in: how far along, then every question on one card, its name on
+   the left and its box on the right, with a tick once it's answered. */
+.insp-form { display: flex; flex-direction: column; gap: 12px; }
+.insp-intro > b { font: 600 20px/1.2 var(--font-cab); letter-spacing: .03em; text-transform: uppercase; }
+.lp-status.insp-intro p { font-size: 14.5px; }
+.insp-meter { align-self: stretch; height: 6px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.12); }
+.insp-meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .2s ease; }
+.insp-intro small { color: var(--cab-sub); font: 600 12px var(--font-mono); }
+.insp-form .insp-questions { padding-top: 3px; padding-bottom: 3px; }
+.insp-q { position: relative; display: grid; grid-template-columns: minmax(170px, 34%) minmax(0, 1fr); gap: 8px 20px; align-items: start;
+  padding: 16px 30px 16px 0; }
+.insp-q + .insp-q { border-top: 1px solid rgba(255,255,255,.09); }
+.insp-ask p { margin: 3px 0 0; color: var(--cab-sub); font-size: 13.5px; line-height: 1.4; }
+.insp-questions .insp-name { display: block; margin: 0; color: #fff; font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+.insp-name .req { margin-left: 3px; color: var(--lit-ember); }
+.insp-ask p.insp-earlier { display: flex; align-items: flex-start; gap: 5px; color: var(--lit-slate); font-weight: 600; }
+.insp-earlier svg { flex: none; margin-top: 2px; }
+.insp-answer input, .insp-answer textarea { width: 100%; max-width: none; margin: 0; padding: 10px 12px; font-size: 16px; }
+.insp-answer input[type="date"] { width: auto; min-width: 170px; }
+.insp-answer .chips { gap: 8px; margin: 0; }
+.insp-questions .insp-answer button.chip { min-width: 74px; justify-content: center; margin: 0; padding: 9px 16px; border-radius: 10px;
+  color: var(--cab-sub); background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.16); font-size: 15px; font-weight: 600; }
+.insp-questions .insp-answer button.chip:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+.insp-questions .insp-answer button.chip.on { color: #fff; background: color-mix(in srgb, var(--accent) 24%, transparent);
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.insp-answer button.chip:focus-visible, .insp-answer label:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.insp-tick { position: absolute; right: 0; top: 17px; color: var(--accent); opacity: 0; transition: opacity .15s ease; }
+.insp-q.done .insp-tick { opacity: 1; }
+.insp-questions .insp-q.missing .insp-name { color: var(--lit-ember); }
+.insp-questions .insp-q.missing input, .insp-questions .insp-q.missing textarea { border-color: var(--lit-ember); box-shadow: 0 0 0 1px var(--lit-ember); }
+.insp-questions .insp-q.missing button.chip { border-color: color-mix(in srgb, var(--lit-ember) 65%, transparent); }
+.cab-admin label.insp-add-photo { color: #fff; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.25); }
+.cab-admin label.insp-add-photo:hover { color: #fff; background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.4); }
+.insp-form p#inspMissing { margin: 0; font-weight: 600; }
+@container (max-width: 620px) {
+  .insp-q { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
+  .insp-ask { padding-right: 30px; }
+  .cab-rec > summary { flex-wrap: wrap; gap: 6px; }
+  .cab-rec-main { flex-basis: 100%; }
+}
 
 /* A Cab admin list (Inspections, Fleet Check): one line per row, the row
    being edited opened under it, arrows to reorder, and a way back. */
@@ -4724,6 +4836,10 @@ button.cab-goto:hover { background: none; color: #fff; }
 .pk-chosen { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 6px 8px 6px 10px; border-radius: 10px;
   border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); }
 .pk-chosen button { flex: none; margin: 0; padding: 6px 12px; }
+@media (max-width: 480px) {
+  .pk-chosen { flex-wrap: wrap; }
+  .pk-chosen > span:not(.cm-avatar) { flex-basis: calc(100% - 60px); }
+}
 /* On-boarding (onboarding.js, 0190): a person's progress as a bar, and their
    checklist with a tick box per item, on the Location Dashboard, Admin and HR. */
 .ob-rows, .ob-cards { display: grid; gap: 8px; }

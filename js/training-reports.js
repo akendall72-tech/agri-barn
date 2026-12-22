@@ -1159,7 +1159,7 @@ function rpPdf({ title, period, orientation = "portrait" }) {
 // panel, then light tables (cheaper on ink than slate) whose dark header comes
 // again on every page they run onto. Letter, portrait. jsPDF's fonts are
 // Latin-1, so dashes and quotes become plain ones.
-function rpCabPdf({ title, period, range }) {
+function rpCabPdf({ title, period, range, kicker = "TRAINING REPORT" }) {
   const latin = (t) => String(t ?? "").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
     .replace(/…/g, "...").replace(/→/g, "->").replace(/[^\x00-\xFF]/g, "").trim();
   const doc = new jspdf.jsPDF({ unit: "pt", format: "letter", compress: true });
@@ -1215,7 +1215,7 @@ function rpCabPdf({ title, period, range }) {
 
   band(112);
   stripe(C.lit.red, M, 24, 4, 64);
-  say(`${companyCaps()}  ·  TRAINING REPORT`, M + 16, 34, { size: 7.5, style: "bold", color: C.sub, space: 1.2 });
+  say(`${companyCaps()}  ·  ${kicker}`, M + 16, 34, { size: 7.5, style: "bold", color: C.sub, space: 1.2 });
   say(title.toUpperCase(), M + 16, 63, { size: 26, style: "bold", color: C.white, space: 0.3 });
   say(range, M + 16, 83, { size: 9.5, color: C.sub });
   say(period, W - M, 64, { size: 40, style: "bold", color: C.lit.teal, align: "right" });
@@ -1317,6 +1317,8 @@ function rpCabPdf({ title, period, range }) {
         labels.forEach((lines, i) => lines.forEach((l, j) => doc.text(l, at(i), y + 12.5 + j * 8.5, cols[i][2] ? { align: "right" } : {})));
         y += hh;
       };
+      // Whose table it is, again, when it runs onto another page (opts.more).
+      const again = opts.more ? () => { say(`${opts.more}, continued`, M, y + 8, { size: 9.5, style: "bold", color: C.ink }); y += 17; head(); } : head;
       ensure(48); head();
       rows.forEach((row, n) => {
         const total = opts.total && n === rows.length - 1;
@@ -1327,7 +1329,7 @@ function rpCabPdf({ title, period, range }) {
           return latin(v).split("\n").flatMap(part => doc.splitTextToSize(part || " ", cols[i][1] - pad * 2));
         });
         const h = Math.max(...cells.map(c => c.length)) * 10.5 + 8;
-        ensure(h, head);
+        ensure(h, again);
         if (total) { doc.setFillColor(...C.total); doc.rect(M, y, CW, h, "F"); }
         else if (n % 2) { doc.setFillColor(...C.zebra); doc.rect(M, y, CW, h, "F"); }
         cells.forEach((lines, i) => {
