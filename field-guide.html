@@ -23,7 +23,7 @@
       <p>What the app does, how each screen works, on the phone and on the web page at
   agri-barn.com, who can do what, and how people get in. Written for everyone who uses it, from a
   technician's first sign-in to the owners who run it for their company.</p>
-      <p class="updated">Updated December 19, 2026</p>
+      <p class="updated">Updated December 22, 2026</p>
     </div>
     <nav class="card toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -651,12 +651,12 @@
     <li><strong>Learning &amp; help</strong> — Training and Support, and for a location's admins and owners
       a wide <strong>Location Dashboard</strong> row under them.</li>
   </ul>
-  <p><strong>Location Dashboard</strong> is the web page's Location Dashboard in the app: tiles for the location,
-    a <strong>To do</strong> list (tap one to see who), the Safety Brief and Safety Reports for this month or last,
-    EPA 609, forklift cards and crane qualifications, each with the Safety Manager's required operators,
-    <strong>Certifications</strong>, upcoming classes, and the location's <strong>Fleet</strong>. For an AGCO dealer it
-    leads with the location's AGCO dealer metric on a ring against the goal, and who's short of their AGCO hours. An
-    admin covering another location, and an owner, pick the location at the top. Pull down to refresh.</p>
+  <p><strong>Location Dashboard</strong> is the web page's Location Dashboard in the app, in the same order:
+    <strong>To do</strong> first (tap one to see who or what), then the location's <strong>Fleet</strong>, upcoming training,
+    on-boarding, the Safety Brief and Safety Reports for this month or last, the <strong>Technician dealer metric</strong>
+    for an AGCO dealer, EPA 609, forklift cards and crane qualifications, each with the Safety Manager's required
+    operators, and <strong>Certifications</strong>. The long lists are closed until you tap them, so a card starts as its
+    counts. An admin covering another location, and an owner, pick the location at the top. Pull down to refresh.</p>
   <p>The <strong>Certifications</strong> card counts who at the location holds a DOT medical card, a welding
     certification, CPR or first aid, and how many are expiring or expired. Tap it for <em>who has what</em>: each
     person with every certification they hold and when it runs out, forklift, crane and EPA 609 included. The chips
@@ -2726,28 +2726,47 @@
   <p>Every location admin gets a <strong>Location Dashboard</strong> button in the top bar (in the menu on a
     phone), which opens their location's page — <strong>Pasco Dashboard</strong>, say: one page about that location's people, in the Cab look.
     An admin covering other locations switches between them in the sidebar; owners have the button too and
-    can look at any location. The app has the same dashboard, under Learning &amp; help on the home page.</p>
+    can look at any location. The app has the same dashboard, under Learning &amp; help on the home page. Each part
+    shows its counts, and the long lists open when you click them. From the top down:</p>
   <ul class="plain">
     <li><strong>To do</strong> — what's waiting, each with a count you can open to see who: forklifts and cranes out of
       service (with what failed) and, on a weekday, any that haven't had today's inspection; required forklift
-      operators who aren't certified and required crane operators who aren't qualified (first, in red, from the
+      operators who aren't certified and required crane operators who aren't qualified (in red, from the
       Safety Manager's lists), lift plans to
       approve, inspections with the after-class part to finish, on-boarding items overdue, technicians without EPA 609, forklift cards
       and crane qualifications expired or running out in the next 60 days, DOT medical, welding, CPR and first aid
       cards expired or running out in the next 30 days, driving tests due, technicians
       within 8 hours of the 24 and not yet registered for classes that get them there (AGCO dealers), and vehicles overdue for service, needing new tires, or with equipment overdue.</li>
-    <li><strong>AGCO dealer metric</strong>, for an AGCO dealer — the location's share with 24+ hours on a dial (<em>Now</em>), and beside it where the
+    <li><strong>Fleet</strong> — the vehicles kept at the location (each is kept at its driver's location). Four
+      buttons say how many <b>need this week's check</b>, are <b>overdue for service</b>, have a <b>service coming up</b>, or
+      have <b>worn tires</b>; click one to list just those, and click it again to put them away. Beside them on the web page, and under them in
+      the app, is what was spent on service and repairs this year. The bar under them opens every vehicle, the most pressing first: its
+      service gauge and what's left, its tires, anything a weekly check found that isn't fixed yet (on To do too,
+      with the notes; click one there to open the vehicle and mark it fixed), any equipment coming due, and whether
+      it's been checked this week. Click a vehicle to open its page in the Fleet Center.</li>
+    <li><strong>Upcoming training</strong> — classes on the latest Open Seat Report with someone from the
+      location enrolled: how many and when the first is, and open it for each class and who's going.</li>
+    <li><strong>On-boarding</strong> — while anyone at the location is on an <a href="#onboarding">on-boarding</a>
+      track: a bar for each person on the Overview, the overdue first, with what's next or how many are overdue
+      (anyone overdue is on To do too), and those finished for two weeks after. Click one, or <b>Checklists</b>, for
+      the <strong>On-boarding</strong> page in the sidebar: everyone in progress and every checklist completed here, each opening
+      to tick items off (each tick asks first) or, once completed, to download as a PDF. The app has the same card.</li>
+    <li><strong>Safety Brief &amp; Reports</strong> — for any month: how many with an app account at the location
+      passed that month's Safety Brief and sent at least one Safety Report. Open <b>Missing something</b> for just the
+      gaps, with <b>Email all</b> to write to them in BCC, or <b>Everyone</b> for each person's status. This month's gaps are on
+      To do too. A Safety Report is shown only as a count: who sent one is otherwise kept from everyone but the
+      Safety Manager, and what it says stays with them.</li>
+    <li><strong>Technician dealer metric</strong>, for an AGCO dealer — the location's share with 24+ hours on a dial (<em>Now</em>), and beside it where the
       location lands <em>with the plan</em> (<em>Planned</em>: everyone with the hours, plus everyone registered for classes
       that get them there and anyone the Training Manager has ticked), each with the goal marked, and how many more the location needs for
-      the goal; then who's short
-      (closest first, with <b>Plan</b> ticks, the same plan as Training Status) and who has it. Anyone registered
+      the goal. Open <b>Not there yet</b> for who's short
+      (closest first, with <b>Plan</b> ticks on the web page, the same plan as Training Status) and <b>Have 24+ hours</b> for who has it. Anyone registered
       for AGCO classes this year that get them to 24 hours is marked <em>Registered</em>, with the classes, and
       the top says how many; someone registered for less shows the hours registered and what's still needed.</li>
     <li><strong>EPA 609</strong>, <strong>Forklift cards</strong> and <strong>Crane qualifications</strong> —
-      everyone's status, the ones needing attention first. Forklift and crane each start with the location's
-      required operators and how many hold it.</li>
-    <li><strong>Upcoming training</strong> — classes on the latest Open Seat Report with someone from the
-      location enrolled, and who.</li>
+      the counts, with the people behind them a click away, the ones needing attention first: who still needs EPA 609;
+      the location's required forklift and crane operators and how many hold it; everyone with a card, or who's
+      taken the crane course; and anyone due a driving test.</li>
     <li><strong>Certifications</strong> — on the Overview, a panel with how many hold a DOT medical card, a welding
       certification, CPR or first aid, how many are expiring or expired, and <b>Open Certifications</b>. That opens
       its own page, also in the sidebar under Overview (behind the ☰ menu in a narrow window): who at the location holds
@@ -2757,29 +2776,12 @@
       <b>Show</b> picks one certification to see only the people who hold it. <b>Card</b> opens the picture someone
       added. The last four are optional: each person adds their own in the app under HR, My Certifications; anything
       else they add there stays private and isn't shown. <b>Download spreadsheet</b> saves the table as a CSV.</li>
-    <li><strong>Safety Brief &amp; Reports</strong> — for any month: how many with an app account at the location
-      passed that month's Safety Brief and sent at least one Safety Report, each person's status, <b>Missing
-      something</b> to list just the gaps, and <b>Email all</b> to write to them in BCC. This month's gaps are on
-      To do too. A Safety Report is shown only as a count: who sent one is otherwise kept from everyone but the
-      Safety Manager, and what it says stays with them.</li>
-    <li><strong>On-boarding</strong> — while anyone at the location is on an <a href="#onboarding">on-boarding</a>
-      track: a bar for each person on the Overview, the overdue first, with what's next or how many are overdue
-      (anyone overdue is on To do too), and those finished for two weeks after. Click one, or <b>Checklists</b>, for
-      the <strong>On-boarding</strong> page in the sidebar: everyone in progress and every checklist completed here, each opening
-      to tick items off (each tick asks first) or, once completed, to download as a PDF. The app has the same card, above Fleet.</li>
     <li><strong>Programs</strong> — its own page, in the sidebar after Certifications: every program at this
       location, each with the location's figure against the goal, and its dashboard with every figure the
       location's own. A location's admins type its numbers for a program kept by hand. See <a href="#programs">Programs</a>.</li>
-    <li><strong>Fleet</strong> — at the bottom: the vehicles kept at the location (each is kept at its driver's
-      location), with how many are overdue or due soon for service, how many have worn tires, how many have this
-      week's check in, and what was spent on service and repairs this year. Then each vehicle, the most pressing
-      first: its service gauge and what's left, its tires, anything a weekly check found that isn't fixed yet (on
-      To do too, with the notes; click one there to open the vehicle and mark it fixed), any equipment coming due,
-      and whether it's been checked this week. Click one to open its page in the Fleet Center. The app has the same card.</li>
   </ul>
   <p><strong>Export PDF</strong>, above the dashboard, downloads it as a letter-size report for a meeting or the
-    file: the headline figures (the AGCO dealer metric for an AGCO dealer, Safety Brief, Safety Reports, forklift
-    cards, crane qualifications and the fleet), then To do, and a section for each part with every person or vehicle in it
+    file, in the page's order, with every person or vehicle listed in full, whatever's open on the page
     (DOT medical, welding, CPR and first aid included, for everyone who holds one),
     colour-coded. The Safety Brief and Reports section is for the month the dashboard is showing; pick another
     month there first to report on it. As on the page, a Safety Report is only a count. Web page only.</p>
