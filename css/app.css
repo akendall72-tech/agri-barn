@@ -4008,6 +4008,7 @@ dl.insp-answers div.insp-photos { display: flex; padding: 0; }
 .srec-pick label { margin-bottom: 5px; }
 .srec-pick select { height: 46px; margin: 0; }
 .srec-pick .pk { margin: 0; }
+.srec-pick .check { margin: 11px 0 0; }
 .srec, .srec-out { grid-template-columns: minmax(0, 1fr); }
 .srec-out { display: grid; gap: 14px; }
 .srec-out:empty { display: none; }
@@ -4030,6 +4031,14 @@ p.srec-start { display: flex; align-items: center; gap: 9px; margin: 2px 4px; co
 .srec-listhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 4px -4px; color: var(--cab-heading);
   font: 600 11.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .srec .srec-listhead button.pdf { margin: 0; background: linear-gradient(var(--cab-top), var(--cab-bottom)); border-color: var(--cab-edge); }
+.srec-help { margin-top: 10px; }
+.srec-help-grid { columns: 2 340px; column-gap: 34px; }
+.srec-help-grid > div { break-inside: avoid; padding-bottom: 18px; }
+.sx-panel.srec-help h4 { margin: 0 0 7px; font-size: 12px; }
+.srec-help ul { margin: 0; padding-left: 17px; }
+.srec-help li { margin: 0 0 7px; color: #DDE3E7; font-size: 14.5px; line-height: 1.5; }
+.srec-help li::marker { color: var(--accent); }
+.srec-help li b { color: #fff; }
 .srec-people { display: flex; flex-direction: column; gap: 9px; }
 .srec-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 @container (max-width: 620px) {
