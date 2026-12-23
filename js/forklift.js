@@ -298,7 +298,7 @@ const tokens = (name) =>
 // ---- the online course and the 30 days after it (migration 0092) ----------------
 //
 // Nobody can be given a driving test until they've passed the online forklift
-// course, or completed a class ticked "Counts for the forklift driving test"
+// course, or completed a class ticked "Finishing it opens the forklift driving test"
 // in the Course Catalog (0151), and then they have 30 days, to the end of the
 // 30th day. Past that, the course again. my_forklift_course() is the
 // database's own answer, the same one the app shows and the insert policy

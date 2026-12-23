@@ -11,18 +11,18 @@
 // last. The database keeps the order, says what's open to someone and when
 // they've finished, and course.html draws the list people take it from.
 //
-// Building one keeps a draft (cuDrafts) until Save: the modules in order, with
-// a test's own editor open in its row. Modules uploaded, and tests started,
-// are courses in their own right straight away, so nothing is lost if the page
-// closes halfway: they wait, unpublished, under Courses.
+// It's built in its catalog course's form (catalog-online.js), which keeps a
+// draft (cuDrafts) until that's saved: the modules in order, with a test's own
+// editor open in its row. SCORM files are uploaded as they're picked, so if
+// the page closes halfway they wait under Online courses not in the catalog;
+// a test is only here until it's saved.
 
-let cuReady = true;       // 0197 has been run
 let cuMine = {};          // where you are in each published one, by its id
 let cuTries = {};         // tries left at each test with a limit, by its id
 let cuModules = [];       // every curriculum's modules, for the people who build them
 let cuLockouts = [];      // who's out of tries
 let cuAsked = [];         // which catalog courses ask for which online ones first
-let cuDrafts = {};        // the ones being edited: { inOrder, optionalNeeded, modules: [{ id, title, part }], made: [id] }
+let cuDrafts = {};        // the one being edited: { inOrder, optionalNeeded, modules: [{ id, title, part }], was }
 
 const CU_PARTS = [["required", "Required"], ["optional", "Optional"], ["exam", "Final exam"]];
 
@@ -46,7 +46,6 @@ async function loadCurriculums() {
     builds ? db.rpc("online_course_lockouts") : none,
     builds ? db.from("course_online_prerequisites").select("course_id, online_course_id") : none
   ]);
-  cuReady = !(mine.error && /does not exist|schema cache|could not find/i.test(mine.error.message || ""));
   cuMine = Object.fromEntries((mine.data || []).map(p => [p.curriculum_id, p]));
   cuTries = Object.fromEntries((tries.data || []).map(t => [t.course_id, t]));
   cuModules = [...(modules.data || [])].sort((a, b) => a.position - b.position);
@@ -88,18 +87,18 @@ function cuCardHtml(c) {
 
 function cuLockoutsHtml() {
   if (!cuLockouts.length) return "";
-  return `<div class="card cu-locked">
-      <h2>Out of tries</h2>
-      <p class="note">These people used every try at a test without passing. It stays locked for them until you give them more;
-        they're told when you do.</p>
-      <div>${cuLockouts.map(l => `<div class="cu-lock">
+  return `<section class="sx-panel cu-locked" style="--accent:var(--lit-amber)">
+      <header><h3>Out of tries</h3><span>${cuCount(cuLockouts.length, "test")} locked</span></header>
+      <p class="note">These people used every try at a test without passing, so it's locked for them until you give them more.
+        They're told when you do.</p>
+      ${cuLockouts.map(l => `<div class="cu-lock">
         <span><b>${esc(l.name)}</b>${l.location ? ` · ${esc(l.location)}` : ""}<small>${esc(l.title)} · used ${l.tries_allowed === 1
           ? "their one try" : `all ${l.tries_allowed} tries`}, last ${esc(newsDate(l.last_try))}</small></span>
         <button type="button" class="pdf" data-oc-act="moretries" data-cu-course="${esc(l.course_id)}" data-cu-person="${esc(l.user_id)}"
           aria-label="Give ${esc(l.name)} ${cuTriesText(l.tries_allowed)} more">Give ${l.tries_allowed === 1 ? "one more try" : `${l.tries_allowed} more tries`}</button>
-      </div>`).join("")}</div>
-      <p class="msg" style="margin:8px 0 0"></p>
-    </div>`;
+      </div>`).join("")}
+      <p class="msg"></p>
+    </section>`;
 }
 
 async function cuMoreTries(card, button) {
@@ -110,40 +109,14 @@ async function cuMoreTries(card, button) {
   if (error) { button.disabled = false; return speak(card, error.message, true); }
   notify("class_notices", l.course_id);
   await loadOnlineCourses();
-  renderOltAdmin();
-  speak(document.querySelector("#oltAdmin .cu-locked") || document.querySelector("#oltAdmin .card"),
-    `${l.name} can take ${l.title} again, and has been told.`, false);
+  const done = `${l.name} can take ${l.title} again, and has been told.`;
+  if (!cuLockouts.length) caSaid = done;
+  renderCoursesAdmin();
+  const left = document.querySelector("#courseLocked .cu-locked");
+  if (left) speak(left, done, false);
 }
 
-// ---- a curriculum's card, on the Training dashboard ----------------------------------------
-
-const cuVersionNote = (c, v) => v
-  ? `${cuCount(cuModulesOf(c.id).length, "module")} · saved ${newsDate(v.uploaded_at)}${v.uploaded_by_name ? ` by ${esc(v.uploaded_by_name)}` : ""}`
-  : "Nothing saved yet: add the modules, then Save.";
-
-// The Course Catalog course that finishing an online one goes on training
-// records as. On every course's card, not only a curriculum's.
-function cuCreditHtml(c, value) {
-  if (!cuReady) return "";
-  const manager = isTrainingManager();
-  const list = allCourses.filter(k => k.is_active || k.id === value).sort((a, b) => a.title.localeCompare(b.title));
-  const pick = (list) => list.map(k => `<option value="${esc(k.id)}"${k.id === value ? " selected" : ""}>${esc(k.title)} (${esc(facts(k))})</option>`).join("");
-  // The catalog's online courses first, when it has any (0198).
-  const online = list.filter(takenOnline), taught = list.filter(k => !takenOnline(k));
-  const facts = (k) => [Number(k.training_hours) ? `${Number(k.training_hours)} hrs` : "no hours set",
-    k.counts_for_agco && companyHas("agco") ? "AGCO" : ""].filter(Boolean).join(", ");
-  return `<div class="oc-credit">
-      <label for="oc-credit-${esc(c.id)}">Goes on training records as</label>
-      <select id="oc-credit-${esc(c.id)}" data-oc-field="credit_course_id"${manager ? "" : " disabled"}>
-        <option value="">Nothing: it stays in Online Courses</option>
-        ${online.length ? `<optgroup label="Online">${pick(online)}</optgroup>
-        <optgroup label="In person">${pick(taught)}</optgroup>` : pick(taught)}
-      </select>
-      <p class="note">Finishing it then adds that Course Catalog course to their training record, with its hours and everything it
-        counts for, once a year. It starts with the next person to finish; for anyone who already has, use Give Credit.${
-        manager ? "" : " Only the Training Manager changes this."}</p>
-    </div>`;
-}
+// ---- its modules, in the catalog's form ----------------------------------------------------
 
 // "Finished when the 4 required modules are done in order, any 2 of the 3
 // optional ones are done, and the final exam is passed."
@@ -170,48 +143,62 @@ function cuFacts(k) {
 
 const cuPart = (m) => m.is_exam ? "exam" : m.is_required ? "required" : "optional";
 
+// The draft as it was when opened (`was`), to tell whether it's changed.
+const cuKey = (d) => JSON.stringify([d.inOrder, Number(d.optionalNeeded) || 0, d.modules]);
+const cuDraft = (d) => ({ ...d, was: cuKey(d) });
+const cuBlankDraft = () => cuDraft({ inOrder: true, optionalNeeded: 0, modules: [] });
+const cuDraftOf = (c) => cuDraft({ inOrder: c.in_order !== false, optionalNeeded: c.optional_needed || 0,
+  modules: cuModulesOf(c.id).map(m => ({ id: m.course_id, title: (cuCourse(m.course_id) || {}).title || "", part: cuPart(m) })) });
+
+// As it's saved, until Change the modules opens the draft.
 function cuPlanHtml(c) {
-  if (cuDrafts[c.id]) return `<div class="cu-plan" id="cuPlan-${esc(c.id)}">${cuPlanInner(c.id)}</div>`;
   const modules = cuModulesOf(c.id).map(m => ({ ...m, part: cuPart(m), course: cuCourse(m.course_id) }));
   if (!modules.length) return "";
   return `<ol class="cu-list">${modules.map(m => `<li><b>${esc(m.course ? m.course.title : "A course that's gone")}</b>
-      ${m.part === "required" ? "" : `<span class="badge ${m.part === "exam" ? "b-expiring" : "b-none"}">${m.part === "exam" ? "Final exam" : "Optional"}</span>`}
+      ${m.part === "required" ? "" : `<span class="badge ${m.part === "exam" ? "b-todo" : ""}">${m.part === "exam" ? "Final exam" : "Optional"}</span>`}
       <small>${esc(cuFacts(m.course))}</small></li>`).join("")}</ol>
-    <p class="note cu-rule">${esc(cuRule(modules, c.in_order, c.optional_needed))}</p>`;
+    <p class="cu-rule">${esc(cuRule(modules, c.in_order, c.optional_needed))}</p>`;
 }
 
 function cuPlanInner(id) {
   const d = cuDrafts[id];
   const optional = d.modules.filter(m => m.part === "optional").length;
+  const exam = d.modules.some(m => m.part === "exam");
   const have = ocCourses.filter(c => c.kind !== "curriculum" && c.current_version && !d.modules.some(m => m.id === c.id));
+  const way = (title, sub, control) => `<div class="cu-way"><b>${title}</b><small>${sub}</small>${control}</div>`;
+  const order = (value, title, sub) => `<label class="cs-who-option"><input type="radio" name="cuOrder" data-cu="inOrder" value="${value}"${
+    d.inOrder === (value === "yes") ? " checked" : ""}><span><b>${title}</b><small>${sub}</small></span></label>`;
   return `<fieldset class="oc-b-part">
-      <legend>The modules</legend>
-      ${d.modules.length ? `<ol class="cu-mods">${d.modules.map((m, i) => cuRowHtml(d, m, i)).join("")}</ol>`
-        : `<p class="note">No modules yet. Upload the SCORM zips, several at once if you like, add courses you already have, or make one here.</p>`}
-      <div class="cu-add">
-        <label class="pdf oc-upload">Upload SCORM modules<input type="file" accept=".zip,application/zip" multiple data-cu-act="upload" hidden></label>
-        <button type="button" class="pdf" data-cu-act="make">Make a module or test</button>
-        <button type="button" class="pdf" data-cu-act="exam">Add a final exam</button>
+      <legend>1. Add the modules</legend>
+      <div class="cu-ways">
+        ${way("SCORM files", "One zip or several at once. They line up by file name, so Module 2 comes before Module 10.",
+          `<label class="pdf oc-upload">Choose the zips<input type="file" accept=".zip,application/zip" multiple data-cu-act="upload" hidden></label>`)}
+        ${way("A video or a test", "A YouTube video, questions you write here, or both.",
+          `<button type="button" class="pdf" data-cu-act="make">Make one</button>`)}
+        ${way("A final exam", "A test that comes last and opens once everything else is done.",
+          `<button type="button" class="pdf" data-cu-act="exam">${exam ? "Add another" : "Add one"}</button>`)}
+        ${have.length ? way("One you already have", "An online course that's here already, used again as a module.",
+          `<span class="cu-have"><select id="cuHave" aria-label="An online course you already have">${have.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("")}</select>
+          <button type="button" class="pdf" data-cu-act="have">Add it</button></span>`) : ""}
       </div>
-      ${have.length ? `<div class="cu-have">
-        <label for="cuHave-${esc(id)}">Add a course you already have</label>
-        <select id="cuHave-${esc(id)}">${have.map(c => `<option value="${esc(c.id)}">${esc(c.title)}${c.is_published ? "" : " (not published)"}</option>`).join("")}</select>
-        <button type="button" class="pdf" data-cu-act="have">Add it</button>
-      </div>` : ""}
-      <p class="note">Uploads go in by file name, so Module 2 comes before Module 10. A module needn't be published: people reach it
-        through the curriculum.</p>
     </fieldset>
     <fieldset class="oc-b-part">
-      <legend>What finishes it</legend>
-      <label class="check"><input type="checkbox" data-cu="inOrder"${d.inOrder ? " checked" : ""}> In order: a module opens once the required ones before it are done</label>
+      <legend>2. Say which ones they have to do</legend>
+      ${d.modules.length ? `<ol class="cu-mods">${d.modules.map((m, i) => cuRowHtml(d, m, i)).join("")}</ol>`
+        : `<p class="note">The modules you add are listed here, in the order people take them.</p>`}
+    </fieldset>
+    <fieldset class="oc-b-part">
+      <legend>3. What finishes the course</legend>
+      <div class="cu-order" role="radiogroup" aria-label="The order they're taken in">
+        ${order("yes", "In order", "Each module opens once the required ones before it are done")}
+        ${order("no", "Any order", "Every module is open from the start, except the final exam")}
+      </div>
       ${optional ? `<div class="oc-b-pass">
-        <label for="cuSome-${esc(id)}">Optional modules needed</label>
-        <input type="number" id="cuSome-${esc(id)}" data-cu="optionalNeeded" min="0" max="${optional}" step="1" value="${esc(d.optionalNeeded)}">
-        <span>of the ${optional}. 0 means they're extra.</span>
+        <label for="cuSome">Optional modules they have to do</label>
+        <input type="number" id="cuSome" data-cu="optionalNeeded" min="0" max="${optional}" step="1" value="${esc(d.optionalNeeded)}">
+        <span>of ${optional}. 0 means ${optional === 1 ? "it's" : "they're"} extra.</span>
       </div>` : ""}
-      <p class="cu-rule" data-cu-rule>${esc(cuRule(d.modules, d.inOrder, Number(d.optionalNeeded) || 0))}</p>
-      <p class="note">A final exam always goes last, and opens when everything else is done. Its pass mark and how many tries people
-        get are set in the test.</p>
+      ${d.modules.length ? `<p class="cu-rule" data-cu-rule>${esc(cuRule(d.modules, d.inOrder, Number(d.optionalNeeded) || 0))}</p>` : ""}
     </fieldset>`;
 }
 
@@ -222,7 +209,7 @@ function cuRowHtml(d, m, i) {
   return `<li class="cu-m${m.part === "exam" ? " exam" : ""}" data-cu-m="${esc(m.id)}">
       <span class="cu-n" aria-hidden="true">${m.part === "exam" ? "★" : n}</span>
       <div class="cu-what">
-        <input type="text" data-cu="title" maxlength="160" value="${esc(m.title)}" aria-label="Title of module ${n}">
+        <input type="text" data-cu="title" maxlength="160" value="${esc(m.title)}" placeholder="What it's called" aria-label="Title of module ${n}">
         <small>${esc(k && !k.current_version ? "Not saved yet" : cuFacts(k))}${k && k.current_version
           ? ` · <a href="${ocLink(k)}" target="_blank" rel="noopener">Open it</a>` : ""}</small>
       </div>
@@ -232,62 +219,16 @@ function cuRowHtml(d, m, i) {
         <span class="oc-q-tools">
           <button type="button" class="ghost" data-cu-act="up"${same(i - 1) ? "" : " disabled"} aria-label="Move module ${n} up">↑</button>
           <button type="button" class="ghost" data-cu-act="down"${same(i + 1) ? "" : " disabled"} aria-label="Move module ${n} down">↓</button>
-          <button type="button" class="ghost" data-cu-act="remove" aria-label="Take module ${n} out">Remove</button>
+          <button type="button" class="ghost" data-cu-act="remove" aria-label="Take module ${n} out">Take out</button>
         </span>
-        ${k && k.kind === "built" && !open ? `<button type="button" class="linkish" data-cu-act="test">Edit the video and test</button>` : ""}
+        ${k && k.kind === "built" && !open ? `<button type="button" class="pdf" data-cu-act="test">Change the video or test</button>` : ""}
+        ${k && k.kind === "scorm12" ? `<label class="pdf oc-upload">Upload a newer zip<input type="file" accept=".zip,application/zip" data-cu-act="version" hidden></label>` : ""}
       </div>
-      ${k && k.kind === "built" && open ? `<div class="oc-build cu-test" id="ocBuild-${esc(m.id)}" data-oc-course="${esc(m.id)}">${ocEditorInner(m.id)}</div>` : ""}
+      ${k && k.kind === "built" && open ? ocBuildHtml(m.id, " cu-test") : k && k.kind === "scorm12" ? ocOldVersions(k) : ""}
     </li>`;
 }
 
-function cuRedraw(id, focus) {
-  const box = $(`cuPlan-${id}`);
-  if (!box) return;
-  box.innerHTML = cuPlanInner(id);
-  const el = focus && box.querySelector(focus);
-  if (el) el.focus();
-}
-
 // ---- building one --------------------------------------------------------------------------
-
-async function cuMake(card, button) {
-  button.disabled = true;
-  const { data, error } = await db.from("online_courses").insert({ title: "New curriculum", kind: "curriculum", is_published: false })
-    .select("id").single();
-  button.disabled = false;
-  if (error) return speak(card, error.message, true);
-  cuDrafts[data.id] = { inOrder: true, optionalNeeded: 0, modules: [], made: [] };
-  await loadOnlineCourses();
-  renderOltAdmin();
-  const made = document.querySelector(`[data-oc-course="${CSS.escape(data.id)}"]`);
-  if (!made) return;
-  made.scrollIntoView({ block: "start", behavior: "smooth" });
-  const title = made.querySelector('[data-oc-field="title"]');
-  if (title) { title.focus(); title.select(); }
-  speak(made, "Give it a title, add the modules, then Save.", false);
-}
-
-// Edit the modules, and Cancel the changes.
-async function cuClick(c, card, button) {
-  if (button.dataset.ocAct === "edit") {
-    cuDrafts[c.id] = { inOrder: c.in_order !== false, optionalNeeded: c.optional_needed || 0, made: [],
-      modules: cuModulesOf(c.id).map(m => ({ id: m.course_id, title: (cuCourse(m.course_id) || {}).title || "", part: cuPart(m) })) };
-    return renderOltAdmin();
-  }
-  const d = cuDrafts[c.id];
-  if (!d || button.dataset.ocAct !== "cancel") return;
-  if (ocBusy && ocBusy.courseId === c.id) return speak(card, "Modules are still uploading. Wait for them to finish.", true);
-  // Tests started here and never saved have nothing in them: they go too.
-  const empty = d.made.filter(id => { const k = cuCourse(id); return k && !k.current_version; });
-  if (!confirm(`Throw away the changes to "${c.title}"?${empty.length ? ` ${empty.length === 1 ? "The test" : `The ${empty.length} tests`} started in it and not saved ${empty.length === 1 ? "goes" : "go"} too.` : ""}`
-    + " Modules you uploaded stay, under Courses.")) return;
-  d.modules.forEach(m => delete ocEdits[m.id]);
-  delete cuDrafts[c.id];
-  delete ocTyped[c.id];
-  if (empty.length) await db.from("online_courses").delete().in("id", empty).is("current_version", null);
-  await loadOnlineCourses();
-  renderOltAdmin();
-}
 
 // Into the list: an exam at the end, anything else before the exams.
 function cuPut(d, module) {
@@ -296,49 +237,38 @@ function cuPut(d, module) {
   else d.modules.splice(at, 0, module);
 }
 
-async function cuMakeModule(c, d, card, button, part) {
-  button.disabled = true;
-  const title = part === "exam" ? "Final exam" : "New module";
-  const { data, error } = await db.from("online_courses").insert({ title, kind: "built", is_published: false }).select("id").single();
-  button.disabled = false;
-  if (error) return speak(card, error.message, true);
-  ocEdits[data.id] = { youtube: "", passMark: OC_PASS_DEFAULT, tries: part === "exam" ? 3 : "", questions: [ocBlankQuestion()] };
-  d.made.push(data.id);
-  cuPut(d, { id: data.id, title, part });
-  await loadOnlineCourses();
-  cuRedraw(c.id, `[data-cu-m="${CSS.escape(data.id)}"] [data-cu="title"]`);
+// A video and test, or an exam, started in the list with its editor open.
+function cuMakeModule(d, part) {
+  const c = ocStart("built"), title = part === "exam" ? "Final exam" : "";
+  ocEdits[c.id] = ocBlankDraft(part === "exam" ? 3 : "");
+  cuPut(d, { id: c.id, title, part });
+  wtDraw(`[data-cu-m="${CSS.escape(c.id)}"] [data-cu="title"]`);
 }
 
 // Several zips, in the order of their names, one after another. One that
 // can't be read doesn't stop the rest.
-async function cuUpload(c, d, files, card) {
-  if (ocBusy) return speak(card, "Another upload is still going. Wait for it to finish.", true);
+async function cuUpload(d, files) {
+  const editor = $("courseEditor");
+  if (ocBusy) return speak(editor, "Another upload is still going. Wait for it to finish.", true);
   const list = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
   const failed = [];
   let added = 0;
-  speak(card, "", false);
+  speak(editor, "", false);
   for (const [i, file] of list.entries()) {
-    const say = (text) => {
-      const whole = `${file.name}${list.length > 1 ? ` (${i + 1} of ${list.length})` : ""}: ${text}`;
-      ocBusy = { courseId: c.id, text: whole };
-      const progress = $(`ocProgress-${c.id}`);
-      if (progress) { progress.hidden = false; progress.textContent = whole; }
-    };
+    const say = (text) => ocSay(`${file.name}${list.length > 1 ? ` (${i + 1} of ${list.length})` : ""}: ${text}`);
     try {
       const { id } = await ocSendPackage(file, null, say);
       await loadOnlineCourses();
       cuPut(d, { id, title: (cuCourse(id) || {}).title || file.name.replace(/\.zip$/i, ""), part: "required" });
       added++;
-      cuRedraw(c.id);
+      wtDraw();
     } catch (e) {
       failed.push(`${file.name}: ${e.message || e}`);
     }
   }
-  ocBusy = null;
-  const progress = $(`ocProgress-${c.id}`), now = document.querySelector(`#oltAdmin .card[data-oc-course="${CSS.escape(c.id)}"]`);
-  if (progress) progress.hidden = true;
-  const good = added ? `${cuCount(added, "module")} added. Check the order and titles, then Save.` : "";
-  if (now) speak(now, [failed.length ? `Not added: ${failed.join(" ")}` : "", good].filter(Boolean).join(" "), !!failed.length);
+  ocSay(null);
+  const good = added ? `${cuCount(added, "module")} added. Check the order and titles, then save.` : "";
+  speak(editor, [failed.length ? `Not added: ${failed.join(" ")}` : "", good].filter(Boolean).join(" "), !!failed.length);
 }
 
 // The modules, with any test open in them, to the database. How many people
@@ -346,40 +276,43 @@ async function cuUpload(c, d, files, card) {
 async function cuSave(c, card) {
   const d = cuDrafts[c.id];
   const refuse = (text) => { if (text) speak(card, text, true); return null; };
-  if (ocBusy && ocBusy.courseId === c.id) return refuse("Modules are still uploading. Wait for them to finish, then Save.");
-  if (!d.modules.length) return refuse("Add a module first.");
+  if (!d.modules.length) return refuse("Add the course's modules first.");
   const untitled = d.modules.findIndex(m => !m.title.trim());
   if (untitled >= 0) return refuse(`Give module ${untitled + 1} a title.`);
   // Some may be saved when a later one is refused: show how things stand.
-  const stop = async (text) => { refuse(text); await loadOnlineCourses(); cuRedraw(c.id); return null; };
+  const stop = async (text) => { refuse(text); await loadOnlineCourses(); wtDraw(); return null; };
   for (const m of d.modules) {
-    const k = cuCourse(m.id), title = m.title.trim();
+    const k = cuCourse(m.id), title = m.title.trim(), e = ocEdits[m.id];
     if (!k) continue;
-    if (title !== k.title) {
+    if (k.local) k.title = title;
+    else if (title !== k.title) {
       const { error } = await db.from("online_courses").update({ title }).eq("id", m.id);
       if (error) return stop(error.message);
     }
-    if (ocEdits[m.id]) {
-      if (await ocSaveBuild(k, card, title) === null) return stop();
-      delete ocEdits[m.id];
-    }
+    if (e && (k.local || ocKey(e) !== e.was) && await ocSaveBuild(k, card, title) === null) return stop();
+    delete ocEdits[m.id];
   }
+  const started = !!c.local, stopped = await ocPutThere(c);
+  if (stopped) return stop(stopped);
   const { data, error } = await db.rpc("save_online_curriculum", { curriculum: c.id, keep_order: d.inOrder,
     optional_count: d.modules.some(m => m.part === "optional") ? Math.trunc(Number(d.optionalNeeded) || 0) : 0,
     modules: d.modules.map(m => ({ course_id: m.id, is_required: m.part !== "optional", is_exam: m.part === "exam" })) });
-  if (error) return stop(error.message);
+  if (error) {
+    if (started) await ocTakeBack(c);
+    return stop(error.message);
+  }
   delete cuDrafts[c.id];
   return data || 0;
 }
 
 // ---- the draft's buttons and boxes ---------------------------------------------------------
 
-// Which curriculum, its draft, and the module a control belongs to.
+// The draft, and the module a control belongs to.
 function cuAt(el) {
-  const card = el.closest(".cu-plan") && el.closest(".card"), id = card && card.dataset.ocCourse, d = id && cuDrafts[id];
+  const d = el.closest(".cu-plan") && cuDrafts[wtPart.id];
   if (!d) return null;
   const row = el.closest("[data-cu-m]"), i = row ? d.modules.findIndex(m => m.id === row.dataset.cuM) : -1;
-  return { card, id, d, i, m: d.modules[i], c: cuCourse(id) };
+  return { d, i, m: d.modules[i] };
 }
 
 $("admin").addEventListener("click", async (event) => {
@@ -387,41 +320,39 @@ $("admin").addEventListener("click", async (event) => {
   if (!b || b.tagName === "INPUT") return;
   const at = cuAt(b), act = b.dataset.cuAct;
   if (!at) return;
-  const { card, id, d, i, m, c } = at;
-  if (act === "make" || act === "exam") return cuMakeModule(c, d, card, b, act === "exam" ? "exam" : "required");
+  const { d, i, m } = at;
+  if (act === "make" || act === "exam") return cuMakeModule(d, act === "exam" ? "exam" : "required");
   if (act === "have") {
-    const k = cuCourse($(`cuHave-${id}`).value);
+    const k = cuCourse($("cuHave").value);
     if (!k) return;
     cuPut(d, { id: k.id, title: k.title, part: "required" });
-    // Drawn again whole: the course leaves the list below for this one.
-    return renderOltAdmin();
+    return wtDraw();
   }
   if (!m) return;
   if (act === "up" || act === "down") {
     const to = act === "up" ? i - 1 : i + 1;
     [d.modules[i], d.modules[to]] = [d.modules[to], d.modules[i]];
     const row = `[data-cu-m="${CSS.escape(m.id)}"]`;
-    cuRedraw(id, `${row} [data-cu-act="${act}"]:not([disabled]), ${row} [data-cu="part"]`);
+    wtDraw(`${row} [data-cu-act="${act}"]:not([disabled]), ${row} [data-cu="part"]`);
     return;
   }
   if (act === "test") {
     const k = cuCourse(m.id);
-    if (k && await ocFillEditor(k, card)) cuRedraw(id, `#ocBuild-${CSS.escape(m.id)} input`);
+    if (k && await ocFillEditor(k, $("courseEditor"))) wtDraw(`#ocBuild-${CSS.escape(m.id)} input`);
     return;
   }
   if (act === "remove") {
-    const k = cuCourse(m.id), empty = k && !k.current_version && d.made.includes(m.id);
-    if (!confirm(empty ? `Take out "${m.title}"? Nothing in it has been saved, so it's deleted.`
-      : `Take "${m.title}" out of this curriculum? The course itself stays, under Courses, with everyone's results on it.`)) return;
+    const k = cuCourse(m.id), blank = k && k.local, e = ocEdits[m.id];
+    if (blank ? ocKey(e) !== e.was && !confirm(`Take out "${m.title || "this one"}"? It hasn't been saved, so what you've written goes.`)
+      : !confirm(`Take "${m.title}" out of this course? It isn't deleted: it stays under Online courses not in the catalog, with everyone's results on it.`)) return;
     d.modules.splice(i, 1);
     d.optionalNeeded = Math.min(Number(d.optionalNeeded) || 0, d.modules.filter(x => x.part === "optional").length);
     delete ocEdits[m.id];
-    if (empty) {
-      d.made = d.made.filter(x => x !== m.id);
-      await db.from("online_courses").delete().eq("id", m.id).is("current_version", null);
-      await loadOnlineCourses();
+    if (blank) {
+      ocLocal = ocLocal.filter(x => x !== k);
+      ocCourses = ocCourses.filter(x => x !== k);
     }
-    return renderOltAdmin();
+    return wtDraw();
   }
 });
 
@@ -430,27 +361,29 @@ $("admin").addEventListener("input", (event) => {
   if (!at) return;
   if (el.dataset.cu === "title" && at.m) at.m.title = el.value;
   if (el.dataset.cu === "optionalNeeded") at.d.optionalNeeded = el.value;
-  const rule = at.card.querySelector("[data-cu-rule]");
+  const rule = $("courseTakes").querySelector("[data-cu-rule]");
   if (rule) rule.textContent = cuRule(at.d.modules, at.d.inOrder, Number(at.d.optionalNeeded) || 0);
 });
 
 $("admin").addEventListener("change", (event) => {
-  const upload = event.target.closest('input[data-cu-act="upload"]');
+  const upload = event.target.closest('input[data-cu-act="upload"], input[data-cu-act="version"]');
   if (upload) {
     const at = cuAt(upload), files = [...upload.files];
     upload.value = "";
-    if (at && files.length) cuUpload(at.c, at.d, files, at.card);
+    if (!at || !files.length) return;
+    if (upload.dataset.cuAct === "version") wtNewer(cuCourse(at.m.id), files[0]);
+    else cuUpload(at.d, files);
     return;
   }
   const el = event.target.closest("[data-cu]"), at = el && cuAt(el);
   if (!at) return;
-  const { d, m, i, id } = at;
-  if (el.dataset.cu === "inOrder") { d.inOrder = el.checked; return cuRedraw(id, '[data-cu="inOrder"]'); }
+  const { d, m, i } = at;
+  if (el.dataset.cu === "inOrder") { d.inOrder = el.value === "yes"; return wtDraw('[data-cu="inOrder"]:checked'); }
   if (el.dataset.cu === "part" && m) {
     const was = m.part;
     m.part = el.value;
     if ((was === "exam") !== (m.part === "exam")) { d.modules.splice(i, 1); cuPut(d, m); }
     d.optionalNeeded = Math.min(Number(d.optionalNeeded) || 0, d.modules.filter(x => x.part === "optional").length);
-    cuRedraw(id, `[data-cu-m="${CSS.escape(m.id)}"] [data-cu="part"]`);
+    wtDraw(`[data-cu-m="${CSS.escape(m.id)}"] [data-cu="part"]`);
   }
 });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-23.3ccd879">
+<meta name="app-version" content="2026-12-23.4f61f18">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=1c1f079043">
+<link rel="stylesheet" href="css/app.css?v=009f085b90">
 </head>
 <body>
 
@@ -144,7 +144,6 @@
       <button data-tab="skillsadmin"><i data-icon="level"></i><span>Skills</span></button>
 
       <div class="nav-group">Content</div>
-      <button data-tab="oltadmin" data-title="Online Courses"><i data-icon="monitor"></i><span>Online Courses</span></button>
       <button data-tab="courses"><i data-icon="training"></i><span>Course Catalog</span></button>
       <button data-tab="coursecredits" data-title="Course Credits"><i data-icon="level"></i><span>Course Credits</span></button>
       <button data-tab="articles"><i data-icon="doc"></i><span>Training Articles</span></button>
@@ -253,8 +252,6 @@
       <div id="txOverview"></div>
     </section>
 
-    <!-- Online courses: adding and updating them, renderOltAdmin() -->
-    <section id="tab-oltadmin" class="hidden"><div id="oltAdmin"></div></section>
 
     <!-- The Training dashboard's reports: renderReports() -->
     <section id="tab-rpagco" class="hidden"><div id="rpAgco"></div></section>
@@ -767,15 +764,21 @@
         <section class="sx-hero">
           <div class="sx-hero-text">
             <span class="sx-kicker">Training · Content</span>
-            <h2>Every course, under its category</h2>
-            <p>What people can look up in the Course Catalog, in the app and on this page.
-              <b>Copy</b> starts a new course with the same details; a hidden course stays here and can be switched back on.</p>
+            <h2>Every course, in person and online</h2>
+            <p>What people look up in the Course Catalog, in the app and on this page. Online courses are built here too:
+              <b>Add a course</b>, pick <b>Online</b>, then pick what people take.</p>
           </div>
           <button type="button" class="ca-add" data-act="new-course"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a course</button>
         </section>
         <div class="sx-tiles" id="courseStats"></div>
+        <!-- Who's out of tries at a test, and online courses the catalog hasn't got -->
+        <div class="wt-over" id="courseLocked"></div>
+        <div class="wt-over" id="courseLoose"></div>
 
+        <!-- data-when: which courses a part of the form is for: in_person, here
+             (online, taken here) or elsewhere (online, on another website).
+             catalog-online.js shows and hides them. -->
         <section class="sx-panel ca-editor hidden" id="courseEditor" style="--accent:var(--lit-amber)">
           <header><h3 id="courseEditorTitle">Add a course</h3><span id="courseEditorSub"></span></header>
           <h4>The course</h4>
@@ -791,16 +794,26 @@
               <input type="text" id="courseLevel" data-c="level" placeholder="Level 4"></div>
             <div><label for="courseDuration">Length (optional)</label>
               <input type="text" id="courseDuration" data-c="duration" placeholder="3 Days"></div>
-            <div class="wide"><label for="courseDelivery">How it's taken</label>
-              <select id="courseDelivery" data-c="delivery" aria-describedby="courseDeliveryHelp">
-                <option value="in_person">In person</option>
-                <option value="online">Online</option>
-              </select>
-              <p class="note ca-help" id="courseDeliveryHelp">An online course is taken any time, in Online Courses, so it can't be put on the
-                Class Schedule and never shows on the Open Seat Report. A live class over video is still a class: leave it In person.</p></div>
+          </div>
+
+          <h4 id="courseTakenLabel">How it's taken</h4>
+          <div class="cab-choices" role="radiogroup" aria-labelledby="courseTakenLabel">
+            <label class="cs-who-option"><input type="radio" name="courseTaken" value="in_person" checked>
+              <span><b>In person</b><small>Taught in classes you put on the Class Schedule. A live class over video counts as one too</small></span></label>
+            <label class="cs-who-option"><input type="radio" name="courseTaken" value="online">
+              <span><b>Online</b><small>Taken any time, on a phone or computer. It can't be scheduled, so it's never on the Open Seat Report</small></span></label>
+          </div>
+
+          <div data-when="here elsewhere">
+            <h4 id="courseTakesLabel">What people take</h4>
+            <div class="wt" id="courseTakes"></div>
           </div>
 
           <h4>Credit</h4>
+          <p class="note ca-help" data-when="here">When someone finishes it, this course goes on their training record by itself, with these
+            hours and whatever is ticked here. Once a year, however often they take it.</p>
+          <p class="note ca-help" data-when="elsewhere">Nothing goes on a training record by itself. When someone finishes it, give them the
+            credit on Give Credit.</p>
           <p class="sx-sub" id="courseCreditNote">Only the Training Manager changes these.</p>
           <div class="fields">
             <div><label for="courseHours">Training hours</label>
@@ -808,8 +821,12 @@
             <div data-feature="agco"><label>AGCO</label>
               <label class="tc-check" for="courseAgco"><input type="checkbox" id="courseAgco" data-c="counts_for_agco"> Counts as AGCO credit</label></div>
             <div class="wide"><label>Forklift</label>
-              <label class="tc-check" for="courseForklift"><input type="checkbox" id="courseForklift" data-c="counts_for_forklift"> Counts for the forklift driving test</label>
-              <p class="note ca-help">For a forklift class taught in person. Once it's on someone's training record (a class completed on
+              <label class="tc-check" for="courseForklift"><input type="checkbox" id="courseForklift" data-c="counts_for_forklift"> Finishing it opens the forklift driving test</label>
+              <p class="note ca-help" data-when="here">For the online part of forklift certification. Whoever passes it can be given the
+                driving test within 30 days, and everyone's forklift card links to it.<span id="courseForkliftOther"></span></p>
+              <p class="note ca-help" data-when="elsewhere">Once it's on someone's training record from Give Credit, they can be given the
+                driving test within 30 days.</p>
+              <p class="note ca-help" data-when="in_person">For a forklift class taught in person. Once it's on someone's training record (a class completed on
                 the Class Schedule, or Give Credit), they can be given the driving test within 30 days, as after passing the online forklift
                 course. The steps on everyone's forklift card then name this class.</p></div>
             <div class="wide"><label>Crane &amp; rigging</label>
@@ -819,8 +836,8 @@
                 <div class="row"><input type="number" id="courseCraneMonths" data-c="crane_months" min="1" max="240" step="1"
                   inputmode="numeric" placeholder="Never" aria-describedby="courseCraneHelp"> <span>months</span></div>
               </div>
-              <p class="note ca-help" id="courseCraneHelp">Passing this course qualifies someone for crane and rigging work: graded in a
-                class on the Class Schedule, or given on Give Credit. Nothing else does, not even the same course in their history from
+              <p class="note ca-help" id="courseCraneHelp">Passing this course qualifies someone for crane and rigging work: finished online
+                here, graded in a class on the Class Schedule, or given on Give Credit. Nothing else does, not even the same course in their history from
                 before. It lasts that many months from the day they completed it; leave it empty and it doesn't run out. Taking the course
                 again starts it over.</p></div>
           </div>
@@ -840,7 +857,7 @@
               <textarea id="courseTopics" data-c="topics" rows="5"></textarea></div>
             <div><label for="coursePrereqs">Prerequisites, one per line (blank for none)</label>
               <textarea id="coursePrereqs" data-c="prerequisites" rows="5"></textarea></div>
-            <div class="wide" id="courseOnlineRow" role="group" aria-labelledby="courseOnlineLabel"><label id="courseOnlineLabel">Online courses to finish first</label>
+            <div class="wide" data-when="in_person" role="group" aria-labelledby="courseOnlineLabel"><label id="courseOnlineLabel">Online courses to finish first</label>
               <div id="courseOnline" class="ca-online"></div>
               <p class="note ca-help">Until someone has finished the ones ticked, they can't register for a class of this course, and their
                 admin can't register them. The Training Manager can still put anyone in. Only the Training Manager changes these.</p></div>
@@ -852,11 +869,13 @@
               <input type="text" id="courseOrder" data-c="sort_order" inputmode="numeric">
               <p class="note ca-help">Categories run in the order of their first course, so Order arranges both. Tens (10, 20, 30)
                 leave room to slot one in later.</p></div>
-            <div><label for="courseShowing">Showing in the catalog</label>
+            <div><label for="courseShowing" id="courseShowingLabel">Showing in the catalog</label>
               <select id="courseShowing" data-c="is_active">
                 <option value="yes">Yes</option>
                 <option value="no">No, hidden</option>
-              </select></div>
+              </select>
+              <p class="note ca-help" data-when="here">Everyone finds it in the Course Catalog and takes it in Online Courses, here and in the
+                app. As a draft you can still open it yourself, to check it.</p></div>
           </div>
 
           <div class="cg-bar ca-bar">
@@ -1178,15 +1197,15 @@
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
 <script src="js/core.js?v=998783d0af"></script>
-<script src="js/shell.js?v=b97715def2"></script>
+<script src="js/shell.js?v=c767ef622b"></script>
 <script src="js/location-dashboard.js?v=cc4ff92c3f"></script>
 <script src="js/location-certifications.js?v=e8e55b9774"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
 <script src="js/operator-manuals.js?v=00476ca3e2"></script>
-<script src="js/crane-qualifications.js?v=606be8c562"></script>
+<script src="js/crane-qualifications.js?v=5b6c7f470c"></script>
 <script src="js/training-status.js?v=718b3d7837"></script>
-<script src="js/forklift.js?v=4529f31244"></script>
-<script src="js/crane.js?v=294479ed28"></script>
+<script src="js/forklift.js?v=3d51be7532"></script>
+<script src="js/crane.js?v=c4879f4c2a"></script>
 <script src="js/lift-plans.js?v=7339f7c93a"></script>
 <script src="js/lift-plan-standards.js?v=d07416c87f"></script>
 <script src="js/rigging-calculators.js?v=eb9bbbd84e"></script>
@@ -1217,8 +1236,8 @@
 <script src="js/hr.js?v=be09101fd3"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=c96f64eb2a"></script>
-<script src="js/course-catalog.js?v=5008c897ac"></script>
-<script src="js/training-credits.js?v=2471fae678"></script>
+<script src="js/course-catalog.js?v=3b1d27ce92"></script>
+<script src="js/training-credits.js?v=155f9fed46"></script>
 <script src="js/class-schedule.js?v=db1e81643c"></script>
 <script src="js/class-registration.js?v=34bacc4d14"></script>
 <script src="js/class-grades.js?v=fe97463e12"></script>
@@ -1231,9 +1250,10 @@
 <script src="js/agco-map.js?v=2ce094afe1"></script>
 <script src="js/agco-catalog.js?v=bba7e7a6c2"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
-<script src="js/online-courses.js?v=df4fed3471"></script>
-<script src="js/curriculums.js?v=d54cd10d6d"></script>
-<script src="js/course-prerequisites.js?v=39316ec248"></script>
+<script src="js/online-courses.js?v=67714939a0"></script>
+<script src="js/curriculums.js?v=4e297e8a20"></script>
+<script src="js/course-prerequisites.js?v=1233205ec2"></script>
+<script src="js/catalog-online.js?v=f0f9de6605"></script>
 <script src="js/training-reports.js?v=b8737674ce"></script>
 <script src="js/imports.js?v=d93101f310"></script>
 <script src="js/company.js?v=9f066d3e62"></script>

@@ -61,7 +61,7 @@
     <dl>
       <dt>Training Manager</dt>
       <dd>Has the <strong>Training dashboard</strong>: the Class Schedule and grading, Give Credit, the
-        courses' training hours, EPA 609, Online Courses, Training Articles, the Skill
+        courses' training hours, building online courses, EPA 609, Training Articles, the Skill
         Stacks and their skills. For an AGCO dealer, also Training Settings (the dealer metric), the AGCO Development Map, the
         Mock Schedule and AGCO's uploads. Approves forklift driving tests
         before they count, and registers people for any class.</dd>
@@ -880,8 +880,8 @@
     (in <a href="#centers">Online Courses</a>; retake it if you don't pass the quiz) or complete a forklift
     class your company holds, get the driving test done within 30 days of it, to the end of the 30th day, and
     the Training Manager approves the test, which puts your card in place for three years. Which of the two
-    opens the driving test is your company's choice: the online course ticked as the forklift certification
-    course, and any Course Catalog course ticked <strong>Counts for the forklift driving test</strong>. A class
+    opens the driving test is your company's choice: the one online course, and any
+    in-person ones, ticked <strong>Finishing it opens the forklift driving test</strong> in the Course Catalog. A class
     counts once it's on your training record (completed on the Class Schedule, or given with Give Credit),
     from the start of the day it was completed, so a driving test that afternoon counts. Until you have a card, its spot at the top of the
     Forklift Center shows one of three things, in the app and on the web page:</p>
@@ -2809,7 +2809,7 @@
   <p>Owners who hold the <strong>Training Manager</strong> designation get a <strong>Training</strong> button
     between Admin and Safety in the top bar (in the menu on a phone). It opens their own side of the page, in
     the Cab look, with its own sidebar: the dashboard, <em>Planning</em> (the Class Schedule, and for an AGCO dealer the Mock Schedule),
-    <em>Development</em> (Skills, and AGCO Development), <em>Content</em> (Online Courses, Course Catalog, Course Credits and Training Articles), <em>Records</em> (Grade Classes, Give Credit and EPA 609), <em>Reports</em>, and, for an AGCO dealer, <em>Setup</em> (Settings) and <em>Uploads</em>: the AGCO Training Catalog.
+    <em>Development</em> (Skills, and AGCO Development), <em>Content</em> (Course Catalog, where online courses are built too, Course Credits and Training Articles), <em>Records</em> (Grade Classes, Give Credit and EPA 609), <em>Reports</em>, and, for an AGCO dealer, <em>Setup</em> (Settings) and <em>Uploads</em>: the AGCO Training Catalog.
     A <b>!</b> beside an upload means it's out of date or missing. The list of people is on
     Admin → People → <em>People list</em>.</p>
   <p><strong>The Overview</strong>, for a company that isn't an AGCO dealer, shows who's on Training Status, how many
@@ -2840,7 +2840,7 @@
         <tr><td>Mock Schedule (AGCO dealers)</td><td>Plan a year's training on a calendar, from the course catalog, and see how many technicians it gets to the hours; then publish it to the Class Schedule and the Open Seat Report. See below</td></tr>
         <tr><td>AGCO Development (AGCO dealers)</td><td><b>Courses added here</b> adds a course AGCO's catalog doesn't list (the Level 3 online test-out is the first) to any level, and keeps it through new catalogs. <b>Technicians</b> shows how far everyone has got, then lists everyone Training Status calls a technician: the Training Manager opens one and ticks the courses they've completed; other owners can look but not tick. <b>By course</b> lists every course with how many have it ticked (search by name or code; sort by level, most or fewest ticked); open one to see who has it and who hasn't, by location, and tick it for everyone at a class at once <b>Level rules</b> sets how many Level 5 courses complete Level 5. <b>Haystack labels</b> are the words on the Level 6 bales; change any, or leave one blank for the automatic label. Maps update by themselves after a tick, an added or removed course, a rule change, a new catalog, or a change to the People list</td></tr>
         <tr><td>Skills</td><td>The Skill Stacks and their skills: make a stack, set its levels, add, edit, move between levels, reorder, retire and restore. Sign-offs aren't here — they're in the Training Center</td></tr>
-        <tr><td>Course Catalog</td><td>The catalog as it stands, each course under its category with its hours, level, length, who it's for and what it's marked as (Hidden, Online, AGCO credit, Forklift driving test, Crane &amp; rigging). The tiles across the top (Courses, Showing, AGCO credit, Hidden) filter the list, and the search finds a course by title, category, level or topic. <b>Add a course</b> opens the form; <b>Edit</b> and <b>Copy</b> open it on a course, and saving or <b>Cancel</b> shuts it and goes back to the course in the list. Add, edit, copy, hide or delete courses: title, category, level, how it's taken, training hours, whether it counts as AGCO credit, whether it counts for the forklift driving test, whether it counts for the crane &amp; rigging qualification and for how long, length, who it's for, description, key topics and prerequisites. Order arranges both the courses and their categories. Only the Training Manager changes hours, AGCO credit and the forklift and crane boxes; the Credits line on the catalog is written from them. <b>How it's taken</b> is <em>In person</em> or <em>Online</em>. An online course is taken any time, in Online Courses, so it can't be put on the Class Schedule or published from the Mock Schedule, and never shows on the Open Seat Report; a live class over video is still a class, so leave it In person. A course with a class or a draft coming up can't be changed to Online until that's cancelled, deleted or over; classes already past stay as they are. <b>Counts for the forklift driving test</b> is for a forklift class taught in person: completing it opens the driving test for 30 days, as the online forklift course does, and the steps on everyone's forklift card then name the class. The list marks it <em>Forklift driving test</em>. <b>Counts for the crane &amp; rigging qualification</b> makes passing the course qualify someone for crane and rigging work: graded in a class, or given on Give Credit, and nothing else, not the same course in their history; <b>Qualification lasts</b> under it says for how many months from the day they completed it (empty: it doesn't run out). Before saving a change that would take the qualification away from anyone, it says how many. The list marks it <em>Crane &amp; rigging</em>, with its months</td></tr>
+        <tr><td>Course Catalog</td><td>The catalog as it stands, each course under its category with its hours, level, length, who it's for and what it's marked as (Hidden, Draft, Online, AGCO credit, Forklift driving test, Crane &amp; rigging). The tiles across the top (Courses, Online, Showing, AGCO credit, Hidden) filter the list, and the search finds a course by title, category, level or topic. <b>Add a course</b> opens the form; <b>Edit</b> and <b>Copy</b> open it on a course, and saving or <b>Cancel</b> shuts it and goes back to the course in the list. Add, edit, copy, hide or delete courses: title, category, level, how it's taken, training hours, whether it counts as AGCO credit, whether finishing it opens the forklift driving test, whether it counts for the crane &amp; rigging qualification and for how long, length, who it's for, description, key topics and prerequisites. Order arranges both the courses and their categories. Only the Training Manager changes hours, AGCO credit and the forklift and crane boxes; the Credits line on the catalog is written from them. <b>How it's taken</b> is <em>In person</em> or <em>Online</em>; picking Online brings up what people take, built right there (see <em>Building an online course</em> below). An online course is taken any time, in Online Courses, so it can't be put on the Class Schedule or published from the Mock Schedule, and never shows on the Open Seat Report; a live class over video is still a class, so leave it In person. A course with a class or a draft coming up can't be changed to Online until that's cancelled, deleted or over; classes already past stay as they are. <b>Finishing it opens the forklift driving test</b>, on an in-person course, is for a forklift class: completing it opens the driving test for 30 days, as the online forklift course does, and the steps on everyone's forklift card then name the class. The list marks it <em>Forklift driving test</em>. <b>Counts for the crane &amp; rigging qualification</b> makes passing the course qualify someone for crane and rigging work: finished online, graded in a class, or given on Give Credit, and nothing else, not the same course in their history; <b>Qualification lasts</b> under it says for how many months from the day they completed it (empty: it doesn't run out). Before saving a change that would take the qualification away from anyone, it says how many. The list marks it <em>Crane &amp; rigging</em>, with its months</td></tr>
         <tr><td>Course Credits</td><td>Every course's training hours and its AGCO credit tick on one page, by category, to go through when AGCO changes which courses count. <b>Save</b> saves every change at once; each course shows when it was last changed and by whom. Credit already given keeps the hours and AGCO setting it was given with</td></tr>
         <tr><td>Give Credit</td><td>Give someone credit for a course that isn't on their record. Pick the course (from the catalog, or type any name), the people (search by name, number or location), the date it was completed, the hours (filled in from the catalog) and whether it counts as AGCO credit, with an optional note. It goes on records under the course's title, and says whether it qualifies for crane work or opens the forklift driving test: only a course picked from the catalog can. It warns before giving the same course twice on the same day. <b>Given by hand</b> lists the last year's credits (Show older for the rest), searchable, with <b>Remove</b>. AGCO Development isn't ticked from it: that stays by hand</td></tr>
         <tr><td>Training Articles</td><td>The <b>Training Center mission</b> at the top: the first card in the app's Training Center, in your company's words; empty, there's no card. Then edit the articles under Read up in the Training Center right on the page — headings, bold, lists, links — or in HTML for layout like the level cards. Add, hide, reorder or delete articles</td></tr>
@@ -2900,12 +2900,24 @@
     </table>
   </div>
 
-  <h3>Online Courses</h3>
-  <p>Under <strong>Content</strong> on the Training dashboard. <em>Add a course</em> has three ways: make one right
-    there, a YouTube video and a test; upload one made in an authoring tool; or build a curriculum out of several. Whichever it is, it's added
-    <em>unpublished</em>, so you can open it and check it first.</p>
-  <p><strong>Make a course</strong> adds one called <em>New course</em> with its editor open: give it its title and
-    the line about what it covers on the card, as for any course.</p>
+  <h3>Building an online course</h3>
+  <p>Online courses are made in the <strong>Course Catalog</strong>, in the same form as any other course. Press
+    <strong>Add a course</strong>, fill in its title and category, and under <em>How it's taken</em> pick
+    <strong>Online</strong>. <em>What people take</em> comes up under it, with four choices:</p>
+  <ul class="plain">
+    <li><strong>A curriculum</strong> — several modules put together as one course: SCORM files, videos and tests, with a
+      final exam if you want one.</li>
+    <li><strong>A video and a test</strong> — a YouTube video, questions you write there, or both.</li>
+    <li><strong>One SCORM file</strong> — a single zip from Captivate or another authoring tool.</li>
+    <li><strong>It's on another website</strong> — the catalog only lists it, and you give the credit yourself on Give Credit.</li>
+  </ul>
+  <p>When someone finishes a course taken here, it goes on their training record by itself, with the hours, AGCO credit and
+    anything else set under <em>Credit</em>, dated the day they finished: once a calendar year, however often they take it. It's
+    marked <em>Online course</em> on their record and listed in Give Credit, where it can be removed.</p>
+  <p><strong>Who can see it</strong>, at the bottom of the form, starts as <em>Nobody yet: it's a draft</em>. Save it, press
+    <strong>Open it</strong> on the course in the list to check it, then edit it and pick <em>Everyone</em>: it's in the catalog
+    and in everyone's Online Courses at once. Making it a draft again hides it without losing anyone's results.</p>
+  <p><strong>A video and a test</strong></p>
   <ul class="plain">
     <li><strong>The video</strong> — paste its YouTube link (a watch, youtu.be, Shorts or live link, or the video's
       ID). The page shows its picture to say it found it, with a link to check it's the right one. Public and
@@ -2914,71 +2926,64 @@
       <em>Select all that apply</em> or <em>True or false</em>), write it, and mark the right answer (or, for select all
       that apply, every right one). Each has 2 to 8 answers to pick from; <strong>Add an answer</strong> and ×
       change them, and the arrows move a question up or down. Up to 100 questions; leave none for a video that's
-      done once watched.</li>
-    <li><strong>To pass</strong> — the share of questions a person must get right, 80% unless you change it. A
+      finished once watched.</li>
+    <li><strong>Passing score</strong> — the share of questions a person must get right, 80% unless you change it. A
       question counts only when it's exactly right.</li>
-    <li><strong>Tries</strong> — how many times someone can take the test to pass it, 1 to 20. Empty is any number. Once
-      they've used them all it locks, and they're listed under <em>Out of tries</em> at the top of the page, with a button
+    <li><strong>Tries allowed</strong> — how many times someone can take the test to pass it, 1 to 20. Empty means no limit. Once
+      they've used them all it locks, and they're listed under <em>Out of tries</em> at the top of the Course Catalog page, with a button
       to give them as many again; they get a notification. This is for tests made here: a quiz inside a SCORM course
       keeps its own rules.</li>
   </ul>
-  <p><strong>Save</strong> on the course's card saves it all, and says what's missing if anything is (a question
+  <p>Saving says what's missing if anything is (a question
     with no right answer marked, say). People see the questions in a shuffled order, each with its answers shuffled.
     The right answers stay on the database: it marks the test, so nobody can read them out of the page or send
-    themselves a pass. Changing a course nobody has opened yet changes it in place; once someone has, Save makes
-    the next version, and anyone partway through finishes the one they started. <strong>Edit the video and
-    test</strong> opens the editor again, and <strong>Cancel the changes</strong> closes it without saving.</p>
-  <p>To upload one, publish the course from Captivate (or any
-    authoring tool) as <strong>SCORM 1.2</strong>, zipped, then pick the zip under <em>Upload a SCORM course</em> and
-    <strong>Upload the course</strong>. The page unzips it right there, reads the course's title and the page it
-    starts on, uploads every file, and adds it <em>unpublished</em>. <strong>Open it</strong> to check it, then tick
-    <strong>Published</strong> and Save to put it in everyone's Online Courses. SCORM 2004 isn't taken yet.</p>
-  <p><strong>Build a curriculum</strong> makes one course out of several, for training that comes as a set of modules. It
-    starts empty with its editor open:</p>
+    themselves a pass. <strong>Change the video or test</strong> opens it again later. Changing one nobody has opened yet changes
+    it in place; once someone has, saving makes the next version, and anyone partway through finishes the one they started.</p>
+  <p><strong>One SCORM file</strong></p>
+  <p>Publish the course from Captivate (or any authoring tool) as <strong>SCORM 1.2</strong>, zipped, and press
+    <strong>Choose the zip</strong>. The page unzips it right there, reads the course's title and the page it
+    starts on, and uploads every file. SCORM 2004 isn't taken yet. <strong>Upload a newer zip</strong> replaces it, as soon as
+    it's uploaded, for anyone starting the course; anyone partway through finishes the version they started.</p>
+  <p>Each file in a course can be up to 50 MB on the current Supabase plan; the page names any that are bigger before
+    it uploads anything. A long video usually needs a lower quality setting when it's published. Each version keeps its own copy
+    of the files, which counts against the 1 GB of storage on the plan: under <em>Earlier versions</em>, <strong>Remove its
+    files</strong> frees that room once nobody is partway through one. Everyone's results on it stay.</p>
+  <p><strong>A curriculum</strong></p>
   <ul class="plain">
-    <li><strong>The modules</strong> — pick all the SCORM zips at once and they're uploaded and put in order by file name
-      (Module 2 before Module 10); add a video and test made right there; add a course you already have; or add a final
-      exam. Rename any of them, move them with the arrows, or take one out. Taking one out doesn't delete it: it's still
-      in the list of courses.</li>
-    <li><strong>Required, Optional or Final exam</strong> — each module is one of the three. A final exam always goes
-      last and opens when everything else needed is done. Set its pass mark and tries in its test, as for any course made
-      here.</li>
-    <li><strong>What finishes it</strong> — <em>In order</em> opens each module once the required ones before it are done;
-      unticked, they can be taken in any order. <em>Optional modules needed</em> asks for that many of the optional ones,
-      any of them; 0 makes them extra. The line underneath says the whole rule in a sentence as you change it.</li>
+    <li><strong>1. Add the modules</strong> — pick all the SCORM zips at once and they're uploaded and put in order by file name
+      (Module 2 before Module 10); make a video or test right there; add a final exam; or use an online course you already
+      have.</li>
+    <li><strong>2. Say which ones they have to do</strong> — each module is <em>Required</em>, <em>Optional</em> or the
+      <em>Final exam</em>. A final exam always goes last and opens when everything else needed is done; set its passing score and
+      tries in its test. Rename any of them, move them with the arrows, change a test, upload a newer zip, or
+      <strong>Take out</strong> one: it isn't deleted.</li>
+    <li><strong>3. What finishes the course</strong> — <em>In order</em> opens each module once the required ones before it are
+      done; <em>Any order</em> leaves them all open but the final exam. <em>Optional modules they have to do</em> asks for that many
+      of the optional ones, any of them; 0 makes them extra. The line underneath says the whole rule in a sentence as you change
+      it.</li>
   </ul>
-  <p>The modules don't need <strong>Published</strong> ticked; people reach them through the curriculum. Publish the
-    curriculum itself. A module that's published too is also in the list by itself. Unpublished modules are folded away
-    under <em>Modules</em> at the bottom of the page. Changing a curriculum changes it for anyone partway through, so a
+  <p>People reach the modules through the curriculum, so there's nothing to publish on each one. <strong>Change the
+    modules</strong> opens them again later. Changing a curriculum changes it for anyone partway through, so a
     change can finish it for someone; saving says how many. Nobody who has finished loses it. One course can be in more
     than one curriculum, and one that's in a curriculum can't be deleted until it's taken out.</p>
-  <p><strong>Goes on training records as</strong>, on every online course's card, picks a Course Catalog course, with the catalog's Online ones listed first. If this is
-    the online part before an in-person class, give it a catalog course of its own, not that class's: otherwise passing it would put
-    the class on their record before they've taken it. From then
-    on, passing the online course adds that catalog course to the person's training record, with its hours, its AGCO credit
-    and anything else it counts for, dated the day they finished: once a calendar year, however often they take it. It's
-    marked <em>Online course</em> on their record and listed in Give Credit, where it can be removed. Left at <em>Nothing</em>, the pass stays in
-    Online Courses. Only the Training Manager changes it, and it doesn't reach back: for anyone who had already finished,
-    use Give Credit.</p>
-  <p><strong>An online course before a class.</strong> On a course's form in the Course Catalog, tick the online ones under
+  <p><strong>An online course before a class.</strong> On an in-person course's form, tick the online ones under
     <em>Online courses to finish first</em>. From then on nobody can register for a class of that course until they've
-    finished them, and neither can their location admin register them. Someone also counts as finished if the catalog course
-    it goes on records as is already on their training record. The Training Manager can still put anyone in, and people
-    already registered keep their seats. One that isn't published isn't asked for.</p>
-  <p>Each file in a course can be up to 50 MB on the current Supabase plan; the page names any that are bigger before
-    it uploads anything. A long video usually needs a lower quality setting when it's published.</p>
-  <p>Each course has its title, a line about what it covers (shown under the title), and <strong>The forklift
-    certification course</strong> — tick it on the one course that counts toward forklift certification. The card
-    shows the version, when it was uploaded and by whom, and how many have passed and how many are partway.
-    <strong>Upload a new version</strong> replaces the course for anyone starting it; anyone partway through finishes
-    the version they started.</p>
-  <p>Each version keeps its own copy of the course's files, which counts against the 1 GB of storage on the
-    current Supabase plan. Under <em>Earlier versions</em> on the course's card, <strong>Remove its files</strong>
-    frees that room once nobody is partway through the version. Everyone's results on it stay.</p>
-  <p><strong>Delete course</strong>, on the right of a course's card, removes the course and its files for good.
+    finished them, and neither can their location admin register them. Someone also counts as finished if the online course
+    is already on their training record. The Training Manager can still put anyone in, and people
+    already registered keep their seats. One that's still a draft isn't asked for. Give the online part a catalog course of its
+    own, as here: its credit is its own, not the class's.</p>
+  <p><strong>Online courses not in the catalog</strong>, over the list, has the ones made before they were built here, modules
+    taken out of a curriculum, and files uploaded and never used. The published ones are still in everyone's Online Courses.
+    <strong>Put it in the catalog</strong> opens the form with it already in, ready for a category and its hours; from then on
+    finishing it goes on training records, from the next person to finish (for anyone who already has, use Give Credit). One set
+    to count as an in-person course says so, and <strong>Make that one Online</strong> joins the two.</p>
+  <p><strong>Finishing it opens the forklift driving test</strong>, under <em>Credit</em>, goes on the one online course that counts
+    toward forklift certification; ticking it on another moves it.</p>
+  <p><strong>Delete</strong> removes an online course, its files and its place in the catalog for good.
     Its results go with it: if anyone has taken it, it says how many, and how many passed, and asks for the course's
-    title to be typed before it goes. Unticking <strong>Published</strong> hides a course without losing anyone's
-    results. The forklift certification course can't be deleted while it's ticked as that course.</p>
+    title to be typed before it goes. The one that opens the forklift driving test can't be deleted while that's ticked. Changing
+    a course from Online to In person keeps what people took, under <em>Online courses not in the catalog</em>, with their
+    results.</p>
 
   <h3>Reports</h3>
   <p>Under <strong>Reports</strong> on the Training dashboard, each on screen and as a <strong>PDF</strong> or an

@@ -149,7 +149,7 @@ function craneAdminSection() {
   return `<section id="craneAdmin">
     <div class="group-title">Crane qualifications</div>
     <p class="osr-desc">${isOwner() ? "Everyone" : "Everyone at your location"}. Qualified means they've passed
-      ${esc(craneCourse())}, graded in a class or given as credit${craneMonthsWords()}. You can remove a
+      ${esc(craneCourse())}: graded in a class, finished online, or given as credit${craneMonthsWords()}. You can remove a
       qualification, with a reason, and restore it — only for someone who has taken the course, and never your own.</p>
     <div class="cab-pills">${filters.map(([id, label, n]) =>
       `<button type="button" class="cab-pill${craneFilter === id ? " on" : ""}" data-crane-filter="${id}">${label}<span>${n}</span></button>`).join("")}</div>

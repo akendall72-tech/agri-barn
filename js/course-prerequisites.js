@@ -73,10 +73,9 @@ const cpMissing = (classId, personKey) => (cpGaps[classId] && cpGaps[classId].ge
 // Curriculums and courses that are listed by themselves; a curriculum's
 // modules only when one is ticked already.
 function cpFormHtml(courseId) {
-  if (!cuReady) return `<p class="note">Run migration 0197_curriculums.sql in the SQL editor to use online courses here.</p>`;
   const ticked = new Set(cuAsked.filter(p => p.course_id === courseId).map(p => p.online_course_id));
   const list = ocCourses.filter(c => ticked.has(c.id) || (c.current_version && (c.is_published || !cuPlansOf(c.id).length)));
-  if (!list.length) return `<p class="note">No online courses yet. Add them on this dashboard, under Online Courses.</p>`;
+  if (!list.length) return `<p class="note">No online courses yet. Add one to the catalog with Online picked, and it can be ticked here.</p>`;
   const off = isTrainingManager() ? "" : " disabled";
   return list.map(c => `<label class="tc-check"><input type="checkbox" data-cp-online="${esc(c.id)}"${ticked.has(c.id) ? " checked" : ""}${off}>
       ${esc(c.title)}${c.kind === "curriculum" ? " (curriculum)" : ""}${c.is_published || cuPlansOf(c.id).some(k => k.is_published) ? "" : " · not published, so not asked for yet"}</label>`).join("");
@@ -84,7 +83,7 @@ function cpFormHtml(courseId) {
 
 // Saves the ticks for a course. What went wrong, or null.
 async function cpSaveForm(box, courseId) {
-  if (!cuReady || !isTrainingManager()) return null;
+  if (!isTrainingManager()) return null;
   const online = [...box.querySelectorAll("[data-cp-online]:checked")].map(el => el.dataset.cpOnline).sort();
   const was = cuAsked.filter(p => p.course_id === courseId).map(p => p.online_course_id).sort();
   if (online.join() === was.join()) return null;

@@ -147,20 +147,22 @@ $("view").addEventListener("click", (event) => {
 // The Training dashboard's Course Catalog, in the Cab look: the catalog as it
 // stands, filtered by its tiles and the search, and the form, shut until Add a
 // course, Edit or Copy opens it. Saving or cancelling shuts it again and goes
-// back to the course in the list.
+// back to the course in the list. An Online course is built in the same form:
+// catalog-online.js has that half of it.
 
 let caOpen = false;        // the form is showing
-let caFilter = "all";      // all | showing | hidden | agco
+let caFilter = "all";      // all | online | showing | hidden | agco
 let caQuery = "";
 let caSaid = "";           // what the last save or delete said, over the list
 let caJust = null;         // the course just saved, lit up for a moment
 
-const CA_TITLES = { all: "Courses", showing: "Showing", hidden: "Hidden", agco: "AGCO credit" };
+const CA_TITLES = { all: "Courses", online: "Online", showing: "Showing", hidden: "Hidden", agco: "AGCO credit" };
 
 function caMatches(c) {
   if (caFilter === "showing" && !c.is_active) return false;
   if (caFilter === "hidden" && c.is_active) return false;
   if (caFilter === "agco" && !c.counts_for_agco) return false;
+  if (caFilter === "online" && !takenOnline(c)) return false;
   const q = caQuery.trim().toLowerCase();
   return !q || [c.title, c.subtitle, c.category, c.level, c.duration, c.description,
     ...(c.audiences || []), ...(c.topics || [])].filter(Boolean).join(" ").toLowerCase().includes(q);
@@ -170,6 +172,8 @@ function renderCoursesAdmin() {
   const editor = $("courseEditor");
   if (!editor) return;
   editor.classList.toggle("hidden", !caOpen);
+  $("courseLocked").innerHTML = wtForkliftHtml() + cuLockoutsHtml();
+  $("courseLoose").innerHTML = wtLooseHtml();
 
   if (coursesError) {
     $("courseStats").innerHTML = "";
@@ -193,6 +197,7 @@ function renderCoursesAdmin() {
     cabTile(label, sxNum(value), sub, { colour, data: `data-ca-filter="${key}"`, on: caFilter === key });
   const tiles = [
     tile("all", "Courses", allCourses.length, `In ${cats} ${cats === 1 ? "category" : "categories"}`, "teal"),
+    tile("online", "Online", allCourses.filter(takenOnline).length, "Taken any time", "slate"),
     tile("showing", "Showing", showing, "In the app and on this page", "green"),
     companyHas("agco") && tile("agco", "AGCO credit", agco, "Count toward AGCO hours", "amber"),
     tile("hidden", "Hidden", hidden, hidden ? "Kept here, out of the catalog" : "None hidden", "muted")
@@ -231,9 +236,11 @@ function caCourseHtml(c) {
     hours && `<span>${icon("training", 14)}${esc(hours)}</span>`,
     `<span>${icon("people", 14)}${esc((c.audiences || []).join(", ") || "No audience set")}</span>`
   ].filter(Boolean).join("");
+  const o = takenOnline(c) ? wtOf(c) : null;
   const tags = [
-    !c.is_active && `<span class="ca-tag off">Hidden</span>`,
+    o && !o.is_published ? `<span class="ca-tag off">Draft: nobody can take it yet</span>` : !c.is_active && `<span class="ca-tag off">Hidden</span>`,
     takenOnline(c) && `<span class="ca-tag online">Online</span>`,
+    o && o.purpose === "forklift" && `<span class="ca-tag fk">Forklift driving test</span>`,
     c.counts_for_agco && companyHas("agco") && `<span class="ca-tag agco">AGCO credit</span>`,
     c.counts_for_forklift && `<span class="ca-tag fk">Forklift driving test</span>`,
     c.counts_for_crane && `<span class="ca-tag crane">Crane &amp; rigging${c.crane_months ? ` · ${esc(c.crane_months)} months` : ""}</span>`
@@ -247,9 +254,12 @@ function caCourseHtml(c) {
       ${c.description ? `<p class="ca-desc">${esc(c.description)}</p>` : ""}
       <div class="ca-meta">${meta}
         <span class="ca-order">Order ${esc(c.sort_order)}</span></div>
+      ${takenOnline(c) ? `<div class="ca-meta">${o ? `<span>${icon("monitor", 14)}${esc(wtKindName(o.kind))}</span><span>${esc(wtFacts(o))}</span><span>${wtTaken(o)}</span>`
+        : `<span>${icon("monitor", 14)}On another website: credit is given on Give Credit</span>`}</div>` : ""}
     </div>
     <div class="ca-do">
       ${editing ? `<span class="ca-editing">Editing</span>` : `<button type="button" class="pdf" data-act="edit-course">Edit</button>`}
+      ${o && o.current_version ? `<a class="pdf" href="${ocLink(o)}" target="_blank" rel="noopener">Open it</a>` : ""}
       <button type="button" class="pdf" data-act="copy-course">Copy</button>
       <button type="button" class="pdf" data-act="delete-course">Delete</button>
     </div>
@@ -265,18 +275,17 @@ function renderAudienceChoices(selected) {
     data-audience="${esc(a)}" aria-pressed="${current.includes(a)}">${esc(a)}</button>`).join("");
 }
 
-function fillCourseForm(course, { copy = false } = {}) {
+function fillCourseForm(course, { copy = false, attach = null, online = false } = {}) {
   const editor = $("courseEditor");
   const set = (f, v) => { editor.querySelector(`[data-c="${f}"]`).value = v ?? ""; };
   editingCourseId = course && !copy ? course.id : null;
 
-  set("title", course ? course.title + (copy ? " (copy)" : "") : "");
+  set("title", course ? course.title + (copy ? " (copy)" : "") : attach ? attach.title : "");
   set("subtitle", course && course.subtitle);
   set("category", course && course.category);
   set("level", course && course.level);
   set("training_hours", course && course.training_hours != null ? Number(course.training_hours) : "");
   editor.querySelector('[data-c="counts_for_agco"]').checked = !!(course && course.counts_for_agco);
-  editor.querySelector('[data-c="counts_for_forklift"]').checked = !!(course && course.counts_for_forklift);
   editor.querySelector('[data-c="counts_for_crane"]').checked = !!(course && course.counts_for_crane);
   set("crane_months", course && course.crane_months);
   caShowCraneMonths();
@@ -290,15 +299,14 @@ function fillCourseForm(course, { copy = false } = {}) {
     ? "The Credits line on the catalog is written from these. Only the Training Manager changes them."
     : "Only the Training Manager changes these. The Credits line on the catalog is written from them.";
   set("duration", course && course.duration);
-  set("delivery", takenOnline(course) ? "online" : "in_person");
-  caShowDelivery();
-  set("description", course && course.description);
+  // An online course's own description stands in for one the catalog hasn't got.
+  const own = attach || (!copy && (online || takenOnline(course)) ? wtOf(course) : null);
+  set("description", (course && course.description) || (own && own.description));
   set("topics", course ? (course.topics || []).join("\n") : "");
   set("prerequisites", course ? (course.prerequisites || []).join("\n") : "");
   $("courseOnline").innerHTML = cpFormHtml(course && course.id);
   set("sort_order", course ? course.sort_order + (copy ? 1 : 0)
     : allCourses.reduce((m, c) => Math.max(m, c.sort_order || 0), 0) + 10);
-  set("is_active", !course || course.is_active ? "yes" : "no");
   set("new_audience", "");
   renderAudienceChoices(course ? [...(course.audiences || [])] : []);
 
@@ -307,10 +315,13 @@ function fillCourseForm(course, { copy = false } = {}) {
     : copy ? `From ${course.title}` : "";
   editor.querySelector('[data-act="save-course"]').textContent = editingCourseId ? "Save changes" : "Add course";
   speak(editor, "", false);
+  // How it's taken and what people take, who can see it, and the forklift box.
+  wtFill(course, { copy, attach, online });
 }
 
 // Opens the form on a course (or a new one) and goes to it.
 function caOpenForm(course, options) {
+  if (caOpen && !wtMayLeave()) return;
   caOpen = true;
   caSaid = "";
   fillCourseForm(course, options);
@@ -326,11 +337,6 @@ function caCloseForm(backTo) {
   renderCoursesAdmin();
   const row = backTo && document.querySelector(`#courseList [data-course="${CSS.escape(backTo)}"]`);
   if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-// An online course has no classes, so there's nothing to finish before one.
-function caShowDelivery() {
-  $("courseOnlineRow").classList.toggle("hidden", $("courseDelivery").value === "online");
 }
 
 // How long the crane & rigging qualification lasts shows with its box.
@@ -363,7 +369,6 @@ function caCraneSettingsFromCatalog() {
 
 $("admin").addEventListener("change", (event) => {
   if (event.target.id === "courseCrane") caShowCraneMonths();
-  if (event.target.id === "courseDelivery") caShowDelivery();
 });
 
 $("admin").addEventListener("input", (event) => {
@@ -405,7 +410,7 @@ $("admin").addEventListener("click", async (event) => {
     return;
   }
 
-  if (act === "cancel-course") return caCloseForm(editingCourseId);
+  if (act === "cancel-course") return wtMayLeave() && caCloseForm(editingCourseId);
 
   if (act === "edit-course" || act === "copy-course") {
     const course = allCourses.find(c => c.id === button.closest("[data-course]").dataset.course);
@@ -415,7 +420,9 @@ $("admin").addEventListener("click", async (event) => {
   if (act === "delete-course") {
     const row = button.closest("[data-course]");
     const course = allCourses.find(c => c.id === row.dataset.course);
-    if (!confirm(`Delete "${course.title}" from the catalog? This can't be undone. ` +
+    // An Online one goes with what people take, which says what else that deletes.
+    const own = takenOnline(course) ? wtOf(course) : null;
+    if (own ? await ocDeleteCourse(own, row, true) === null : !confirm(`Delete "${course.title}" from the catalog? This can't be undone. ` +
                  `To take it out of the catalog for now, edit it and set Showing to No.`)) return;
     const { data, error } = await db.from("courses").delete().eq("id", course.id).select();
     if (error) return speak(row, error.message, true);
@@ -432,6 +439,9 @@ $("admin").addEventListener("click", async (event) => {
   const get = (f) => editor.querySelector(`[data-c="${f}"]`).value.trim();
   if (!get("title")) return speak(editor, "The course needs a title.", true);
   if (!get("category")) return speak(editor, "Pick or type a category.", true);
+  const here = wtMode() === "here", open = get("is_active") === "yes";
+  const problem = wtProblem(get("title"), get("description"));
+  if (problem) return speak(editor, problem, true);
 
   const pending = get("new_audience");
   const audiences = [...editor.querySelectorAll("#courseAudienceChoices button.on")].map(b => b.dataset.audience);
@@ -450,12 +460,13 @@ $("admin").addEventListener("click", async (event) => {
     subtitle: get("subtitle") || null,
     category: get("category"),
     level: get("level") || null,
-    delivery: get("delivery"),
+    delivery: wtIsOnline() ? "online" : "in_person",
     // Sent only by the Training Manager: the database refuses anyone else's change.
     ...(isTrainingManager() ? {
       training_hours: hours === "" ? null : Number(hours),
       counts_for_agco: editor.querySelector('[data-c="counts_for_agco"]').checked,
-      counts_for_forklift: editor.querySelector('[data-c="counts_for_forklift"]').checked,
+      // Taken here, it's the online course that opens the driving test.
+      counts_for_forklift: !here && $("courseForklift").checked,
       counts_for_crane: crane,
       crane_months: months
     } : {}),
@@ -465,7 +476,7 @@ $("admin").addEventListener("click", async (event) => {
     topics: lines(get("topics")),
     prerequisites: lines(get("prerequisites")),
     sort_order: parseInt(get("sort_order"), 10) || 0,
-    is_active: get("is_active") === "yes"
+    is_active: open
   };
 
   // Unticking a crane course, or making its qualification shorter, can take
@@ -483,16 +494,27 @@ $("admin").addEventListener("click", async (event) => {
     }
   }
 
+  // Changed to in person, or to another website: what people took here comes off.
+  const leaving = !here && before && takenOnline(before) ? wtOf(before) : null;
+  if (leaving && !wtMayUnlink(leaving, editor)) return;
+
+  button.disabled = true;
   speak(editor, "Saving…", false);
+  try { await caSave(editor, row, { here, open, leaving, get }); } finally { button.disabled = false; }
+});
+
+// What people take first, when it's taken here, then the catalog's own row, then
+// the two put together. Stopped partway, the form stays open to save again.
+async function caSave(editor, row, { here, open, leaving, get }) {
+  const forklift = $("courseForklift").checked;
+  const saidOnline = here ? await wtSavePart(editor, row.title) : "";
+  if (saidOnline === null) return;
   const query = editingCourseId
     ? db.from("courses").update(row).eq("id", editingCourseId).select()
     : db.from("courses").insert(row).select();
   const { data, error } = await query;
   if (error) {
     return speak(editor, /row-level/i.test(error.message) ? "Only an owner can change the catalog."
-      : /'delivery' column|delivery.*does not exist/i.test(error.message) ? "Run migration 0198_online_or_in_person.sql in the SQL editor first."
-      : /counts_for_crane|crane_months/i.test(error.message) ? "Run migration 0157_crane_course_box.sql in the SQL editor first."
-      : /counts_for_forklift/i.test(error.message) ? "Run migration 0151_forklift_classes.sql in the SQL editor first."
       : /does not exist|schema cache/i.test(error.message)
         ? "Run migration 0032_course_catalog.sql in the SQL editor first." : error.message, true);
   }
@@ -500,16 +522,26 @@ $("admin").addEventListener("click", async (event) => {
 
   const added = !editingCourseId;
   const id = editingCourseId || data[0].id;
-  const refused = await cpSaveForm(editor, id);
-  await loadCourses();
+  const refused = here ? null : await cpSaveForm(editor, id);
+  const apart = here ? await wtLink(id, { title: row.title, description: get("description"), open, forklift })
+    : leaving ? await wtUnlink(leaving) : null;
+  await Promise.all([loadCourses(), here || leaving ? loadOnlineCourses() : null]);
+  if (apart) {
+    // It's in the catalog; saving again puts the rest right.
+    editingCourseId = id;
+    renderCoursesAdmin();
+    return speak(editor, `${row.title} is in the catalog, but what people take wasn't updated: ${apart} Save again to finish.`, true);
+  }
   // Back to the course, wherever the filters had got to.
   const saved = allCourses.find(c => c.id === id);
   if (saved && !caMatches(saved)) { caFilter = "all"; caQuery = ""; $("courseSearch").value = ""; }
-  caSaid = `${added ? "Added" : "Saved"} ${row.title}. ${row.is_active
-    ? "Phones show it the next time the catalog is opened." : "It's hidden from the catalog until Showing is Yes."}${
+  caSaid = `${added ? "Added" : "Saved"} ${row.title}${here && !open ? " as a draft" : ""}. ${here ? (open
+      ? "People can take it now, here and in the app, under Online Courses."
+      : "Open it to check it, then edit it and set Who can see it to Everyone.") + saidOnline
+    : row.is_active ? "Phones show it the next time the catalog is opened." : "It's hidden from the catalog until Showing is Yes."}${
     refused ? ` The online courses to finish first weren't saved: ${refused}` : ""}`;
   caJust = id;
   caCraneSettingsFromCatalog();
   caCloseForm(id);
   renderCourseCredits();
-});
+}

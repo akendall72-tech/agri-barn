@@ -56,7 +56,7 @@ function tcCounts(course) {
   // Ticked "Counts for the crane & rigging qualification" (0157): the credit
   // carries the course, and that's what qualifies (0183).
   if (course && course.counts_for_crane) counts.push("Qualifies for crane work");
-  // Ticked "Counts for the forklift driving test" (0151).
+  // Ticked "Finishing it opens the forklift driving test" (0151).
   if (course && course.counts_for_forklift) counts.push("Opens the forklift driving test");
   return counts;
 }
