@@ -127,13 +127,17 @@ function cuCreditHtml(c, value) {
   if (!cuReady) return "";
   const manager = isTrainingManager();
   const list = allCourses.filter(k => k.is_active || k.id === value).sort((a, b) => a.title.localeCompare(b.title));
+  const pick = (list) => list.map(k => `<option value="${esc(k.id)}"${k.id === value ? " selected" : ""}>${esc(k.title)} (${esc(facts(k))})</option>`).join("");
+  // The catalog's online courses first, when it has any (0198).
+  const online = list.filter(takenOnline), taught = list.filter(k => !takenOnline(k));
   const facts = (k) => [Number(k.training_hours) ? `${Number(k.training_hours)} hrs` : "no hours set",
     k.counts_for_agco && companyHas("agco") ? "AGCO" : ""].filter(Boolean).join(", ");
   return `<div class="oc-credit">
       <label for="oc-credit-${esc(c.id)}">Goes on training records as</label>
       <select id="oc-credit-${esc(c.id)}" data-oc-field="credit_course_id"${manager ? "" : " disabled"}>
         <option value="">Nothing: it stays in Online Courses</option>
-        ${list.map(k => `<option value="${esc(k.id)}"${k.id === value ? " selected" : ""}>${esc(k.title)} (${esc(facts(k))})</option>`).join("")}
+        ${online.length ? `<optgroup label="Online">${pick(online)}</optgroup>
+        <optgroup label="In person">${pick(taught)}</optgroup>` : pick(taught)}
       </select>
       <p class="note">Finishing it then adds that Course Catalog course to their training record, with its hours and everything it
         counts for, once a year. It starts with the next person to finish; for anyone who already has, use Give Credit.${

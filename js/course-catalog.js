@@ -21,6 +21,12 @@ async function loadCourses() {
   allCourses = data || [];
 }
 
+// Taken any time in Online Courses, so never put on the Class Schedule or the
+// Open Seat Report (0198). A live class held online isn't one: it's still a class.
+const takenOnline = (course) => !!course && course.delivery === "online";
+// The courses a class can be of. One the class already has stays, whatever it is.
+const classCourses = (kept) => allCourses.filter(k => (k.is_active && !takenOnline(k)) || k.id === kept);
+
 // One entry per line, blanks and repeats dropped (a repeat shows twice in the app).
 const lines = (text) => uniqueText(String(text || "").split("\n").map(s => s.trim()).filter(Boolean));
 
@@ -51,14 +57,15 @@ function catalogCourseHtml(c) {
     c.duration && `<span>${icon("clock", 14)}${esc(c.duration)}</span>`,
     (c.audiences || []).length && `<span>${icon("people", 14)}${esc(c.audiences.join(", "))}</span>`
   ].filter(Boolean).join("");
-  const online = cpCatalogHtml(c.id);
+  // An online course has no class to register for, so nothing is asked for first.
+  const online = takenOnline(c) ? "" : cpCatalogHtml(c.id);
   const prereqs = online || (c.prerequisites || []).length
     ? `<ul class="cat-prereqs">${online}${(c.prerequisites || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`
     : `<p class="cat-desc" style="margin:0">None</p>`;
   return `
     <details class="cat-course">
       <summary>
-        <span class="cat-summary"><span class="cat-title">${esc(c.title)}</span>
+        <span class="cat-summary"><span class="cat-title">${esc(c.title)}${takenOnline(c) ? ` <span class="ca-tag online">Online</span>` : ""}</span>
           ${c.subtitle ? `<span class="cat-subtitle">${esc(c.subtitle)}</span>` : ""}</span>
         ${CAT_CHEVRON}
       </summary>
@@ -226,6 +233,7 @@ function caCourseHtml(c) {
   ].filter(Boolean).join("");
   const tags = [
     !c.is_active && `<span class="ca-tag off">Hidden</span>`,
+    takenOnline(c) && `<span class="ca-tag online">Online</span>`,
     c.counts_for_agco && companyHas("agco") && `<span class="ca-tag agco">AGCO credit</span>`,
     c.counts_for_forklift && `<span class="ca-tag fk">Forklift driving test</span>`,
     c.counts_for_crane && `<span class="ca-tag crane">Crane &amp; rigging${c.crane_months ? ` · ${esc(c.crane_months)} months` : ""}</span>`
@@ -282,6 +290,8 @@ function fillCourseForm(course, { copy = false } = {}) {
     ? "The Credits line on the catalog is written from these. Only the Training Manager changes them."
     : "Only the Training Manager changes these. The Credits line on the catalog is written from them.";
   set("duration", course && course.duration);
+  set("delivery", takenOnline(course) ? "online" : "in_person");
+  caShowDelivery();
   set("description", course && course.description);
   set("topics", course ? (course.topics || []).join("\n") : "");
   set("prerequisites", course ? (course.prerequisites || []).join("\n") : "");
@@ -318,6 +328,11 @@ function caCloseForm(backTo) {
   if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+// An online course has no classes, so there's nothing to finish before one.
+function caShowDelivery() {
+  $("courseOnlineRow").classList.toggle("hidden", $("courseDelivery").value === "online");
+}
+
 // How long the crane & rigging qualification lasts shows with its box.
 function caShowCraneMonths() {
   $("courseCraneMonthsRow").classList.toggle("hidden", !$("courseCrane").checked);
@@ -348,6 +363,7 @@ function caCraneSettingsFromCatalog() {
 
 $("admin").addEventListener("change", (event) => {
   if (event.target.id === "courseCrane") caShowCraneMonths();
+  if (event.target.id === "courseDelivery") caShowDelivery();
 });
 
 $("admin").addEventListener("input", (event) => {
@@ -434,6 +450,7 @@ $("admin").addEventListener("click", async (event) => {
     subtitle: get("subtitle") || null,
     category: get("category"),
     level: get("level") || null,
+    delivery: get("delivery"),
     // Sent only by the Training Manager: the database refuses anyone else's change.
     ...(isTrainingManager() ? {
       training_hours: hours === "" ? null : Number(hours),
@@ -473,6 +490,7 @@ $("admin").addEventListener("click", async (event) => {
   const { data, error } = await query;
   if (error) {
     return speak(editor, /row-level/i.test(error.message) ? "Only an owner can change the catalog."
+      : /'delivery' column|delivery.*does not exist/i.test(error.message) ? "Run migration 0198_online_or_in_person.sql in the SQL editor first."
       : /counts_for_crane|crane_months/i.test(error.message) ? "Run migration 0157_crane_course_box.sql in the SQL editor first."
       : /counts_for_forklift/i.test(error.message) ? "Run migration 0151_forklift_classes.sql in the SQL editor first."
       : /does not exist|schema cache/i.test(error.message)

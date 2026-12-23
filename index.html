@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-23.8796063">
+<meta name="app-version" content="2026-12-23.3ccd879">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=ee49660b89">
+<link rel="stylesheet" href="css/app.css?v=1c1f079043">
 </head>
 <body>
 
@@ -791,6 +791,13 @@
               <input type="text" id="courseLevel" data-c="level" placeholder="Level 4"></div>
             <div><label for="courseDuration">Length (optional)</label>
               <input type="text" id="courseDuration" data-c="duration" placeholder="3 Days"></div>
+            <div class="wide"><label for="courseDelivery">How it's taken</label>
+              <select id="courseDelivery" data-c="delivery" aria-describedby="courseDeliveryHelp">
+                <option value="in_person">In person</option>
+                <option value="online">Online</option>
+              </select>
+              <p class="note ca-help" id="courseDeliveryHelp">An online course is taken any time, in Online Courses, so it can't be put on the
+                Class Schedule and never shows on the Open Seat Report. A live class over video is still a class: leave it In person.</p></div>
           </div>
 
           <h4>Credit</h4>
@@ -833,7 +840,7 @@
               <textarea id="courseTopics" data-c="topics" rows="5"></textarea></div>
             <div><label for="coursePrereqs">Prerequisites, one per line (blank for none)</label>
               <textarea id="coursePrereqs" data-c="prerequisites" rows="5"></textarea></div>
-            <div class="wide" role="group" aria-labelledby="courseOnlineLabel"><label id="courseOnlineLabel">Online courses to finish first</label>
+            <div class="wide" id="courseOnlineRow" role="group" aria-labelledby="courseOnlineLabel"><label id="courseOnlineLabel">Online courses to finish first</label>
               <div id="courseOnline" class="ca-online"></div>
               <p class="note ca-help">Until someone has finished the ones ticked, they can't register for a class of this course, and their
                 admin can't register them. The Training Manager can still put anyone in. Only the Training Manager changes these.</p></div>
@@ -1203,16 +1210,16 @@
 <script src="js/safety-dashboard.js?v=efbdc2aea9"></script>
 <script src="js/safety-desk.js?v=b731cdcf03"></script>
 <script src="js/safety-records.js?v=9abb109009"></script>
-<script src="js/mock-schedule.js?v=04af0220b0"></script>
+<script src="js/mock-schedule.js?v=06aee617eb"></script>
 <script src="js/groups-and-locations.js?v=7e4c140a30"></script>
 <script src="js/open-seat-report.js?v=ee977e263a"></script>
 <script src="js/inspections.js?v=5cd9bdd420"></script>
 <script src="js/hr.js?v=be09101fd3"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=c96f64eb2a"></script>
-<script src="js/course-catalog.js?v=68486c409a"></script>
+<script src="js/course-catalog.js?v=5008c897ac"></script>
 <script src="js/training-credits.js?v=2471fae678"></script>
-<script src="js/class-schedule.js?v=1f03e5b45a"></script>
+<script src="js/class-schedule.js?v=db1e81643c"></script>
 <script src="js/class-registration.js?v=34bacc4d14"></script>
 <script src="js/class-grades.js?v=fe97463e12"></script>
 <script src="js/epa-609.js?v=a75742f593"></script>
@@ -1225,7 +1232,7 @@
 <script src="js/agco-catalog.js?v=bba7e7a6c2"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=df4fed3471"></script>
-<script src="js/curriculums.js?v=7ea07d0804"></script>
+<script src="js/curriculums.js?v=d54cd10d6d"></script>
 <script src="js/course-prerequisites.js?v=39316ec248"></script>
 <script src="js/training-reports.js?v=b8737674ce"></script>
 <script src="js/imports.js?v=d93101f310"></script>

@@ -617,6 +617,8 @@ button.ca-add { flex: none; gap: 8px; height: auto; padding: 11px 18px; border-r
 .ca-tag.agco { color: var(--lit-green); }
 .ca-tag.fk { color: var(--lit-amber); }
 .ca-tag.crane { color: var(--lit-steel); }
+.ca-tag.online { color: var(--lit-teal); }
+.cat-title .ca-tag { margin-left: 6px; vertical-align: 2px; }
 /* How long the crane & rigging qualification lasts, under its box. */
 .ca-months { margin: 6px 0 0 26px; }
 .ca-months label { margin-bottom: 4px; }

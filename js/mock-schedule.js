@@ -200,6 +200,7 @@ function mockMissing(c) {
   const seats = Number(c.seats), start = mockHhmm(c.start_time), end = mockHhmm(c.end_time);
   return [
     !mockCatalog(c) && "a course from the catalog",
+    takenOnline(mockCatalog(c)) && "a course taught in person (this one is Online in the catalog)",
     !c.start && "a day on the calendar",
     c.start && mockDays(c)[0] < todayISO() && "a first day that hasn't passed",
     (!start || !end) && "the times it starts and ends",
@@ -596,7 +597,7 @@ function renderMockEditor() {
   if (!c) { box.innerHTML = ""; return; }
   const shops = [...new Set(mockEveryone().map(p => p.store).filter(Boolean))];
   const k = mockCatalog(c), locked = mockLocked(c), where = c.where || "location", need = msNum(mockRow().required_hours);
-  const shown = allCourses.filter(x => x.is_active || x.id === c.course_id);
+  const shown = classCourses(c.course_id);
   const val = (v) => esc(v ?? "");
   box.innerHTML = `<div class="card ms-editor" id="msEditorCard" style="--c:${mockColor(c)}">
     <div class="ms-ed-top">

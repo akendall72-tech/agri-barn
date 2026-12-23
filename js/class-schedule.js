@@ -99,7 +99,7 @@ function scFormHtml() {
     timezone: "America/Boise", status: "new", venue: "", address: "", instructor: "", details: "", meeting_url: "" };
   const where = v.is_online ? "online" : v.location_id || !v.venue ? "location" : "venue";
   const hhmm = (t) => String(t || "").slice(0, 5);
-  const shown = allCourses.filter(k => k.is_active || k.id === v.course_id);
+  const shown = classCourses(v.course_id);
   const kept = c && !shown.some(k => k.id === c.course_id);
   const zoneOptions = (picked) => EVENT_ZONES.map(([z, label]) =>
     `<option value="${esc(z)}"${z === picked ? " selected" : ""}>${esc(label)}</option>`).join("");
@@ -203,7 +203,8 @@ function scCourseNote() {
   const course = allCourses.find(k => k.id === $("scCourse").value);
   const note = $("scCourseNote");
   if (!note) return;
-  note.innerHTML = tcCounts(course).map(t => `<span class="badge b-current">${esc(t)}</span>`).join(" ");
+  note.innerHTML = tcCounts(course).map(t => `<span class="badge b-current">${esc(t)}</span>`).join(" ")
+    || (!course && allCourses.some(k => k.is_active && takenOnline(k)) ? "Courses the catalog has as Online aren't listed: they're never scheduled." : "");
 }
 
 function scListHtml() {
