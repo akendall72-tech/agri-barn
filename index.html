@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-22.08d1867">
+<meta name="app-version" content="2026-12-23.8796063">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=0e2e44a3a7">
+<link rel="stylesheet" href="css/app.css?v=ee49660b89">
 </head>
 <body>
 
@@ -833,6 +833,10 @@
               <textarea id="courseTopics" data-c="topics" rows="5"></textarea></div>
             <div><label for="coursePrereqs">Prerequisites, one per line (blank for none)</label>
               <textarea id="coursePrereqs" data-c="prerequisites" rows="5"></textarea></div>
+            <div class="wide" role="group" aria-labelledby="courseOnlineLabel"><label id="courseOnlineLabel">Online courses to finish first</label>
+              <div id="courseOnline" class="ca-online"></div>
+              <p class="note ca-help">Until someone has finished the ones ticked, they can't register for a class of this course, and their
+                admin can't register them. The Training Manager can still put anyone in. Only the Training Manager changes these.</p></div>
           </div>
 
           <h4>In the catalog</h4>
@@ -1166,14 +1170,14 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=00ce54b89c"></script>
+<script src="js/core.js?v=998783d0af"></script>
 <script src="js/shell.js?v=b97715def2"></script>
 <script src="js/location-dashboard.js?v=cc4ff92c3f"></script>
 <script src="js/location-certifications.js?v=e8e55b9774"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
 <script src="js/operator-manuals.js?v=00476ca3e2"></script>
 <script src="js/crane-qualifications.js?v=606be8c562"></script>
-<script src="js/training-status.js?v=013dc27c10"></script>
+<script src="js/training-status.js?v=718b3d7837"></script>
 <script src="js/forklift.js?v=4529f31244"></script>
 <script src="js/crane.js?v=294479ed28"></script>
 <script src="js/lift-plans.js?v=7339f7c93a"></script>
@@ -1201,15 +1205,15 @@
 <script src="js/safety-records.js?v=9abb109009"></script>
 <script src="js/mock-schedule.js?v=04af0220b0"></script>
 <script src="js/groups-and-locations.js?v=7e4c140a30"></script>
-<script src="js/open-seat-report.js?v=41c156fae8"></script>
+<script src="js/open-seat-report.js?v=ee977e263a"></script>
 <script src="js/inspections.js?v=5cd9bdd420"></script>
 <script src="js/hr.js?v=be09101fd3"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=c96f64eb2a"></script>
-<script src="js/course-catalog.js?v=3bae83a4ca"></script>
-<script src="js/training-credits.js?v=f5e752aad0"></script>
+<script src="js/course-catalog.js?v=68486c409a"></script>
+<script src="js/training-credits.js?v=2471fae678"></script>
 <script src="js/class-schedule.js?v=1f03e5b45a"></script>
-<script src="js/class-registration.js?v=62b0633587"></script>
+<script src="js/class-registration.js?v=34bacc4d14"></script>
 <script src="js/class-grades.js?v=fe97463e12"></script>
 <script src="js/epa-609.js?v=a75742f593"></script>
 <script src="js/safety-data-sheets.js?v=2d8ed6ca78"></script>
@@ -1220,8 +1224,10 @@
 <script src="js/agco-map.js?v=2ce094afe1"></script>
 <script src="js/agco-catalog.js?v=bba7e7a6c2"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
-<script src="js/online-courses.js?v=2931ddc835"></script>
-<script src="js/training-reports.js?v=f8f4a138b9"></script>
+<script src="js/online-courses.js?v=df4fed3471"></script>
+<script src="js/curriculums.js?v=7ea07d0804"></script>
+<script src="js/course-prerequisites.js?v=39316ec248"></script>
+<script src="js/training-reports.js?v=b8737674ce"></script>
 <script src="js/imports.js?v=d93101f310"></script>
 <script src="js/company.js?v=9f066d3e62"></script>
 <script src="js/people-list.js?v=a89cb46530"></script>

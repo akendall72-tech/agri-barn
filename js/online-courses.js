@@ -19,11 +19,18 @@
 // finish_online_course_test() marks the answers and records the result. Saving
 // a course nobody has opened changes it; once someone has, it's the next
 // version, as an upload is.
+//
+// Or a curriculum (0197): a list of the others, its modules, in curriculums.js.
+// A module that isn't published by itself is reached only through its
+// curriculum, so it isn't listed here for everyone.
 
 let ocCourses = [], ocVersions = [], ocAttempts = [], ocError = null, ocNotSetUp = false;
 let ocBusy = null;               // { courseId, text } while an upload runs
 // Courses made here can be (0181 run), and the drafts being edited, by course id.
 let ocBuiltReady = true, ocEdits = {};
+// A title, description or tick changed but not saved yet, by course id, so
+// drawing the page again while its editor is open doesn't lose it.
+let ocTyped = {};
 const OC_PASS_DEFAULT = 80;
 // The Supabase plan's limit on one file (core.js). A bigger one is refused before anything uploads.
 const OC_FILE_LIMIT = PLAN_FILE_MB * 1024 * 1024;
@@ -40,7 +47,8 @@ async function loadOnlineCourses() {
     db.from("online_courses").select("*").order("sort_order").order("title"),
     readVersions(),
     allRows(() => db.from("online_course_attempts").select("id, course_id, version, user_id, status, score_raw, score_max, started_at, updated_at, completed_at, total_seconds")
-      .order("started_at", { ascending: false }).order("id"))
+      .order("started_at", { ascending: false }).order("id")),
+    loadCurriculums()
   ]);
   const err = courses.error || versions.error || attempts.error;
   if (err) {
@@ -69,7 +77,12 @@ function ocStanding(c) {
   }
   if (done) return { kind: "done", label: `${done.status === "completed" ? "Completed" : "Passed"} ${newsDate(done.completed_at)}${
     done.score_raw != null && done.score_max ? ` · ${Math.round(done.score_raw / done.score_max * 100)}%` : ""}`, action: "Take it again", done };
-  if (last && last.status === "failed") return { kind: "failed", label: "Not passed yet · take it again", action: "Take it again" };
+  if (last && last.status === "failed") {
+    // A test with a limit on tries (0197).
+    const left = (cuTries[c.id] || {}).tries_left;
+    if (left === 0) return { kind: "failed", label: "No tries left · the Training Manager can give you more", action: null };
+    return { kind: "failed", label: left == null ? "Not passed yet · take it again" : `Not passed yet · ${cuTriesText(left)} left`, action: "Take it again" };
+  }
   if (last) return { kind: "going", label: "Started", action: "Resume" };
   return { kind: "new", label: "Not started", action: "Start" };
 }
@@ -88,16 +101,17 @@ function ocListHtml() {
   const list = ocCourses.filter(c => c.is_published && c.current_version);
   if (!list.length) return `<div class="ev-card ev-note" style="${lit("teal")}"><b>No courses yet</b><p>New courses show up here as soon as they're added.</p></div>`;
   return list.map(c => {
+    if (c.kind === "curriculum") return cuCardHtml(c);
     const s = ocStanding(c);
     return `<div class="cab-card oc-card${s.kind === "done" ? " done" : ""}" style="${lit(s.kind === "done" ? "green" : c.purpose === "forklift" ? "amber" : "teal")}">
       <div class="oc-main">
         ${c.purpose === "forklift" ? `<span class="cab-tag">Forklift certification</span>` : ""}
         <b>${esc(c.title)}</b>
         ${c.description ? `<p>${esc(c.description)}</p>` : ""}
-        ${c.kind === "built" ? `<span class="oc-meta">${esc(ocBuiltSummary(ocVersion(c)))}</span>` : ""}
+        ${c.kind === "built" ? `<span class="oc-meta">${esc(ocBuiltSummary(ocVersion(c), c))}</span>` : ""}
         <span class="oc-state ${s.kind}">${esc(s.label)}</span>
       </div>
-      <a class="oc-go" href="${ocLink(c)}">${esc(s.action)} &rarr;</a>
+      ${s.action ? `<a class="oc-go" href="${ocLink(c)}">${esc(s.action)} &rarr;</a>` : ""}
     </div>`;
   }).join("");
 }
@@ -116,6 +130,13 @@ function renderOltAdmin() {
       <h2>Add a course</h2>
       <div class="oc-ways">
         <div class="oc-way">
+          <h3>Build a curriculum</h3>
+          <p class="note">One course made of modules: SCORM uploads, courses made here and tests, each required or optional, with a
+            final exam if you want one. You say what finishing it takes.</p>
+          ${cuReady ? `<button type="button" data-oc-act="plan">${icon("plus", 15)}Build a curriculum</button>`
+            : `<p class="note"><b>Run migration 0197_curriculums.sql in the SQL editor first.</b></p>`}
+        </div>
+        <div class="oc-way">
           <h3>Make one here</h3>
           <p class="note">A YouTube video and a test, made right on this page: multiple choice, select all that apply, and true or
             false. The test is marked on the database, never on the person's phone or computer, and they pass with
@@ -123,11 +144,12 @@ function renderOltAdmin() {
           ${ocBuiltReady ? `<button type="button" data-oc-act="make">${icon("plus", 15)}Make a course</button>`
             : `<p class="note"><b>Run migration 0181_course_made_here.sql in the SQL editor first.</b></p>`}
         </div>
-        <div class="oc-way">
+        <div class="oc-way wide">
           <h3>Upload a SCORM course</h3>
           <p class="note">The zip your authoring tool publishes for <b>SCORM 1.2</b> (Captivate: Publish → SCORM 1.2, zipped).
             The page reads the course's title and the page it starts on. Each file in it can be up to ${PLAN_FILE_MB} MB on the
-            current Supabase plan; a bigger video needs a lower quality setting when it's published.</p>
+            current Supabase plan; a bigger video needs a lower quality setting when it's published. Modules of a curriculum can
+            be uploaded from inside it, several at once.</p>
           <div class="row">
             <input type="file" id="ocNewZip" accept=".zip,application/zip" style="max-width:420px;margin:0">
             <button type="button" data-oc-act="add">Upload the course</button>
@@ -145,11 +167,39 @@ function renderOltAdmin() {
           course is what puts someone on the list (migration 0092). Tick <b>The forklift certification course</b> on it below,
           then Save. If forklift is taught in a class instead, tick <b>Counts for the forklift driving test</b> on that course in
           the Course Catalog.</p></div>` : ""}
-    ${ocCourses.length ? ocCourses.map(ocAdminCard).join("") : `<div class="card"><p class="note" style="margin:0">No courses yet.</p></div>`}`;
+    ${cuLockoutsHtml()}
+    ${ocAdminListHtml()}`;
 }
 
+// Curriculums, then the courses people can take by themselves, then the ones
+// that are only modules of a curriculum, shut away until they're wanted. A
+// module whose curriculum is being edited is drawn there, not twice.
+function ocAdminListHtml() {
+  if (!ocCourses.length) return `<div class="card"><p class="note" style="margin:0">No courses yet.</p></div>`;
+  const held = cuHeld();
+  const plans = ocCourses.filter(c => c.kind === "curriculum");
+  const rest = ocCourses.filter(c => c.kind !== "curriculum" && !held.has(c.id));
+  const modules = rest.filter(c => !c.is_published && cuPlansOf(c.id).length);
+  const alone = rest.filter(c => !modules.includes(c));
+  const head = (title, note) => `<div class="oc-group"><h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ""}</div>`;
+  return `${plans.length ? head("Curriculums") + plans.map(ocAdminCard).join("") : ""}
+    ${alone.length ? (plans.length ? head("Courses") : "") + alone.map(ocAdminCard).join("") : ""}
+    ${modules.length ? `<details class="oc-modules"${ocModulesOpen ? " open" : ""}>
+        <summary><b>Modules</b><span>${modules.length} that people take only inside a curriculum</span></summary>
+        <div>${modules.map(ocAdminCard).join("")}</div>
+      </details>` : ""}`;
+}
+let ocModulesOpen = false;
+$("admin").addEventListener("toggle", (event) => {
+  if (event.target.classList && event.target.classList.contains("oc-modules")) ocModulesOpen = event.target.open;
+}, true);
+
 function ocAdminCard(c) {
-  const v = ocVersion(c), built = c.kind === "built", editing = built && ocEdits[c.id];
+  const v = ocVersion(c), built = c.kind === "built", plan = c.kind === "curriculum";
+  const editing = built ? ocEdits[c.id] : plan ? cuDrafts[c.id] : null;
+  // What's typed and not saved yet stays while its editor is open.
+  const now = { ...c, purpose: c.purpose === "forklift", credit_course_id: c.credit_course_id || "", ...(editing ? ocTyped[c.id] : {}) };
+  const inside = cuPlansOf(c.id);
   const all = ocAttempts.filter(a => a.course_id === c.id);
   const people = (pred) => new Set(all.filter(pred).map(a => a.user_id)).size;
   const passed = people(a => a.completed_at);
@@ -158,34 +208,37 @@ function ocAdminCard(c) {
     <div class="oc-admin-head">
       <div style="flex:1;min-width:240px">
         <label for="oc-title-${esc(c.id)}">Title</label>
-        <input type="text" id="oc-title-${esc(c.id)}" data-oc-field="title" maxlength="160" value="${esc(c.title)}">
+        <input type="text" id="oc-title-${esc(c.id)}" data-oc-field="title" maxlength="160" value="${esc(now.title)}">
       </div>
       <div class="oc-admin-tags">
         ${c.is_published ? `<span class="badge b-current">Published</span>` : `<span class="badge b-none">Not published</span>`}
-        ${built ? `<span class="badge b-none">Made here</span>` : ""}
+        ${built ? `<span class="badge b-none">Made here</span>` : plan ? `<span class="badge b-none">Curriculum</span>` : ""}
         ${c.purpose === "forklift" ? `<span class="badge b-expiring">Forklift course</span>` : ""}
       </div>
     </div>
     <label for="oc-desc-${esc(c.id)}">What it covers (optional)</label>
     <textarea id="oc-desc-${esc(c.id)}" data-oc-field="description" rows="2" maxlength="2000"
-      placeholder="Shown under the title in Online Courses">${esc(c.description)}</textarea>
+      placeholder="Shown under the title in Online Courses">${esc(now.description)}</textarea>
     <div class="row" style="gap:6px 22px">
-      <label class="check"><input type="checkbox" data-oc-field="is_published"${c.is_published ? " checked" : ""}${c.current_version || editing ? "" : " disabled"}> Published: people can see and take it</label>
-      <label class="check"><input type="checkbox" data-oc-field="purpose"${c.purpose === "forklift" ? " checked" : ""}> The forklift certification course</label>
+      <label class="check"><input type="checkbox" data-oc-field="is_published"${now.is_published ? " checked" : ""}${c.current_version || editing ? "" : " disabled"}> ${inside.length
+        ? "Published: also listed by itself, outside its curriculum" : "Published: people can see and take it"}</label>
+      <label class="check"><input type="checkbox" data-oc-field="purpose"${now.purpose ? " checked" : ""}> The forklift certification course</label>
     </div>
-    <p class="note oc-version">${built ? `${v ? `Version ${v.version} · ${esc(ocBuiltSummary(v))} · saved ${newsDate(v.uploaded_at)}${
+    ${cuCreditHtml(c, now.credit_course_id)}
+    ${inside.length ? `<p class="note oc-inside">A module of ${inside.map(k => `<b>${esc(k.title)}</b>`).join(", ")}.</p>` : ""}
+    <p class="note oc-version">${plan ? cuVersionNote(c, v) : built ? `${v ? `Version ${v.version} · ${esc(ocBuiltSummary(v, c))} · saved ${newsDate(v.uploaded_at)}${
         v.uploaded_by_name ? ` by ${esc(v.uploaded_by_name)}` : ""}` : "Nothing saved yet: add the video, the questions or both, then Save."}`
       : v ? `Version ${v.version} · ${esc(v.title || "untitled package")} · starts at ${esc(v.launch_path)} · ${ocBytes(v.total_bytes)}${
         v.mastery_score != null ? ` · passing score ${esc(v.mastery_score)}` : ""} · uploaded ${newsDate(v.uploaded_at)}${v.uploaded_by_name ? ` by ${esc(v.uploaded_by_name)}` : ""}`
-      : "Not uploaded yet."}<br>${passed} passed · ${going} in progress</p>
-    ${built ? (editing ? `<div class="oc-build" id="ocBuild-${esc(c.id)}">${ocEditorInner(c.id)}</div>` : "") : ocOldVersions(c)}
+      : "Not uploaded yet."}<br>${passed} ${plan ? "finished" : "passed"} · ${going} in progress</p>
+    ${plan ? cuPlanHtml(c) : built ? (editing ? `<div class="oc-build" id="ocBuild-${esc(c.id)}">${ocEditorInner(c.id)}</div>` : "") : ocOldVersions(c)}
     <div class="row">
       <button type="button" data-oc-act="save">Save</button>
       ${v ? `<a class="pdf" href="${ocLink(c)}" target="_blank" rel="noopener" style="text-decoration:none">Open it</a>` : ""}
-      ${built ? (editing ? `<button type="button" class="ghost" data-oc-act="cancel">Cancel the changes</button>`
-          : `<button type="button" class="pdf" data-oc-act="edit">Edit the video and test</button>`)
+      ${built || plan ? (editing ? `<button type="button" class="ghost" data-oc-act="cancel">Cancel the changes</button>`
+          : `<button type="button" class="pdf" data-oc-act="edit">Edit the ${plan ? "modules" : "video and test"}</button>`)
         : `<label class="pdf oc-upload">Upload a new version<input type="file" accept=".zip,application/zip" data-oc-act="version" hidden></label>`}
-      <button type="button" class="ghost danger" data-oc-act="delete" style="margin-left:auto">${icon("trash", 15)}Delete course</button>
+      <button type="button" class="ghost danger" data-oc-act="delete" style="margin-left:auto">${icon("trash", 15)}Delete ${plan ? "curriculum" : "course"}</button>
     </div>
     <div class="oc-progress" id="ocProgress-${esc(c.id)}"${ocBusy && ocBusy.courseId === c.id ? "" : " hidden"}>${ocBusy && ocBusy.courseId === c.id ? esc(ocBusy.text) : ""}</div>
     <p class="msg" style="margin:8px 0 0"></p>
@@ -223,14 +276,22 @@ async function ocDeleteCourse(c, card, button) {
     return speak(card, "This is the forklift certification course, which decides who can be given a driving test. "
       + "Untick The forklift certification course and Save first.", true);
   }
+  // A curriculum's module stays while it's one (0197).
+  const inside = cuPlansOf(c.id);
+  if (inside.length) {
+    return speak(card, `It's a module of ${inside.map(k => k.title).join(" and ")}. Take it out of there first.`, true);
+  }
+  const asked = cuAskedBy(c.id);
+  const also = (c.kind === "curriculum" ? " Its modules stay, with everyone's results on them." : "")
+    + (asked.length ? ` ${asked.join(" and ")} ${asked.length === 1 ? "asks" : "ask"} for it before registering, and won't any more.` : "");
   const attempts = ocAttempts.filter(a => a.course_id === c.id);
   const people = new Set(attempts.map(a => a.user_id)).size;
   const passed = new Set(attempts.filter(a => a.completed_at).map(a => a.user_id)).size;
   if (!people) {
-    if (!confirm(`Delete "${c.title}"? It comes off Online Courses and its files are removed. This can't be undone.`)) return;
+    if (!confirm(`Delete "${c.title}"? It comes off Online Courses${c.kind === "scorm12" ? " and its files are removed" : ""}.${also} This can't be undone.`)) return;
   } else {
     const typed = prompt(`${people} ${people === 1 ? "person has" : "people have"} taken "${c.title}"`
-      + (passed ? `, and ${passed} passed it` : "") + `. Deleting the course deletes their results too, for good.\n\n`
+      + (passed ? `, and ${passed} ${c.kind === "curriculum" ? "finished" : "passed"} it` : "") + `. Deleting it deletes their results on it too, for good.${also}\n\n`
       + `To delete it, type its title:`);
     if (typed === null) return;
     if (typed.trim().toLowerCase() !== c.title.trim().toLowerCase()) {
@@ -294,9 +355,12 @@ $("admin").addEventListener("click", async (event) => {
     return ocRemoveOld(c, Number(b.dataset.ocVersion), card, b);
   }
   if (b.dataset.ocAct === "make") return ocMakeCourse(card, b);
+  if (b.dataset.ocAct === "plan") return cuMake(card, b);
+  if (b.dataset.ocAct === "moretries") return cuMoreTries(card, b);
   if (b.closest(".oc-build") || ["edit", "cancel"].includes(b.dataset.ocAct)) {
-    const c = ocCourses.find(x => x.id === card.dataset.ocCourse);
-    if (c) return ocBuildClick(c, card, b);
+    // A test open inside a curriculum answers for itself, not for the curriculum.
+    const c = ocCourses.find(x => x.id === b.closest("[data-oc-course]").dataset.ocCourse);
+    if (c) return c.kind === "curriculum" ? cuClick(c, card, b) : ocBuildClick(c, card, b);
   }
   if (b.dataset.ocAct === "add") {
     const file = $("ocNewZip").files[0];
@@ -308,13 +372,19 @@ $("admin").addEventListener("click", async (event) => {
     const title = card.querySelector('[data-oc-field="title"]').value.trim();
     if (!title) return speak(card, "Give it a title.", true);
     const forklift = card.querySelector('[data-oc-field="purpose"]').checked;
+    const credit = card.querySelector('[data-oc-field="credit_course_id"]');
     b.disabled = true;
-    // A course made here: its video and test first, so there's a version to publish.
-    let made = null;
+    // A course made here: its video and test first, so there's a version to
+    // publish. A curriculum the same: its modules, and any test open in it.
+    let made = null, finished = 0;
     if (c.kind === "built" && ocEdits[id]) {
       made = await ocSaveBuild(c, card);
       if (made === null) { b.disabled = false; return; }
       delete ocEdits[id];
+    }
+    if (c.kind === "curriculum" && cuDrafts[id]) {
+      finished = await cuSave(c, card);
+      if (finished === null) { b.disabled = false; return; }
     }
     // Only one course is the forklift course.
     if (forklift && c.purpose !== "forklift") {
@@ -324,17 +394,25 @@ $("admin").addEventListener("click", async (event) => {
     const { error } = await db.from("online_courses").update({ title,
       description: card.querySelector('[data-oc-field="description"]').value.trim(),
       is_published: card.querySelector('[data-oc-field="is_published"]').checked,
+      // Sent only by the Training Manager: the database refuses anyone else's change.
+      ...(credit && !credit.disabled ? { credit_course_id: credit.value || null } : {}),
       purpose: forklift ? "forklift" : null }).eq("id", id);
     b.disabled = false;
     if (error) return speak(card, error.message, true);
+    delete ocTyped[id];
     await loadOnlineCourses();
     renderOltAdmin();
     const again = document.querySelector(`[data-oc-course="${CSS.escape(id)}"]`);
-    if (again) speak(again, made === null ? "Saved." : made.fresh
+    if (again) speak(again, made === null ? `Saved.${finished ? ` That finished it for ${finished} ${finished === 1 ? "person" : "people"} who had done enough.` : ""}` : made.fresh
       ? `Saved as version ${made.version}. Anyone partway through finishes the version they started; passes so far stay.`
       : "Saved.", false);
   }
 });
+
+["input", "change"].forEach(type => $("admin").addEventListener(type, (event) => {
+  const el = event.target.closest("[data-oc-field]"), card = el && el.closest("[data-oc-course]");
+  if (card) (ocTyped[card.dataset.ocCourse] ||= {})[el.dataset.ocField] = el.type === "checkbox" ? el.checked : el.value;
+}));
 
 $("admin").addEventListener("change", (event) => {
   const input = event.target.closest('input[data-oc-act="version"]');
@@ -353,43 +431,7 @@ async function ocUpload(file, course, card, button) {
   const say = (text) => { ocBusy = { courseId: course ? course.id : "new", text }; progress.hidden = false; progress.textContent = text; };
   if (button) button.disabled = true;
   try {
-    say("Reading the zip…");
-    const zip = await ocReadZip(file);
-    const pkg = await ocReadPackage(zip);
-    const big = pkg.files.filter(f => f.size > OC_FILE_LIMIT);
-    if (big.length) {
-      throw new Error(`${big.map(f => `${f.path} (${ocBytes(f.size)})`).join(", ")} ${big.length === 1 ? "is" : "are"} over the ${PLAN_FILE_MB} MB a file the ` +
-        `current Supabase plan allows. Publish the course again with a lower video quality, then upload that.`);
-    }
-    const id = course ? course.id : crypto.randomUUID();
-    const version = course ? Math.max(0, ...ocVersions.filter(v => v.course_id === id).map(v => v.version)) + 1 : 1;
-    if (!course) {
-      const made = await db.from("online_courses").insert({ id, title: pkg.title || file.name.replace(/\.zip$/i, ""), is_published: false });
-      if (made.error) throw new Error(made.error.message);
-    }
-    // Every file, four at a time.
-    const total = pkg.files.reduce((t, f) => t + f.size, 0);
-    let sent = 0, sentBytes = 0, next = 0;
-    const worker = async () => {
-      while (next < pkg.files.length) {
-        const f = pkg.files[next++];
-        const blob = await f.read();
-        let tries = 0, result;
-        do {
-          result = await db.storage.from("online-courses").upload(`${id}/${version}/${f.path}`, blob,
-            { contentType: ocType(f.path), upsert: true, cacheControl: "31536000" });
-        } while (result.error && ++tries < 3);
-        if (result.error) throw new Error(`${f.path} didn't upload: ${result.error.message}`);
-        sent++; sentBytes += f.size;
-        say(`Uploading ${sent} of ${pkg.files.length} files · ${ocBytes(sentBytes)} of ${ocBytes(total)}…`);
-      }
-    };
-    await Promise.all([worker(), worker(), worker(), worker()]);
-    const saved = await db.from("online_course_versions").insert({ course_id: id, version, launch_path: pkg.launch, title: pkg.title,
-      mastery_score: pkg.mastery, files: Object.fromEntries(pkg.files.map(f => [f.path, f.size])), total_bytes: total });
-    if (saved.error) throw new Error(saved.error.message);
-    const current = await db.from("online_courses").update({ current_version: version }).eq("id", id);
-    if (current.error) throw new Error(current.error.message);
+    const { id, version } = await ocSendPackage(file, course, say);
     ocBusy = null;
     await loadOnlineCourses();
     renderOltAdmin();
@@ -402,6 +444,49 @@ async function ocUpload(file, course, card, button) {
     if (button) button.disabled = false;
     speak(card, e.message || String(e), true);
   }
+}
+
+// One zip, read, sent and recorded: as a new course, not published, or as the
+// next version of `course`. Throws with what to say when it can't be.
+async function ocSendPackage(file, course, say) {
+  say("Reading the zip…");
+  const zip = await ocReadZip(file);
+  const pkg = await ocReadPackage(zip);
+  const big = pkg.files.filter(f => f.size > OC_FILE_LIMIT);
+  if (big.length) {
+    throw new Error(`${big.map(f => `${f.path} (${ocBytes(f.size)})`).join(", ")} ${big.length === 1 ? "is" : "are"} over the ${PLAN_FILE_MB} MB a file the ` +
+      `current Supabase plan allows. Publish the course again with a lower video quality, then upload that.`);
+  }
+  const id = course ? course.id : crypto.randomUUID();
+  const version = course ? Math.max(0, ...ocVersions.filter(v => v.course_id === id).map(v => v.version)) + 1 : 1;
+  if (!course) {
+    const made = await db.from("online_courses").insert({ id, title: pkg.title || file.name.replace(/\.zip$/i, ""), is_published: false });
+    if (made.error) throw new Error(made.error.message);
+  }
+  // Every file, four at a time.
+  const total = pkg.files.reduce((t, f) => t + f.size, 0);
+  let sent = 0, sentBytes = 0, next = 0;
+  const worker = async () => {
+    while (next < pkg.files.length) {
+      const f = pkg.files[next++];
+      const blob = await f.read();
+      let tries = 0, result;
+      do {
+        result = await db.storage.from("online-courses").upload(`${id}/${version}/${f.path}`, blob,
+          { contentType: ocType(f.path), upsert: true, cacheControl: "31536000" });
+      } while (result.error && ++tries < 3);
+      if (result.error) throw new Error(`${f.path} didn't upload: ${result.error.message}`);
+      sent++; sentBytes += f.size;
+      say(`Uploading ${sent} of ${pkg.files.length} files · ${ocBytes(sentBytes)} of ${ocBytes(total)}…`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  const saved = await db.from("online_course_versions").insert({ course_id: id, version, launch_path: pkg.launch, title: pkg.title,
+    mastery_score: pkg.mastery, files: Object.fromEntries(pkg.files.map(f => [f.path, f.size])), total_bytes: total });
+  if (saved.error) throw new Error(saved.error.message);
+  const current = await db.from("online_courses").update({ current_version: version }).eq("id", id);
+  if (current.error) throw new Error(current.error.message);
+  return { id, version };
 }
 
 // The zip, read here with the browser's own unzip (DecompressionStream).
@@ -477,11 +562,12 @@ const ocType = (path) => OC_TYPES[((/\.([a-z0-9]+)$/i.exec(path) || [])[1] || ""
 const OC_Q_KINDS = [["one", "Multiple choice"], ["many", "Select all that apply"], ["truefalse", "True or false"]];
 
 // "Video · 10 questions · 80% to pass", from a version of a course made here.
-function ocBuiltSummary(v) {
+function ocBuiltSummary(v, c) {
   if (!v) return "Not saved yet";
   const n = v.question_count || 0;
   return [v.youtube_id ? "Video" : "No video",
-    n ? `${n} question${n === 1 ? "" : "s"} · ${Number(v.mastery_score ?? OC_PASS_DEFAULT)}% to pass` : "No test: done once watched"].join(" · ");
+    n ? `${n} question${n === 1 ? "" : "s"} · ${Number(v.mastery_score ?? OC_PASS_DEFAULT)}% to pass` : "No test: done once watched",
+    n && c && c.tries_allowed ? cuTriesText(c.tries_allowed) : ""].filter(Boolean).join(" · ");
 }
 
 // The video's ID from whatever was pasted: a watch, youtu.be, shorts, live or
@@ -528,6 +614,11 @@ function ocEditorInner(id) {
         <input type="number" id="ocPass-${esc(id)}" data-ocb="pass" min="1" max="100" step="1" value="${esc(d.passMark)}">
         <span>% of the questions right, or better</span>
       </div>
+      ${cuReady ? `<div class="oc-b-pass">
+        <label for="ocTries-${esc(id)}">Tries</label>
+        <input type="number" id="ocTries-${esc(id)}" data-ocb="tries" min="1" max="20" step="1" value="${esc(d.tries)}" placeholder="Any">
+        <span>to pass it before it locks. Leave it empty for any number.</span>
+      </div>` : ""}
       ${d.questions.map((q, i) => ocQuestionHtml(id, q, i, d.questions.length)).join("")}
       ${d.questions.length ? "" : `<p class="note">No questions yet. A course with none is done once someone has watched the video and pressed Done.</p>`}
       <button type="button" class="ghost" data-oc-act="addq"${d.questions.length >= 100 ? " disabled" : ""}>${icon("plus", 15)}Add a question</button>
@@ -576,7 +667,7 @@ async function ocMakeCourse(card, button) {
     .select("id").single();
   button.disabled = false;
   if (error) return speak(card, error.message, true);
-  ocEdits[data.id] = { youtube: "", passMark: OC_PASS_DEFAULT, questions: [ocBlankQuestion()] };
+  ocEdits[data.id] = { youtube: "", passMark: OC_PASS_DEFAULT, tries: "", questions: [ocBlankQuestion()] };
   await loadOnlineCourses();
   renderOltAdmin();
   const made = document.querySelector(`[data-oc-course="${CSS.escape(data.id)}"]`);
@@ -588,29 +679,31 @@ async function ocMakeCourse(card, button) {
   }
 }
 
-// The editor, filled in from the version people take now.
-async function ocOpenEditor(c, card) {
+// The editor, filled in from the version people take now. True once it's open.
+async function ocFillEditor(c, card) {
   const v = ocVersion(c);
   let questions = [];
   if (v && v.question_count) {
     const { data, error } = await db.from("online_course_questions").select("position, kind, prompt, choices, correct")
       .eq("course_id", c.id).eq("version", v.version).order("position");
-    if (error) return speak(card, error.message, true);
+    if (error) { speak(card, error.message, true); return false; }
     questions = (data || []).map(q => ({ kind: q.kind, prompt: q.prompt,
       choices: (q.choices || []).map(ch => ({ text: ch.text, correct: (q.correct || []).includes(ch.id) })) }));
   }
   ocEdits[c.id] = { youtube: v && v.youtube_id ? `https://youtu.be/${v.youtube_id}` : "",
     passMark: v && v.mastery_score != null ? Number(v.mastery_score) : OC_PASS_DEFAULT,
+    tries: c.tries_allowed || "",
     questions: questions.length || (v && v.youtube_id) ? questions : [ocBlankQuestion()] };
-  renderOltAdmin();
+  return true;
 }
 
 function ocBuildClick(c, card, b) {
   const act = b.dataset.ocAct, d = ocEdits[c.id];
-  if (act === "edit") return ocOpenEditor(c, card);
+  if (act === "edit") return ocFillEditor(c, card).then(open => open && renderOltAdmin());
   if (act === "cancel") {
     if (!confirm("Throw away the changes to the video and test?")) return;
     delete ocEdits[c.id];
+    delete ocTyped[c.id];
     return renderOltAdmin();
   }
   if (!d) return;
@@ -652,6 +745,8 @@ $("admin").addEventListener("input", (event) => {
     d.youtube = el.value;
     card.querySelector("[data-ocb-preview]").innerHTML = ocVideoPreview(el.value);
   } else if (el.dataset.ocb === "pass") d.passMark = el.value;
+  else if (el.dataset.ocb === "tries") d.tries = el.value;
+  else if (el.dataset.ocb === "title") d.title = el.value;
   else if (el.dataset.ocb === "prompt" && q) q.prompt = el.value;
   else if (el.dataset.ocb === "choice" && q) q.choices[Number(el.dataset.c)].text = el.value;
 });
@@ -680,18 +775,27 @@ $("admin").addEventListener("change", (event) => {
 
 // The video and test, to the database: the current version if nobody has
 // opened it, otherwise the next. { version, fresh } when saved; null when not.
-async function ocSaveBuild(c, card) {
+// `named` puts the course's name in front of what's wrong, for a test open
+// inside a curriculum.
+async function ocSaveBuild(c, card, named = "") {
   const d = ocEdits[c.id];
+  const refuse = (text) => { speak(card, named ? `${named}: ${text}` : text, true); return null; };
   const youtube = d.youtube.trim() ? ocYouTubeId(d.youtube) : null;
-  if (d.youtube.trim() && !youtube) { speak(card, "That YouTube link isn't one this page can read. Copy it from the video's Share button.", true); return null; }
+  if (d.youtube.trim() && !youtube) return refuse("That YouTube link isn't one this page can read. Copy it from the video's Share button.");
   const mark = Number(d.passMark);
-  if (!Number.isFinite(mark) || mark < 1 || mark > 100) { speak(card, "The pass mark is a percentage, from 1 to 100.", true); return null; }
+  if (!Number.isFinite(mark) || mark < 1 || mark > 100) return refuse("The pass mark is a percentage, from 1 to 100.");
+  const tries = String(d.tries ?? "").trim() === "" ? null : Number(d.tries);
+  if (tries !== null && !(Number.isInteger(tries) && tries >= 1 && tries <= 20)) return refuse("Tries are a whole number from 1 to 20, or empty for any number.");
   // Blank answers are left out; a question needs two.
   const questions = d.questions.map(q => ({ kind: q.kind, prompt: q.prompt.trim(),
     choices: (q.kind === "truefalse" ? q.choices : q.choices.filter(ch => ch.text.trim()))
       .map(ch => ({ text: ch.text.trim(), correct: !!ch.correct })) }));
   const before = c.current_version;
   const { data, error } = await db.rpc("save_online_course_build", { course: c.id, youtube, pass_mark: mark, questions });
-  if (error) { speak(card, error.message, true); return null; }
+  if (error) return refuse(error.message);
+  if (cuReady && tries !== (c.tries_allowed ?? null)) {
+    const kept = await db.from("online_courses").update({ tries_allowed: tries }).eq("id", c.id);
+    if (kept.error) return refuse(kept.error.message);
+  }
   return { version: data, fresh: before != null && data !== before };
 }

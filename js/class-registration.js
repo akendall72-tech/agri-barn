@@ -64,7 +64,7 @@ const crRegFor = (c, p, status) => crRegs.find(r => r.class_id === c.classId && 
 function crNoteHtml(c) {
   const waiting = (c.waitlist || []).length;
   return `<div class="cr-note">${[CR_WHO[c.registration] || "", c.registerBy && `Register by ${crDay(c.registerBy)}`,
-    waiting && `${waiting} on the waitlist`].filter(Boolean).map(esc).join(" · ")}</div>`;
+    waiting && `${waiting} on the waitlist`].filter(Boolean).map(esc).join(" · ")}</div>${cpClassNoteHtml(c.classId)}`;
 }
 
 // The card's buttons, in place of Request Registration.
@@ -80,6 +80,9 @@ function crActionsHtml(c, plainWhen) {
       <button type="button" class="cr-leave" data-cr-leave="${id}">Leave the waitlist</button>`;
   }
   if (crClosed(c)) return `<span class="cr-state">Registration closed</span>`;
+  // Something to finish online first (0197).
+  const waiting = cpWaiting(c.classId);
+  if (waiting.length) return cpTakeFirstHtml(waiting);
   if (crCanSelf(c)) {
     return `<button type="button" class="osr-request" data-cr-join="${id}">${icon("pencil", 14)} ${c.available > 0 ? "Register" : "Join the waitlist"}</button>`;
   }
@@ -136,8 +139,13 @@ function crDrawMatches(input) {
   const found = tsPeople.filter(p => !picked.includes(p.person_key) && !on.has((p.email || crName(p)).toLowerCase())
       && words.every(w => `${crName(p)} ${p.store || ""} ${p.email || ""}`.toLowerCase().includes(w)))
     .sort((a, b) => crName(a).localeCompare(crName(b))).slice(0, 8);
-  box.innerHTML = found.map(p => `<button type="button" class="tc-match" data-cr-pick="${esc(p.person_key)}">
-      <b>${esc(crName(p))}</b><span>${esc([p.store, (p.job || "").replace(/^\d+\s*-\s*/, "")].filter(Boolean).join(" · "))}</span></button>`).join("")
+  // Someone who hasn't finished what the class asks for first can't be picked, but by the Training Manager.
+  box.innerHTML = found.map(p => {
+    const missing = cpMissing(id, p.person_key);
+    return `<button type="button" class="tc-match" data-cr-pick="${esc(p.person_key)}"${missing.length && !isTrainingManager() ? " disabled" : ""}>
+      <b>${esc(crName(p))}</b><span>${esc([p.store, (p.job || "").replace(/^\d+\s*-\s*/, "")].filter(Boolean).join(" · "))}</span>${
+      missing.length ? `<span class="cr-missing">Hasn't finished ${esc(missing.join(" and "))}</span>` : ""}</button>`;
+  }).join("")
     || `<p class="note">Nobody by that name${isTrainingManager() || isOwner() ? "" : " at your locations"} who isn't on the list already.</p>`;
 }
 
@@ -173,7 +181,11 @@ async function crCall(name, args) {
 }
 
 document.addEventListener("input", (event) => {
-  if (event.target.matches("[data-cr-find]")) crDrawMatches(event.target);
+  if (!event.target.matches("[data-cr-find]")) return;
+  crDrawMatches(event.target);
+  // Who has finished what it asks for, the first time: drawn again once it's here.
+  const id = event.target.dataset.crFind;
+  if (!cpGaps[id] && cpForClass(id).length) cpLoadGaps(id).then(() => event.target.isConnected && crDrawMatches(event.target));
 });
 
 document.addEventListener("click", async (event) => {

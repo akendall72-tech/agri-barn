@@ -49,6 +49,8 @@ function openSeatView() {
   const internal = trainingReports.internal && trainingReports.internal.data;
   const agcoDoc = trainingReports.agco && trainingReports.agco.data;
   const today = osrToday();
+  // Someone back from finishing what a class asks for first can register (0197).
+  setTimeout(async () => { if (await cpRefresh() && viewShown === "openseat") showView("openseat"); });
 
   if (!internal && !agcoDoc) {
     return hero("Open Seat Report", "Upcoming classes, who's enrolled, and open seats.", true) +

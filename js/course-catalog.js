@@ -51,8 +51,9 @@ function catalogCourseHtml(c) {
     c.duration && `<span>${icon("clock", 14)}${esc(c.duration)}</span>`,
     (c.audiences || []).length && `<span>${icon("people", 14)}${esc(c.audiences.join(", "))}</span>`
   ].filter(Boolean).join("");
-  const prereqs = (c.prerequisites || []).length
-    ? `<ul class="cat-prereqs">${c.prerequisites.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`
+  const online = cpCatalogHtml(c.id);
+  const prereqs = online || (c.prerequisites || []).length
+    ? `<ul class="cat-prereqs">${online}${(c.prerequisites || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`
     : `<p class="cat-desc" style="margin:0">None</p>`;
   return `
     <details class="cat-course">
@@ -97,7 +98,7 @@ function catalogView() {
   const live = allCourses.filter(c => c.is_active);
   const audiences = courseAudiences(live);
   if (catalogState.audience && !audiences.includes(catalogState.audience)) catalogState.audience = null;
-  setTimeout(renderCatalogList);
+  setTimeout(async () => { renderCatalogList(); if (await cpRefresh()) renderCatalogList(); });
 
   return hero("Course Catalog", `A reference of ${companyName()} technician, parts, and safety training courses.`) + `
   <div class="cat">
@@ -284,6 +285,7 @@ function fillCourseForm(course, { copy = false } = {}) {
   set("description", course && course.description);
   set("topics", course ? (course.topics || []).join("\n") : "");
   set("prerequisites", course ? (course.prerequisites || []).join("\n") : "");
+  $("courseOnline").innerHTML = cpFormHtml(course && course.id);
   set("sort_order", course ? course.sort_order + (copy ? 1 : 0)
     : allCourses.reduce((m, c) => Math.max(m, c.sort_order || 0), 0) + 10);
   set("is_active", !course || course.is_active ? "yes" : "no");
@@ -480,12 +482,14 @@ $("admin").addEventListener("click", async (event) => {
 
   const added = !editingCourseId;
   const id = editingCourseId || data[0].id;
+  const refused = await cpSaveForm(editor, id);
   await loadCourses();
   // Back to the course, wherever the filters had got to.
   const saved = allCourses.find(c => c.id === id);
   if (saved && !caMatches(saved)) { caFilter = "all"; caQuery = ""; $("courseSearch").value = ""; }
   caSaid = `${added ? "Added" : "Saved"} ${row.title}. ${row.is_active
-    ? "Phones show it the next time the catalog is opened." : "It's hidden from the catalog until Showing is Yes."}`;
+    ? "Phones show it the next time the catalog is opened." : "It's hidden from the catalog until Showing is Yes."}${
+    refused ? ` The online courses to finish first weren't saved: ${refused}` : ""}`;
   caJust = id;
   caCraneSettingsFromCatalog();
   caCloseForm(id);

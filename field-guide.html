@@ -23,7 +23,7 @@
       <p>What the app does, how each screen works, on the phone and on the web page at
   agri-barn.com, who can do what, and how people get in. Written for everyone who uses it, from a
   technician's first sign-in to the owners who run it for their company.</p>
-      <p class="updated">Updated December 22, 2026</p>
+      <p class="updated">Updated December 23, 2026</p>
     </div>
     <nav class="card toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -736,6 +736,9 @@
     description, key topics and prerequisites. The catalog is saved on the
     phone, so it opens with no signal. At the bottom, <strong>Questions?</strong> names the
     Training Manager, with their email to tap.</p>
+  <p>Some courses ask for an online course first. It's at the top of the prerequisites, marked <em>online</em>, with
+    <strong>Take it</strong> to open it right there, or <em>finished</em> once you've passed it. Until you have, you
+    can't register for a class of that course (see <em>Open Seat Report</em> below).</p>
 
   <h3>Online Courses</h3>
   <p>Courses you take right there, on the web page and in the app. Each
@@ -757,8 +760,16 @@
     wrong, and so does a <em>Select all that apply</em> with one missed or one too many. The card says
     <em>Passed</em> or <em>Not passed this time</em>, with how many you got right and the mark you needed (80%
     unless your company set another), and tags the questions you missed <em>Not right</em>, without giving the
-    answers away. <strong>Take the test again</strong> starts over, as many times as it takes. A course with a video
+    answers away. <strong>Take the test again</strong> starts over, as many times as it takes, unless your company set a
+    limit on tries; then it says how many you have left. Out of tries, the test is locked until the Training Manager gives
+    you more, and you get a notification when they do. A course with a video
     and no test has <strong>Done</strong> instead, for once you've watched it.</p>
+  <p><strong>A curriculum</strong> is one course made of several, marked <em>Curriculum</em>. Its card says what's in it,
+    how much you've done and what's next. Open it for the list of modules: each says whether it's done, ready to start, or
+    what has to be finished before it opens. An <em>Optional</em> one is up to you, unless the top of the list says it
+    needs some of them. A <em>Final exam</em> opens last, when everything else it needs is done. Close a module, or press
+    <strong>Back</strong>, to return to the list. A module you'd already passed on its own counts. It's finished, and on
+    your record, as soon as the last thing it needs is done; there's nothing to send.</p>
   <div class="note">
     <b>Who sees it</b>
     <p>Your tries, your place and your scores are seen by <strong>you</strong> and <strong>the owners</strong>
@@ -803,6 +814,10 @@
     waitlist</em>; your seat goes to the next person waiting. Registering closes on the class's
     register-by date, or when it starts; after that, ask the Training Manager. The roster and the
     waitlist are under <em>Who's enrolled</em>.</p>
+  <p>If the class asks for an online course you haven't finished, the card says <em>Before you can register</em> with a
+    button straight to it, in place of <em>Register</em>. Pass it, come back, and Register is there. A location
+    admin can't register you before then either: in their list your name says what you haven't finished. The Training
+    Manager can still put anyone in.</p>
   <p><strong>Registering your people.</strong> A location admin registers the people at the locations
     they look after, on a class open to everyone or admin only, until its register-by date. The Training
     Manager registers anyone, on any class, at any time. In the app, <em>Register Your People</em> on the
@@ -2884,8 +2899,8 @@
   </div>
 
   <h3>Online Courses</h3>
-  <p>Under <strong>Content</strong> on the Training dashboard. <em>Add a course</em> has two ways: make one right
-    there, a YouTube video and a test, or upload one made in an authoring tool. Either way it's added
+  <p>Under <strong>Content</strong> on the Training dashboard. <em>Add a course</em> has three ways: make one right
+    there, a YouTube video and a test; upload one made in an authoring tool; or build a curriculum out of several. Whichever it is, it's added
     <em>unpublished</em>, so you can open it and check it first.</p>
   <p><strong>Make a course</strong> adds one called <em>New course</em> with its editor open: give it its title and
     the line about what it covers on the card, as for any course.</p>
@@ -2900,6 +2915,10 @@
       done once watched.</li>
     <li><strong>To pass</strong> — the share of questions a person must get right, 80% unless you change it. A
       question counts only when it's exactly right.</li>
+    <li><strong>Tries</strong> — how many times someone can take the test to pass it, 1 to 20. Empty is any number. Once
+      they've used them all it locks, and they're listed under <em>Out of tries</em> at the top of the page, with a button
+      to give them as many again; they get a notification. This is for tests made here: a quiz inside a SCORM course
+      keeps its own rules.</li>
   </ul>
   <p><strong>Save</strong> on the course's card saves it all, and says what's missing if anything is (a question
     with no right answer marked, say). People see the questions in a shuffled order, each with its answers shuffled.
@@ -2912,6 +2931,36 @@
     <strong>Upload the course</strong>. The page unzips it right there, reads the course's title and the page it
     starts on, uploads every file, and adds it <em>unpublished</em>. <strong>Open it</strong> to check it, then tick
     <strong>Published</strong> and Save to put it in everyone's Online Courses. SCORM 2004 isn't taken yet.</p>
+  <p><strong>Build a curriculum</strong> makes one course out of several, for training that comes as a set of modules. It
+    starts empty with its editor open:</p>
+  <ul class="plain">
+    <li><strong>The modules</strong> — pick all the SCORM zips at once and they're uploaded and put in order by file name
+      (Module 2 before Module 10); add a video and test made right there; add a course you already have; or add a final
+      exam. Rename any of them, move them with the arrows, or take one out. Taking one out doesn't delete it: it's still
+      in the list of courses.</li>
+    <li><strong>Required, Optional or Final exam</strong> — each module is one of the three. A final exam always goes
+      last and opens when everything else needed is done. Set its pass mark and tries in its test, as for any course made
+      here.</li>
+    <li><strong>What finishes it</strong> — <em>In order</em> opens each module once the required ones before it are done;
+      unticked, they can be taken in any order. <em>Optional modules needed</em> asks for that many of the optional ones,
+      any of them; 0 makes them extra. The line underneath says the whole rule in a sentence as you change it.</li>
+  </ul>
+  <p>The modules don't need <strong>Published</strong> ticked; people reach them through the curriculum. Publish the
+    curriculum itself. A module that's published too is also in the list by itself. Unpublished modules are folded away
+    under <em>Modules</em> at the bottom of the page. Changing a curriculum changes it for anyone partway through, so a
+    change can finish it for someone; saving says how many. Nobody who has finished loses it. One course can be in more
+    than one curriculum, and one that's in a curriculum can't be deleted until it's taken out.</p>
+  <p><strong>Goes on training records as</strong>, on every online course's card, picks a Course Catalog course. From then
+    on, passing the online course adds that catalog course to the person's training record, with its hours, its AGCO credit
+    and anything else it counts for, dated the day they finished: once a calendar year, however often they take it. It's
+    marked <em>Online course</em> on their record and listed in Give Credit, where it can be removed. Left at <em>Nothing</em>, the pass stays in
+    Online Courses. Only the Training Manager changes it, and it doesn't reach back: for anyone who had already finished,
+    use Give Credit.</p>
+  <p><strong>An online course before a class.</strong> On a course's form in the Course Catalog, tick the online ones under
+    <em>Online courses to finish first</em>. From then on nobody can register for a class of that course until they've
+    finished them, and neither can their location admin register them. Someone also counts as finished if the catalog course
+    it goes on records as is already on their training record. The Training Manager can still put anyone in, and people
+    already registered keep their seats. One that isn't published isn't asked for.</p>
   <p>Each file in a course can be up to 50 MB on the current Supabase plan; the page names any that are bigger before
     it uploads anything. A long video usually needs a lower quality setting when it's published.</p>
   <p>Each course has its title, a line about what it covers (shown under the title), and <strong>The forklift

@@ -25,6 +25,11 @@
   database marks the test (finish_online_course_test()): the page never
   knows the right answers and can't write a pass.
 
+  Or a curriculum (0197): its modules, where this person is on each, and the
+  final exam. Opening one opens it here, with ?in=<the curriculum's id> so
+  Back returns to the list. The database says what's done, what's open and
+  when the whole thing is finished (my_curricula()).
+
   course.html?c=<course id>
 
   It finds or starts this person's attempt, gives the course the SCORM "API"
@@ -119,6 +124,42 @@
   .result.no { border-color: rgba(232,163,23,.6); background: rgba(232,163,23,.08); }
   .result.no b { color: #FFC857; }
   .result .go { margin-top: 12px; }
+  .result .actions { margin-top: 12px; }
+  .result .actions .go { margin-top: 0; }
+  .go.quiet { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); }
+
+  /* A curriculum: how far along, then its modules in order. */
+  .far { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .far .track { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .far .track i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
+  .far b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .mod { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 14px 16px;
+    border-radius: 12px; background: var(--bar); border: 1px solid rgba(255,255,255,.08); }
+  .mod.next { border-color: rgba(255,255,255,.45); }
+  .mod.exam { border-color: rgba(232,163,23,.5); }
+  .mod.locked { background: transparent; border-style: dashed; border-color: rgba(255,255,255,.2); }
+  .mod .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+    background: var(--bar-2); font-variant-numeric: tabular-nums; }
+  .mod.done .n { background: rgba(69,255,98,.16); color: var(--ok); }
+  .mod.locked .n { color: var(--sub); }
+  .mod .what { min-width: 0; }
+  .mod .what b { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+  .mod .what p { margin: 2px 0 0; color: var(--sub); font-size: 13.5px; overflow-wrap: anywhere; }
+  .mod .what .is { color: #DDE3E7; }
+  .mod.done .what .is { color: var(--ok); font-weight: 600; }
+  .mod .what .is.no { color: #FFC857; font-weight: 600; }
+  .mod .chip { display: inline-block; margin: 0 6px 3px 0; padding: 1px 8px; border-radius: 99px; background: rgba(255,255,255,.1);
+    color: #DDE3E7; font-size: 12px; font-weight: 600; }
+  .mod .chip.exam { background: rgba(232,163,23,.18); color: #FFC857; }
+  .mod .go { white-space: nowrap; }
+  .mod .early { grid-column: 2 / -1; justify-self: start; padding: 0; border: 0; background: none; color: var(--sub); font: inherit;
+    font-size: 13px; text-decoration: underline; cursor: pointer; }
+  .mod .early:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (max-width: 560px) {
+    .mod { grid-template-columns: 34px minmax(0, 1fr); }
+    .mod .go { grid-column: 2; justify-self: start; margin-top: 6px; }
+  }
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 </style>
 </head>
@@ -135,6 +176,8 @@
 const SUPABASE_URL = "https://gzmtxsgaulzkghaqyibt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Yvapp2YhfG8tTRKw4ihCCg_OjmKkvNQ";
 const courseId = new URLSearchParams(location.search).get("c");
+// The curriculum this was opened from, as one of its modules (0197).
+const planId = new URLSearchParams(location.search).get("in");
 // The app around the page: the iPhone's message handler, or Android's, which takes text.
 const native = (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.agri)
   || (window.agriAndroid && { postMessage: (message) => window.agriAndroid.postMessage(JSON.stringify(message)) })
@@ -148,7 +191,21 @@ const $ = (id) => document.getElementById(id);
 //
 // On the web page, the same session as the rest of the site. In the app, the
 // app's token, which it refreshes by calling agriSetToken().
-let appToken = window.__agriAppToken || null;
+// The app puts the token it opened the player with on every page here, so
+// going from a curriculum to a module an hour in would bring back one that has
+// run out. The latest is kept for the next page, and whichever lasts longer is used.
+const runsOut = (token) => {
+  try { return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp || 0; } catch (e) { return 0; }
+};
+function keepToken(token) { try { sessionStorage.setItem("agri.token", token); } catch (e) {} }
+function openingToken() {
+  const given = window.__agriAppToken || null;
+  if (!given) return null;
+  let kept = null;
+  try { kept = sessionStorage.getItem("agri.token"); } catch (e) {}
+  return kept && runsOut(kept) > runsOut(given) ? kept : given;
+}
+let appToken = openingToken();
 let db = makeClient();
 function makeClient() {
   return appToken
@@ -159,6 +216,7 @@ function makeClient() {
 }
 window.agriSetToken = (token) => {
   appToken = token;
+  keepToken(token);
   db = makeClient();
   tellWorker();
 };
@@ -226,14 +284,17 @@ async function start() {
   const { data: attempts } = await db.from("online_course_attempts").select("*")
     .eq("course_id", courseId).eq("user_id", me.id).order("started_at", { ascending: false }).limit(1);
   const last = (attempts || [])[0];
-  if (last && !["passed", "completed", "failed"].includes(last.status)) {
+  // A finished curriculum opens on its modules: starting over is a button there.
+  if (last && (!["passed", "completed", "failed"].includes(last.status) || isPlan())) {
     attempt = last;
   } else {
     const { data: made, error: startError } = await db.from("online_course_attempts")
       .insert({ course_id: courseId, version: course.current_version }).select().single();
-    if (startError) return show("The course couldn't be started", startError.message);
+    if (startError) return show(/tr(y|ies) at/.test(startError.message) ? "No tries left"
+      : /^Finish what comes/.test(startError.message) ? "Not open yet" : "The course couldn't be started", startError.message);
     attempt = made;
   }
+  if (isPlan()) return plan.open();
   const { data: v } = await db.from("online_course_versions").select("*").eq("course_id", courseId).eq("version", attempt.version).maybeSingle();
   if (!v) return show("This version of the course is gone", "Ask the training department to reset your attempt.");
   version = v;
@@ -397,7 +458,7 @@ const scorm = (() => {
 
   let saving = Promise.resolve();
   function save(final) {
-    if (!attempt || isBuilt()) return saving;
+    if (!attempt || isBuilt() || isPlan()) return saving;
     dirty = false;
     const body = row();
     // A finished session's time is counted once: the next starts from here.
@@ -420,7 +481,7 @@ const scorm = (() => {
 
   // Leaving the page: the last progress, sent so it still goes if the page closes.
   async function saveOnExit() {
-    if (!attempt || isBuilt()) return;
+    if (!attempt || isBuilt() || isPlan()) return;
     const token = await currentToken();
     const body = JSON.stringify(row());
     try {
@@ -436,12 +497,13 @@ window.API = scorm.api;
 
 function stateLine(saved) {
   if (isBuilt()) return built.line(saved);
+  if (isPlan()) return;
   const s = scorm.status();
   const passed = attempt && attempt.completed_at;
   $("state").className = passed ? "ok" : "";
   $("state").textContent = passed
     ? `${s === "completed" ? "Completed" : "Passed"} ${new Date(attempt.completed_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })} — it's on your record`
-    : s === "failed" ? "Not passed this time. Close and open it again to retake it."
+    : s === "failed" ? `Not passed this time. ${planId ? "Go back" : "Close"} and open it again to retake it.`
     : saved ? `Saved ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Your place is saved as you go";
 }
 
@@ -452,6 +514,7 @@ function stateLine(saved) {
 // finds them where they were. Answers so far are saved as you go; the result
 // is the database's.
 const isBuilt = () => !!course && course.kind === "built";
+const isPlan = () => !!course && course.kind === "curriculum";
 
 // The video plays in course-video.html, from this site: in the app this page
 // is the app's own (agricourse:// or appassets.androidplatform.net), which
@@ -461,6 +524,7 @@ const VIDEO_PAGE = inApp ? "https://agri-barn.com/course-video.html"
 
 const built = (() => {
   let questions = [], answers = {}, base = 0, opened = Date.now(), timer = null, dirty = false, done = null, sending = false;
+  let tries = null;      // { tries_allowed, tries_left }, for a test with a limit (0197)
 
   async function open() {
     base = attempt.total_seconds || 0;
@@ -469,6 +533,10 @@ const built = (() => {
       const { data, error } = await db.rpc("online_course_test", { attempt: attempt.id });
       if (error) return show("The test couldn't be opened", error.message);
       questions = arrange(data || []);
+      if (course.tries_allowed) {
+        const left = await db.rpc("my_course_tries");
+        tries = (left.data || []).find(t => t.course_id === course.id) || null;
+      }
     }
     draw();
     line();
@@ -498,7 +566,8 @@ const built = (() => {
       <div id="result" hidden></div>
       <section class="panel" aria-labelledby="testTitle">
         ${questions.length ? `<h2 id="testTitle">Test</h2>
-          <p>${questions.length} question${questions.length === 1 ? "" : "s"}. You need ${mark}% to pass. Your answers are saved as you go.</p>
+          <p>${questions.length} question${questions.length === 1 ? "" : "s"}. You need ${mark}% to pass.${
+            tries ? `<span id="triesNote"> ${tries.tries_left === 1 ? "This is your last try." : `You have ${tries.tries_left} tries.`}</span>` : ""} Your answers are saved as you go.</p>
           <ol class="qs">${questions.map(q => `<li class="q" data-q="${esc(q.id)}"><fieldset>
               <legend>${esc(q.prompt)}</legend>
               ${q.kind === "many" ? `<p class="hint">Select all that apply</p>` : ""}
@@ -583,11 +652,15 @@ const built = (() => {
   function shown() {
     const r = done, box = $("result");
     const tally = r.total ? `${r.score} of ${r.total} right (${Math.round(r.percent)}%).` : "";
+    const out = r.status === "failed" && r.tries_left === 0;
+    const left = r.tries_left == null || out ? "" : r.tries_left === 1 ? " You have one try left." : ` You have ${r.tries_left} tries left.`;
+    const toList = planId ? `<button type="button" class="go${r.status === "failed" && !out ? " quiet" : ""}" id="toPlan">Back to the modules</button>` : "";
     box.className = `result ${r.status === "failed" ? "no" : "ok"}`;
     box.innerHTML = r.status === "failed"
-      ? `<b>Not passed this time</b><p>${tally} You need ${Number(r.pass_mark)}%. The questions marked below weren't right.</p>
-         <button type="button" class="go" id="again">Take the test again</button>`
-      : `<b>${r.status === "completed" ? "Done" : "Passed"}</b><p>${tally} It's on your record.</p>`;
+      ? `<b>Not passed this time</b><p>${tally} You need ${Number(r.pass_mark)}%. The questions marked below weren't right.${
+          out ? " That was your last try: the Training Manager can give you more." : left}</p>
+         <div class="actions">${out ? "" : `<button type="button" class="go" id="again">Take the test again</button>`}${toList}</div>`
+      : `<b>${r.status === "completed" ? "Done" : "Passed"}</b><p>${tally} It's on your record.</p>${toList ? `<div class="actions">${toList}</div>` : ""}`;
     box.hidden = false;
     document.querySelectorAll("#built input").forEach(i => { i.disabled = true; });
     for (const q of document.querySelectorAll("#built [data-q]")) {
@@ -597,7 +670,9 @@ const built = (() => {
       }
     }
     $("submitTest").closest(".actions").hidden = true;
+    if ($("triesNote")) $("triesNote").remove();
     if ($("again")) $("again").addEventListener("click", () => location.reload());
+    if ($("toPlan")) $("toPlan").addEventListener("click", toPlan);
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -606,12 +681,123 @@ const built = (() => {
     $("state").className = passed ? "ok" : "";
     $("state").textContent = passed
       ? `${attempt.status === "completed" ? "Done" : "Passed"} ${new Date(attempt.completed_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })} — it's on your record`
-      : attempt && attempt.status === "failed" ? "Not passed this time. Take the test again when you're ready."
+      : attempt && attempt.status === "failed" ? (done && done.tries_left === 0 ? "Not passed, and no tries left."
+        : "Not passed this time. Take the test again when you're ready.")
       : saved ? `Saved ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Your answers are saved as you go";
   }
 
   return { open, save, saveOnExit, line };
 })();
+
+// ---- a curriculum (0197) ---------------------------------------------------------------------
+//
+// The modules in order, with where this person is on each. What's done, what's
+// open and when it's all finished are the database's answers: this draws them.
+const moduleUrl = (id) => `course.html?c=${encodeURIComponent(id)}&in=${encodeURIComponent(course.id)}`;
+// Back from a module to the list it came from.
+function toPlan() {
+  if (!inApp && history.length > 1 && document.referrer.startsWith(location.origin)) history.back();
+  else location.replace(`course.html?c=${encodeURIComponent(planId)}`);
+}
+
+const plan = (() => {
+  let now = null, manager = false;
+  const day = (at) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+  async function open() {
+    const { data, error } = await db.rpc("my_curricula", { only_this: course.id });
+    now = (data || [])[0];
+    if (error || !now) return show("The curriculum couldn't be opened", error ? error.message : "It may have been taken down. Check Online Courses.");
+    // Opening it can finish it, when every module was passed before.
+    const { data: fresh } = await db.from("online_course_attempts").select("*").eq("id", attempt.id).maybeSingle();
+    if (fresh) attempt = fresh;
+    if (now.modules.some(m => m.state === "locked")) manager = !!(await db.rpc("can_manage_online_courses")).data;
+    $("note").hidden = true;
+    draw();
+    line();
+  }
+
+  const finished = () => !!attempt.completed_at;
+
+  // "Finish the 4 modules in order and any 2 of the 3 optional ones, then pass the final exam."
+  function rule() {
+    const of = (f) => now.modules.filter(f).length;
+    const must = of(m => m.is_required && !m.is_exam), may = of(m => !m.is_required && !m.is_exam), exams = of(m => m.is_exam && m.is_required);
+    const parts = [must && `the ${must === 1 ? (may ? "required module" : "module") : `${must} ${may ? "required " : ""}modules`}${now.in_order && must > 1 ? " in order" : ""}`,
+      now.optional_needed && (now.optional_needed === may ? `the ${plural(may, "optional module")}` : `any ${now.optional_needed} of the ${may} optional ones`)].filter(Boolean);
+    const exam = exams ? `pass the final ${exams === 1 ? "exam" : "exams"}` : "";
+    return parts.length ? `Finish ${parts.join(" and ")}${exam ? `, then ${exam}` : ""}.` : `${exam.charAt(0).toUpperCase()}${exam.slice(1)}.`;
+  }
+
+  function why(m, i) {
+    if (m.is_exam && now.modules.some(x => !x.is_exam && x.is_required && !x.done_at)) return "Opens when the modules are done";
+    if (m.is_exam && now.done < now.needed - now.modules.filter(x => x.is_exam && x.is_required && !x.done_at).length) return "Opens when you've done enough of the optional modules";
+    const before = now.modules.slice(0, i).find(x => x.is_required && !x.done_at);
+    return before ? `Opens when you've finished ${before.title}` : "Not open yet";
+  }
+
+  function row(m, i, next) {
+    const says = { done: `${m.questions ? "Passed" : "Done"} ${m.done_at ? day(m.done_at) : ""}${m.percent != null ? ` · ${m.percent}%` : ""}`,
+      going: "Started", failed: `Not passed yet${m.tries_left != null ? ` · ${m.tries_left === 1 ? "one try left" : `${m.tries_left} tries left`}` : ""}`,
+      out: "No tries left: the Training Manager can give you more", locked: why(m, i), new: "" }[m.state];
+    const facts = [m.video && "Video", m.questions && plural(m.questions, "question"), m.pass_mark && `${Number(m.pass_mark)}% to pass`,
+      m.tries_allowed && !["failed", "out"].includes(m.state) && plural(m.tries_allowed, "try", "tries")].filter(Boolean).join(" · ");
+    const action = { done: "Open again", going: "Resume", failed: "Take it again", new: "Start" }[m.state];
+    return `<li class="mod ${m.state}${m.is_exam ? " exam" : ""}${m === next ? " next" : ""}">
+      <span class="n" aria-hidden="true">${m.state === "done" ? "✓" : m.is_exam ? "★" : i + 1}</span>
+      <div class="what">
+        ${m.is_exam ? `<span class="chip exam">Final exam</span>` : ""}${m.is_required ? "" : `<span class="chip">Optional</span>`}
+        <b>${esc(m.title)}</b>
+        ${m.description ? `<p>${esc(m.description)}</p>` : ""}
+        ${facts ? `<p>${esc(facts)}</p>` : ""}
+        ${says ? `<p class="is${["failed", "out"].includes(m.state) ? " no" : ""}">${esc(says)}</p>` : ""}
+      </div>
+      ${action ? `<button type="button" class="go${m === next ? "" : " quiet"}" data-open="${esc(m.course_id)}" aria-label="${esc(`${action}: ${m.title}`)}">${action}</button>` : ""}
+      ${m.state === "locked" && manager ? `<button type="button" class="early" data-open="${esc(m.course_id)}">Open it anyway, to check it</button>` : ""}
+    </li>`;
+  }
+
+  function draw() {
+    const next = finished() ? null : now.modules.find(m => ["going", "failed", "new"].includes(m.state) && m.is_required)
+      || now.modules.find(m => ["going", "failed", "new"].includes(m.state));
+    const share = now.needed ? Math.min(100, Math.round(now.done * 100 / now.needed)) : 0;
+    const score = attempt.score_max ? ` with ${Math.round(attempt.score_raw * 100 / attempt.score_max)}%` : "";
+    let box = $("plan");
+    if (!box) { box = document.createElement("div"); box.className = "built"; box.id = "plan"; $("main").appendChild(box); box.addEventListener("click", clicked); }
+    box.innerHTML = `<div class="built-in">
+      ${finished() ? `<div class="result ok"><b>Finished</b><p>${attempt.status === "passed" ? `Passed${score}` : "Done"} on ${day(attempt.completed_at)}. It's on your record.</p>
+        <div class="actions"><button type="button" class="go quiet" id="planAgain">Take it again</button></div></div>` : ""}
+      <section class="panel" aria-labelledby="planTitle">
+        <h2 id="planTitle">${esc(course.title)}</h2>
+        ${course.description ? `<p>${esc(course.description)}</p>` : ""}
+        ${finished() ? "" : `<p style="margin-top:8px;color:#DDE3E7">${esc(rule())}</p>
+        <div class="far"><span class="track" role="img" aria-label="${now.done} of ${now.needed} done"><i style="width:${share}%"></i></span><b>${now.done} of ${now.needed} done</b></div>`}
+      </section>
+      <ol class="mods">${now.modules.map((m, i) => row(m, i, next)).join("")}</ol>
+    </div>`;
+  }
+
+  async function clicked(event) {
+    const open = event.target.closest("[data-open]");
+    if (open) { location.href = moduleUrl(open.dataset.open); return; }
+    const again = event.target.closest("#planAgain");
+    if (!again) return;
+    again.disabled = true;
+    const { error } = await db.from("online_course_attempts").insert({ course_id: course.id, version: course.current_version });
+    if (error) { again.disabled = false; return show("It couldn't be started again", error.message); }
+    location.reload();
+  }
+
+  function line() {
+    $("state").className = finished() ? "ok" : "";
+    $("state").textContent = finished() ? `Finished ${day(attempt.completed_at)} — it's on your record` : `${now.done} of ${now.needed} done`;
+  }
+
+  return { open };
+})();
+// Coming back from a module: the browser may bring the list back as it was left.
+addEventListener("pageshow", (event) => { if (event.persisted && isPlan()) location.reload(); });
 
 // ---- time in SCORM's formats -------------------------------------------------------------
 function clock(total) {
@@ -624,8 +810,10 @@ function seconds(text) {
 }
 
 // ---- leaving -------------------------------------------------------------------------------
+if (planId) $("close").textContent = "Back";
 $("close").addEventListener("click", async () => {
   await (isBuilt() ? built.save() : scorm.save(true));
+  if (planId) return toPlan();
   if (native) return native.postMessage({ type: "close" });
   if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back();
   else location.href = "index.html";

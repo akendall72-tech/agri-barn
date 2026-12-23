@@ -479,7 +479,8 @@ function rpClassXlsx() {
 // month by month, location by location and class by class. Nothing to set up.
 // Since training moved here every class is completed here, so a class on
 // someone's record counts when it was graded on the Class Schedule (0124) or
-// given by hand (0121); the classes UKG used to report aren't counted. Its
+// given by hand (0121); the classes UKG used to report aren't counted, nor is
+// an online course's credit (0197), which nobody sat in a room for. Its
 // hours are the credit's own, else its catalog course's, else none, which the
 // report says. The averages count everyone, someone with no class as 0 hours.
 
@@ -524,7 +525,7 @@ function rpYtdCatalog() {
 function rpYtdClass(c, by) {
   const name = tsText(c.course);
   const course = by.get(craneCourseKey(name)) || null;
-  const from = c.source === "manual" ? (c.kind === "class" ? "class" : "hand") : null;
+  const from = c.source === "manual" && c.kind !== "online" ? (c.kind === "class" ? "class" : "hand") : null;
   const own = Number(c.hours) || 0, listed = course ? Number(course.training_hours) || 0 : 0;
   return { name, course, from, hours: own > 0 ? own : listed,
     hoursFrom: own > 0 ? "The record" : listed > 0 ? "Course Catalog" : "None",

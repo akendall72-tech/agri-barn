@@ -3880,6 +3880,7 @@ a.oc-go:focus-visible, button.oc-go:focus-visible { outline: 2px solid #fff; out
 .oc-q-head select { width: auto; margin: 0; }
 .oc-q-tools { margin-left: auto; display: flex; gap: 4px; }
 .oc-q-tools button { margin: 0; padding: 4px 10px; font-size: 13px; }
+.oc-q-tools button[disabled] { opacity: .35; }
 .oc-q-hint { font-size: 12.5px; }
 .oc-q-choices { display: grid; gap: 6px; }
 .oc-choice { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }
@@ -3896,6 +3897,83 @@ a.oc-go:focus-visible, button.oc-go:focus-visible { outline: 2px solid #fff; out
 label.oc-upload { display: inline-flex; align-items: center; margin: 0; padding: 5px 11px; border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong); background: #fff; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; }
 label.oc-upload:hover { color: var(--red); border-color: var(--muted); }
+label.oc-upload:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
+.oc-way.wide { grid-column: 1 / -1; }
+.oc-credit { margin: 12px 0 0; }
+.oc-credit ~ .oc-version { margin-top: 14px; }
+.oc-credit label { margin: 0 0 4px; }
+.oc-credit select { max-width: 460px; margin: 0; }
+.oc-credit .note { margin: 6px 0 0; max-width: 75ch; }
+.oc-inside { margin: 10px 0 0; }
+.oc-group { margin: 22px 0 10px; }
+.oc-group h2 { margin: 0; }
+.oc-modules { margin: 18px 0 0; }
+.oc-modules > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 16px; cursor: pointer; list-style: none;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.oc-modules > summary::-webkit-details-marker { display: none; }
+.oc-modules > summary::before { content: "▸"; color: var(--muted); }
+.oc-modules[open] > summary::before { content: "▾"; }
+.oc-modules > summary span { color: var(--muted); font-size: 13.5px; }
+.oc-modules > div { margin-top: 12px; }
+/* A curriculum (0197): how far along someone is, and building one. */
+.cu-far { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; margin: 4px 0 2px; color: var(--cab-sub);
+  font-size: 13px; font-variant-numeric: tabular-nums; }
+.cu-far > span:last-child { flex: none; }
+.cu-track { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+.cu-track i { display: block; height: 100%; border-radius: 99px; background: var(--lit-green); }
+.cu-locked { border-left: 4px solid #E8A317; }
+.cu-lock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 0;
+  border-top: 1px solid var(--line); }
+.cu-lock small { display: block; color: var(--muted); font-size: 13px; }
+.cu-lock button { margin: 0; }
+.cu-list { margin: 0 0 8px; padding: 0 0 0 26px; display: grid; gap: 5px; }
+.cu-list li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cu-list b { font-weight: 600; overflow-wrap: anywhere; }
+.cu-list .badge { margin-left: 6px; }
+.cu-list small { color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+.cu-rule { margin: 0 0 14px; font-weight: 600; color: var(--ink-2); }
+.cu-plan { display: grid; gap: 14px; margin: 0 0 14px; }
+.cu-plan .cu-rule { margin: 0; }
+.cu-plan label.check { font-weight: 500; }
+.cu-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cu-m { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 8px 12px; padding: 10px 12px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; }
+.cu-m.exam { border-color: #E8A317; }
+.cu-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink-2);
+  font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cu-m.exam .cu-n { background: #FFF1D0; color: #8A5A00; }
+.cu-what { min-width: 0; }
+.oc-b-part .cu-what input { width: 100%; margin: 0; font-weight: 600; }
+.cu-what small { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.cu-m .cu-n { margin-top: 7px; }
+.cu-tools { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cu-tools select { width: auto; margin: 0; }
+.cu-tools .oc-q-tools { margin-left: 0; }
+.cu-tools .linkish { margin: 0; }
+.cu-test { grid-column: 1 / -1; margin: 6px 0 2px; }
+.cu-add, .cu-have { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cu-add button, .cu-have button { margin: 0; }
+.cu-have select { width: auto; max-width: 100%; min-width: 0; margin: 0; }
+/* An online course a class asks for first. */
+.cr-first { display: flex; flex-direction: column; gap: 8px; width: 190px; }
+.cr-first a { display: block; padding: 9px 12px; border-radius: 9px; background: var(--red); color: #fff; text-align: center; text-decoration: none;
+  font: 600 13px/1.25 var(--font-cab); letter-spacing: .05em; text-transform: uppercase; text-wrap: balance; }
+.cr-first a:hover { filter: brightness(1.1); text-decoration: none; }
+.cr-first a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.osr-seats .cr-note { max-width: 190px; margin-left: auto; }
+@media (max-width: 720px) {
+  .osr-actions:has(.cr-first) { flex-wrap: wrap; }
+  .cr-first { flex: 1 0 100%; width: auto; }
+  .osr-actions .cr-state { max-width: none; }
+  .osr-seats .cr-note { max-width: none; margin-left: 0; }
+}
+.tc-match .cr-missing { flex-basis: 100%; text-align: left; color: #8A5A00; font-weight: 600; }
+.tc-match[disabled] { opacity: .7; cursor: not-allowed; }
+.cat-online.done { color: var(--lit-green); }
+.cat-online a { color: #fff; font-weight: 600; }
+.osr-actions .cr-state { max-width: 190px; }
+.ca-online { display: grid; gap: 6px; }
+.ca-online .note { margin: 0; }
 
 /* ---- Reports, on the Training dashboard: AGCO Training Hours and the
    Class Report, each with a PDF and an Excel file. ---- */

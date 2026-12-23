@@ -151,13 +151,14 @@ function tcDrawMatches() {
 function tcListHtml() {
   if (tcError && !tcNotSetUp) return `<div class="card"><p class="error">${esc(tcError)}</p></div>`;
   const q = tcSearch.toLowerCase();
-  // Credits from a completed class (0124) follow its grades, so they're there, not here.
+  // Credits from a completed class (0124) follow its grades, so they're there,
+  // not here. One an online course gave (0197) is, so it can be taken off.
   const byHand = tcCredits.filter(c => c.source !== "class");
   const removed = byHand.filter(c => c.removed_at).length;
   const shown = byHand.filter(c => (tcShowRemoved || !c.removed_at)
     && (!q || `${c.person_name} ${c.course} ${c.note} ${c.given_by_name}`.toLowerCase().includes(q)));
   return `<div class="card">
-      <h2>Given by hand</h2>
+      <h2>Given by hand, and from online courses</h2>
       <div class="row" style="margin-bottom:10px">
         <input id="tcSearch" type="text" enterkeyhint="search" autocomplete="off" placeholder="Search people, courses or notes" value="${esc(tcSearch)}" style="max-width:320px">
         ${removed ? `<label class="tc-check" for="tcRemoved"><input id="tcRemoved" type="checkbox"${tcShowRemoved ? " checked" : ""}> Show removed (${removed})</label>` : ""}
@@ -167,14 +168,14 @@ function tcListHtml() {
         <tbody>${shown.map(c => `<tr class="${c.removed_at ? "tc-removed" : ""}">
           <td>${esc(newsDate(c.completed_on))}</td>
           <td>${esc(c.person_name || c.email || c.employee_number)}</td>
-          <td>${esc(c.course)}${c.note ? `<small>${esc(c.note)}</small>` : ""}</td>
+          <td>${esc(c.course)}${c.source === "online" ? ` <span class="badge b-none">Online course</span>` : ""}${c.note ? `<small>${esc(c.note)}</small>` : ""}</td>
           <td class="num">${esc(tcHours(c.hours))}</td>
           <td data-feature="agco">${c.counts_for_agco ? `<span class="badge b-current">AGCO</span>` : ""}</td>
           <td><small>${esc(c.given_by_name || "")} · ${esc(newsDate(String(c.given_at).slice(0, 10)))}</small>${c.removed_at
             ? `<small>Removed by ${esc(c.removed_by_name || "someone")}, ${esc(newsDate(String(c.removed_at).slice(0, 10)))}</small>` : ""}</td>
           <td>${c.removed_at || !isTrainingManager() ? "" : `<button type="button" class="pdf" data-tc-remove="${esc(c.id)}">Remove</button>`}</td>
         </tr>`).join("")}</tbody></table></div>`
-        : `<p class="note">${tcCredits.length ? "Nothing matches." : "No credit given by hand yet."}</p>`}
+        : `<p class="note">${tcCredits.length ? "Nothing matches." : "No credit given yet."}</p>`}
       ${tcOlderLoaded ? "" : showOlderHtml("credits", "Show older credits", `Showing credits given in the last ${TC_DAYS} days.`)}
     </div>`;
 }
