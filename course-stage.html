@@ -18,14 +18,15 @@
 
       the web page       https://courses.agri-barn.com/
       the iPhone app     agricourse://files/   (CourseFiles.swift)
+      the Android app    https://files.appassets.androidplatform.net/   (CourseFiles.kt)
 
   course.html keeps the sign-in, and hands this page what a course may know:
   the learner's name, where they left off, and a link to each of the course's
   own files that runs out in a couple of hours. This page tells it what the
   course reports, and course.html saves it. They talk by message only.
 
-  An app from before this (and Android's, for now) opens this page at the
-  player's own address, as it always played a course.
+  An app from before this opens this page at the player's own address, as it
+  always played a course.
 
   Published to both addresses by publish.sh. Nothing secret can ever go in
   here: a course can read all of it.
@@ -44,7 +45,7 @@
 // The only pages this one listens to.
 const PLAYERS = ["https://agri-barn.com", "agricourse://course", "https://appassets.androidplatform.net"];
 // Served by an app, which serves the course files itself, so there's no worker.
-const inApp = location.protocol === "agricourse:" || location.host === "appassets.androidplatform.net";
+const inApp = location.protocol === "agricourse:" || /^(files\.)?appassets\.androidplatform\.net$/.test(location.host);
 
 let player = null;      // the origin of the page around this one, once it has said what to open
 let opened = null;      // what it said
