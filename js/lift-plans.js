@@ -440,7 +440,7 @@ function liftPlanView() {
 
   return hero(lpSummary(plan), ["Lift plan", fmtDate((plan.lift_date || "").slice(0, 10)), plan.location].filter(Boolean).join(" · "))
     + `<div class="lp-detail">
-      ${notice ? `<p class="lp-notice">${icon("checkCircle", 18)}<span>${esc(notice)}</span></p>` : ""}
+      ${notice ? `<p class="lp-notice">${icon(/^Nothing/.test(notice) ? "info" : "checkCircle", 18)}<span>${esc(notice)}</span></p>` : ""}
 
       <div class="lp-status" style="${lit(lpTint[plan.status] || "slate")}">
         <span class="cab-tag">${planLabel(plan)}</span>
@@ -517,14 +517,14 @@ function liftPlanView() {
         <p class="lp-hint">This note goes back to ${esc(plan.created_by_name || "the technician")} and stays on the record.</p>
         <textarea id="lpReturnNote" rows="4" aria-label="What needs to change"></textarea>
         <div class="row">
-          <button type="button" data-lp-send-back="${esc(plan.id)}" disabled>Send back to ${esc((plan.created_by_name || "").split(" ")[0] || "the technician")}</button>
+          <button type="button" data-lp-send-back="${esc(plan.id)}" data-lp-read="${esc(plan.submitted_at)}" disabled>Send back to ${esc((plan.created_by_name || "").split(" ")[0] || "the technician")}</button>
           <button type="button" class="ghost" data-lp-return-cancel>Cancel</button>
           <span class="msg"></span>
         </div>
       </section>` : ""}
 
       <div class="row lp-actions">
-        ${canReview && !lpReturning ? `<button type="button" class="green" data-lp-approve="${esc(plan.id)}">${icon("checkCircle", 16)}Approve plan</button>
+        ${canReview && !lpReturning ? `<button type="button" class="green" data-lp-approve="${esc(plan.id)}" data-lp-read="${esc(plan.submitted_at)}">${icon("checkCircle", 16)}Approve plan</button>
           <button type="button" class="ghost" data-lp-return>Request changes</button>` : ""}
         ${canEdit ? `<button type="button" data-lp-edit="${esc(plan.id)}">${icon("pencil", 15)}Edit &amp; resubmit</button>` : ""}
         ${lpStandardButtonHtml(plan)}
@@ -1242,11 +1242,19 @@ async function lpReview(id, status, note, button) {
   const say = (text) => speak(button.closest(".row"), text, true);
   button.disabled = true;
   // reviewed_by and reviewed_at are stamped by a database trigger, so the
-  // record can't claim someone else did the review.
-  const { data, error } = await db.from("lift_plans").update({ status, review_note: note }).eq("id", id).select("id");
+  // record can't claim someone else did the review. Only the plan as it was
+  // read here: one sent back and sent in again since has a later time.
+  const { data, error } = await db.from("lift_plans").update({ status, review_note: note })
+    .eq("id", id).eq("submitted_at", button.dataset.lpRead).select("id");
   if (error || !data || !data.length) {
     button.disabled = false;
-    return say(error ? lpRefusal(error) : "Nothing changed. This plan isn't yours to review.");
+    if (error) return say(lpRefusal(error));
+    await loadPlans();
+    const now = plans.find(p => p.id === id);
+    if (!now || now.submitted_at === button.dataset.lpRead) return say("Nothing changed. This plan isn't yours to review.");
+    lpReturning = false;
+    lpNotice = "Nothing was sent: this plan was changed and sent in again while you had it open. This is how it is now, so read it before you decide.";
+    return showView("liftplan");
   }
   // Whoever wrote it is waiting to hear either way.
   notify("lift_plan", id);
