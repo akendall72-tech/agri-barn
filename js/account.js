@@ -90,7 +90,6 @@ document.addEventListener("click", async (event) => {
   }
   // Gone: signed out everywhere already; this tab starts again, saying so.
   signingOut = true;
-  await forgetCourseSignIn();
   await db.auth.signOut().catch(() => {});
   location.replace(location.pathname + "?signedout=deleted");
 });

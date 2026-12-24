@@ -346,16 +346,21 @@ $("signIn").onclick = async () => {
 
 // Set by the Sign out button, so its own sign-out isn't taken for one that ran out.
 let signingOut = false;
-// The course player's worker keeps the sign-in so it can fetch course files
-// (course-sw.js). Signing out here takes it from there too.
-async function forgetCourseSignIn() {
+// Until uploaded courses had an address of their own (courses.agri-barn.com),
+// a worker made their files part of this website and kept a sign-in to fetch
+// them with. A browser that played one then still has it: it goes, with what
+// it kept, the next time the page opens.
+async function retireCourseWorker() {
+  if (!("serviceWorker" in navigator)) return;
   try {
-    const worker = navigator.serviceWorker && await navigator.serviceWorker.getRegistration("course-files/");
-    if (worker && worker.active) worker.active.postMessage({ type: "signout" });
-  } catch { /* no worker: nothing kept */ }
+    for (const reg of await navigator.serviceWorker.getRegistrations()) if (/\/course-files\/$/.test(reg.scope)) await reg.unregister();
+    await caches.delete("course-files-v1");
+    indexedDB.deleteDatabase("course-sw");
+  } catch { /* nothing kept */ }
 }
+retireCourseWorker();
 
-$("signOut").onclick = async () => { signingOut = true; await forgetCourseSignIn(); await db.auth.signOut(); location.reload(); };
+$("signOut").onclick = async () => { signingOut = true; await db.auth.signOut(); location.reload(); };
 
 // ---- signing out a computer left alone ----
 //
@@ -385,7 +390,6 @@ function idleFor() {
 async function signOutIfIdle() {
   if (!me || !isAdmin() || signingOut || ocBusy || idleFor() < IDLE_LIMIT) return;
   signingOut = true;
-  await forgetCourseSignIn();
   await db.auth.signOut().catch(() => {});
   location.replace(location.pathname + "?signedout=idle");
 }

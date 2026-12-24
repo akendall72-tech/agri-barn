@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- As index.html: scripts only from here and the CDN, and the page talks
-     only to this site and Supabase. The course inside the frame is its own
-     page and isn't bound by this. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://gzmtxsgaulzkghaqyibt.supabase.co; frame-src 'self' https://agri-barn.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+     only to this site and Supabase. An uploaded course is framed from its own
+     address (course-stage.html); it's its own page and isn't bound by this. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://gzmtxsgaulzkghaqyibt.supabase.co; frame-src 'self' https://agri-barn.com https://courses.agri-barn.com agricourse:; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style id="topOnly">html { display: none !important; }</style>
 <script>
   // Never inside another site's frame (clickjacking).
@@ -32,17 +32,25 @@
 
   course.html?c=<course id>
 
-  It finds or starts this person's attempt, gives the course the SCORM "API"
-  it looks for in the page around it, and saves what the course reports —
+  It finds or starts this person's attempt, and saves what the course reports —
   where they are, its saved state, the score and the status — to
-  online_course_attempts, so they can stop and pick up again anywhere. The course
-  files come through course-sw.js, which makes them part of this website.
+  online_course_attempts, so they can stop and pick up again anywhere.
+
+  An uploaded course never runs here, where the sign-in is: it's somebody
+  else's script. It runs in course-stage.html, at an address of its own
+  (courses.agri-barn.com; in the iPhone app, agricourse://files/), which gives
+  it the SCORM "API" it looks for and tells this page what it reports, by
+  message. This page gives that one the learner's name, where they left off,
+  and links to that course's files that run out (fileLinks()): nothing that
+  opens anything else. What comes back is checked before it's saved (clean()).
 
   In the app, the app serves this page and the course files itself, at
-  agricourse://course/ on the iPhone (CourseFiles.swift) and at
-  https://appassets.androidplatform.net/course/ on Android (CourseFiles.kt),
-  so there's no worker. It hands over a sign-in token (window.__agriAppToken)
-  and owns refreshing it; the page never refreshes the app's session itself.
+  agricourse:// on the iPhone (CourseFiles.swift) and at
+  https://appassets.androidplatform.net/course/ on Android (CourseFiles.kt).
+  It hands over a sign-in token (window.__agriAppToken) and owns refreshing it;
+  the page never refreshes the app's session itself. An app that has a separate
+  address for course files says so (window.__agriCourseHome); one from before
+  that, and Android's for now, plays them beside this page.
   The page tells the app it's closing through webkit.messageHandlers.agri on
   the iPhone and window.agriAndroid on Android.
 -->
@@ -218,7 +226,6 @@ window.agriSetToken = (token) => {
   appToken = token;
   keepToken(token);
   db = makeClient();
-  tellWorker();
 };
 async function currentToken() {
   if (appToken) return appToken;
@@ -226,29 +233,36 @@ async function currentToken() {
   return data.session ? data.session.access_token : null;
 }
 
-// ---- the worker that serves the course files -----------------------------------------
-let worker = null;
-async function tellWorker() {
-  const token = await currentToken();
-  if (!worker || !token) return;
-  await talk({ type: "auth", token, url: SUPABASE_URL, key: SUPABASE_KEY });
+// ---- where an uploaded course runs ---------------------------------------------------
+const COURSES = "https://courses.agri-barn.com/";
+const stageHome = inApp ? (window.__agriCourseHome || new URL("./", location.href).href) : COURSES;
+const stageOrigin = /^[a-z]+:\/\/[^/]+/.exec(stageHome)[0];
+
+// Browsers that played a course before it had its own address still have the
+// worker that made course files part of this website, and the sign-in it kept.
+async function retireCourseWorker() {
+  if (inApp || !("serviceWorker" in navigator)) return;
+  try {
+    for (const reg of await navigator.serviceWorker.getRegistrations()) if (/\/course-files\/$/.test(reg.scope)) await reg.unregister();
+    await caches.delete("course-files-v1");
+    indexedDB.deleteDatabase("course-sw");
+  } catch (e) { /* nothing kept */ }
 }
-function talk(message) {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    const timer = setTimeout(resolve, 3000);
-    channel.port1.onmessage = () => { clearTimeout(timer); resolve(); };
-    worker.postMessage(message, [channel.port2]);
-  });
-}
-// The worker asks for a token when the one it has runs out.
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.addEventListener("message", async (event) => {
-    if (event.data && event.data.type === "need-auth" && event.ports[0]) {
-      if (!appToken) await db.auth.refreshSession().catch(() => {});
-      event.ports[0].postMessage({ token: await currentToken(), url: SUPABASE_URL, key: SUPABASE_KEY });
-    }
-  });
+
+// A link to each of this version's files, for the stage to fetch them with.
+// They run out in two hours, and it asks for more while the course is open.
+async function fileLinks() {
+  const folder = `${courseId}/${attempt.version}/`;
+  const names = Object.keys(version.files || {});
+  const lots = [];
+  for (let i = 0; i < names.length; i += 200) lots.push(names.slice(i, i + 200));
+  const links = {};
+  await Promise.all(lots.map(async (lot) => {
+    const { data, error } = await db.storage.from("online-courses").createSignedUrls(lot.map(name => folder + name), 7200);
+    if (error) throw error;
+    for (const file of data || []) if (file.signedUrl && !file.error) links[file.path.slice(folder.length)] = file.signedUrl;
+  }));
+  return links;
 }
 
 // ---- the attempt -----------------------------------------------------------------------
@@ -262,7 +276,6 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 
 async function start() {
   if (!courseId) return show("No course picked", "Open a course from Online Courses.", { href: "index.html", label: "Go to the web page" });
-  if (!inApp && !("serviceWorker" in navigator)) return show("This browser can't play courses", "Use a current Safari, Chrome or Edge.");
 
   const token = await currentToken();
   if (!token) return show("Sign in first", "Sign in on the web page, then open the course again.", { href: "index.html", label: "Sign in" });
@@ -302,170 +315,88 @@ async function start() {
     $("note").hidden = true;
     return built.open();
   }
-  scorm.load(attempt);
   stateLine();
-
-  // The worker, then the course. (In the app, the app is the worker.)
-  if (!inApp) {
-    const reg = await navigator.serviceWorker.register("course-sw.js", { scope: "./course-files/" });
-    await waitActive(reg);
-    worker = reg.active;
-    await tellWorker();
-    await talk({ type: "sizes", key: `${courseId}/${attempt.version}`, files: version.files || {} });
-  }
-  const frame = document.createElement("iframe");
-  frame.title = course.title;
-  frame.allow = "autoplay; fullscreen";
-  frame.src = `course-files/${courseId}/${attempt.version}/${version.launch_path.split("/").map(encodeURIComponent).join("/")}`;
-  $("note").hidden = true;
-  $("main").appendChild(frame);
+  await stage.open();
 }
 
-function waitActive(reg) {
-  if (reg.active) return Promise.resolve();
-  return new Promise((resolve) => {
-    const sw = reg.installing || reg.waiting;
-    sw.addEventListener("statechange", () => { if (sw.state === "activated") resolve(); });
-  });
-}
-
-// ---- SCORM 1.2 -------------------------------------------------------------------------
+// ---- an uploaded course ----------------------------------------------------------------
 //
-// What a SCORM 1.2 course expects to find as window.API. Values live in
-// `data`; the ones the database keeps in their own columns are read from and
-// written back to the attempt, and everything else (interactions, objectives,
-// comments) goes in its `cmi` column.
-const scorm = (() => {
-  let data = {}, started = false, finished = false, error = "0", dirty = false, sessionStart = Date.now(), baseSeconds = 0;
-  const RO = new Set(["cmi.core._children", "cmi.core.student_id", "cmi.core.student_name", "cmi.core.credit", "cmi.core.entry",
-    "cmi.core.score._children", "cmi.core.total_time", "cmi.core.lesson_mode", "cmi.launch_data", "cmi.comments_from_lms",
-    "cmi.student_data._children", "cmi.student_data.mastery_score", "cmi.student_data.max_time_allowed",
-    "cmi.student_data.time_limit_action", "cmi.objectives._children", "cmi.objectives._count", "cmi.interactions._children",
-    "cmi.interactions._count", "cmi.student_preference._children"]);
-  const WO = new Set(["cmi.core.exit", "cmi.core.session_time"]);
-  const STATUSES = ["passed", "completed", "failed", "incomplete", "browsed", "not attempted"];
-  const ERRORS = { "0": "No error", "101": "General exception", "201": "Invalid argument error", "202": "Element cannot have children",
-    "203": "Element not an array - cannot have count", "301": "Not initialized", "401": "Not implemented error",
-    "402": "Invalid set value, element is a keyword", "403": "Element is read only", "404": "Element is write only",
-    "405": "Incorrect data type" };
+// It runs in the stage page, and this saves what that page says it reported.
+// Whatever a course sends can only ever be progress on this one attempt.
+const stage = (() => {
+  let frame = null, latest = null, dirty = false, saving = Promise.resolve(), lastWord = null;
 
-  function load(a) {
-    baseSeconds = a.total_seconds || 0;
+  async function open() {
     const name = me.name.trim().split(/\s+/);
-    data = Object.assign({}, a.cmi || {}, {
-      "cmi.core._children": "student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time",
-      "cmi.core.student_id": me.email || me.id,
-      "cmi.core.student_name": name.length > 1 ? `${name.slice(-1)[0]}, ${name.slice(0, -1).join(" ")}` : me.name,
-      "cmi.core.lesson_location": a.lesson_location || "",
-      "cmi.core.credit": "credit",
-      "cmi.core.lesson_status": a.status || "not attempted",
-      "cmi.core.entry": a.suspend_data || a.lesson_location ? "resume" : "ab-initio",
-      "cmi.core.score._children": "raw,min,max",
-      "cmi.core.score.raw": a.score_raw == null ? "" : String(a.score_raw),
-      "cmi.core.score.min": a.score_min == null ? "" : String(a.score_min),
-      "cmi.core.score.max": a.score_max == null ? "" : String(a.score_max),
-      "cmi.core.total_time": clock(baseSeconds),
-      "cmi.core.lesson_mode": "normal",
-      "cmi.suspend_data": a.suspend_data || "",
-      "cmi.launch_data": "",
-      "cmi.comments_from_lms": "",
-      "cmi.student_data._children": "mastery_score,max_time_allowed,time_limit_action",
-      "cmi.student_data.mastery_score": version && version.mastery_score != null ? String(version.mastery_score) : "",
-      "cmi.student_data.max_time_allowed": "",
-      "cmi.student_data.time_limit_action": "continue,no message",
-      "cmi.objectives._children": "id,score,status",
-      "cmi.interactions._children": "id,objectives,time,type,correct_responses,weighting,student_response,result,latency",
-      "cmi.student_preference._children": "audio,language,speed,text"
+    const files = inApp ? null : await fileLinks();
+    if (files && !files[version.launch_path]) return show("The course couldn't be opened", "Its first page is missing. Ask the training department to upload it again.");
+    const { status, score_raw, score_min, score_max, lesson_location, suspend_data, cmi, total_seconds } = attempt;
+    const what = { type: "open", course: courseId, version: attempt.version, title: course.title, launch: version.launch_path,
+      attempt: { status, score_raw, score_min, score_max, lesson_location, suspend_data, cmi, total_seconds },
+      learner: { id: me.email || me.id, name: name.length > 1 ? `${name.slice(-1)[0]}, ${name.slice(0, -1).join(" ")}` : me.name },
+      mastery: version.mastery_score ?? null, files, sizes: version.files || {} };
+    await new Promise((resolve) => {
+      // The course's address not answering says so, rather than nothing.
+      const late = setTimeout(() => { failed("Check your signal, then close it and open it again."); resolve(); }, 25000);
+      addEventListener("message", (event) => {
+        if (!frame || event.source !== frame.contentWindow || event.origin !== stageOrigin) return;
+        const message = event.data || {};
+        if (message.type === "ready") say(what);
+        if (message.type === "started" || message.type === "failed") { clearTimeout(late); resolve(); }
+        if (message.type === "started") { $("note").hidden = true; frame.style.visibility = ""; }
+        if (message.type === "failed") failed(String(message.why || ""));
+        if (message.type === "files") fileLinks().then(links => say({ type: "files", files: links })).catch(() => {});
+        if (["progress", "time", "last"].includes(message.type)) heard(message);
+      });
+      // Not sandboxed: Chrome shows no PDF inside a sandbox, and courses have
+      // them. Its own address is what keeps it from the sign-in.
+      frame = document.createElement("iframe");
+      frame.title = course.title;
+      frame.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+      frame.style.visibility = "hidden";
+      frame.src = `${stageHome}course-stage.html`;
+      $("main").appendChild(frame);
     });
   }
+  const say = (message) => frame.contentWindow.postMessage(message, stageOrigin);
 
-  function count(prefix) {
-    let n = 0;
-    while (Object.keys(data).some(k => k.startsWith(`${prefix}.${n}.`))) n++;
-    return String(n);
+  function failed(why) {
+    if (frame) { frame.remove(); frame = null; }
+    show("The course couldn't be opened", why);
   }
 
-  const api = {
-    LMSInitialize(arg) {
-      if (arg !== "" && arg !== undefined) { error = "201"; return "false"; }
-      started = true; finished = false; error = "0"; sessionStart = Date.now();
-      return "true";
-    },
-    LMSFinish(arg) {
-      if (!started) { error = "301"; return "false"; }
-      // Saved before it's marked finished, so this session's time is counted.
-      save(true);
-      finished = true; started = false; error = "0";
-      return "true";
-    },
-    LMSGetValue(name) {
-      if (!started) { error = "301"; return ""; }
-      if (WO.has(name)) { error = "404"; return ""; }
-      error = "0";
-      if (name === "cmi.objectives._count") return count("cmi.objectives");
-      if (name === "cmi.interactions._count") return count("cmi.interactions");
-      if (/^cmi\.interactions\.\d+\.(id|objectives|time|type|correct_responses|weighting|student_response|result|latency)/.test(name)
-          && !/_count$/.test(name)) { error = "404"; return ""; }
-      if (name in data) return data[name];
-      if (/^cmi\.(core|suspend_data|launch_data|comments|objectives|student_data|student_preference|interactions)/.test(name)) return "";
-      error = "401"; return "";
-    },
-    LMSSetValue(name, value) {
-      if (!started) { error = "301"; return "false"; }
-      if (/\._(children|count)$/.test(name)) { error = "402"; return "false"; }
-      if (RO.has(name)) { error = "403"; return "false"; }
-      value = String(value ?? "");
-      if (name === "cmi.core.lesson_status" && !STATUSES.includes(value)) { error = "405"; return "false"; }
-      if (/^cmi\.core\.score\.(raw|min|max)$/.test(name) && value !== "" && isNaN(Number(value))) { error = "405"; return "false"; }
-      data[name] = value;
-      error = "0"; dirty = true;
-      if (name === "cmi.core.lesson_status") stateLine();
-      return "true";
-    },
-    LMSCommit(arg) {
-      if (!started) { error = "301"; return "false"; }
-      error = "0";
-      save(false);
-      return "true";
-    },
-    LMSGetLastError() { return error; },
-    LMSGetErrorString(code) { return ERRORS[String(code)] || ""; },
-    LMSGetDiagnostic(code) { return ERRORS[String(code || error)] || ""; }
-  };
-
-  // This session's time, from what the course reports, or from the clock.
-  function sessionSeconds() {
-    if (finished && !started) return 0;
-    const told = seconds(data["cmi.core.session_time"]);
-    return told != null ? told : Math.round((Date.now() - sessionStart) / 1000);
+  function heard({ type, row, save: now }) {
+    if (!row || typeof row !== "object") return;
+    const was = latest && latest.status;
+    latest = clean(row);
+    if (type === "last") { if (lastWord) lastWord(); return; }
+    if (type === "time") return;
+    dirty = true;
+    if (latest.status !== was) stateLine();
+    if (now) save();
+    else if (document.visibilityState === "hidden") saveOnExit();
   }
 
-  function row() {
-    const num = (k) => data[k] === "" || data[k] == null || isNaN(Number(data[k])) ? null : Number(data[k]);
-    const rest = {};
-    for (const [k, v] of Object.entries(data)) {
-      if (/^cmi\.(interactions|objectives|comments|student_preference)\./.test(k) && !/_(children|count)$/.test(k)) rest[k] = v;
+  // Only what an attempt keeps, each the kind of thing it should be.
+  function clean(row) {
+    const num = (v) => typeof v === "number" && isFinite(v) ? v : null;
+    const text = (v, most) => typeof v === "string" ? v.slice(0, most) : "";
+    const cmi = {};
+    for (const [k, v] of Object.entries(row.cmi && typeof row.cmi === "object" ? row.cmi : {}).slice(0, 5000)) {
+      if (/^cmi\.(interactions|objectives|comments|student_preference)\./.test(k)) cmi[k.slice(0, 200)] = text(v, 4096);
     }
     return {
-      status: STATUSES.includes(data["cmi.core.lesson_status"]) ? data["cmi.core.lesson_status"] : "incomplete",
-      score_raw: num("cmi.core.score.raw"), score_min: num("cmi.core.score.min"), score_max: num("cmi.core.score.max"),
-      lesson_location: (data["cmi.core.lesson_location"] || "").slice(0, 1000),
-      suspend_data: data["cmi.suspend_data"] || "",
-      cmi: rest,
-      total_seconds: baseSeconds + sessionSeconds()
+      status: ["passed", "completed", "failed", "incomplete", "browsed", "not attempted"].includes(row.status) ? row.status : "incomplete",
+      score_raw: num(row.score_raw), score_min: num(row.score_min), score_max: num(row.score_max),
+      lesson_location: text(row.lesson_location, 1000), suspend_data: text(row.suspend_data, 200000), cmi,
+      total_seconds: Math.max(0, Math.round(num(row.total_seconds) || 0))
     };
   }
 
-  let saving = Promise.resolve();
-  function save(final) {
-    if (!attempt || isBuilt() || isPlan()) return saving;
+  function save() {
+    if (!latest) return saving;
     dirty = false;
-    const body = row();
-    // A finished session's time is counted once: the next starts from here.
-    if (final) {
-      baseSeconds = body.total_seconds; data["cmi.core.total_time"] = clock(baseSeconds);
-      delete data["cmi.core.session_time"]; sessionStart = Date.now();
-    }
+    const body = latest;
     saving = saving.then(async () => {
       const { data: saved, error: e } = await db.from("online_course_attempts").update(body).eq("id", attempt.id).select().maybeSingle();
       if (e) { dirty = true; $("state").textContent = "Not saved — check your signal. It tries again."; $("state").className = ""; return; }
@@ -477,28 +408,34 @@ const scorm = (() => {
   }
 
   // Saved every half minute while there's something new, and on the way out.
-  setInterval(() => { if (dirty && started) save(false); }, 30000);
+  setInterval(() => { if (dirty) save(); }, 30000);
+
+  // Closing: the course goes first, so what it reports on its way out is here
+  // to save. One that doesn't answer is saved as it last was.
+  async function finish() {
+    if (frame) {
+      await new Promise((resolve) => { lastWord = resolve; setTimeout(resolve, 1500); say({ type: "last" }); });
+    }
+    await save();
+  }
 
   // Leaving the page: the last progress, sent so it still goes if the page closes.
   async function saveOnExit() {
-    if (!attempt || isBuilt() || isPlan()) return;
+    if (!attempt || !latest) return;
     const token = await currentToken();
-    const body = JSON.stringify(row());
     try {
-      fetch(`${SUPABASE_URL}/rest/v1/online_course_attempts?id=eq.${attempt.id}`, { method: "PATCH", keepalive: true, body,
+      fetch(`${SUPABASE_URL}/rest/v1/online_course_attempts?id=eq.${attempt.id}`, { method: "PATCH", keepalive: true, body: JSON.stringify(latest),
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=minimal" } });
     } catch (e) {}
   }
 
-  return { api, load, save, saveOnExit, isDirty: () => dirty, status: () => data["cmi.core.lesson_status"] };
+  return { open, finish, saveOnExit, status: () => latest ? latest.status : attempt && attempt.status };
 })();
-
-window.API = scorm.api;
 
 function stateLine(saved) {
   if (isBuilt()) return built.line(saved);
   if (isPlan()) return;
-  const s = scorm.status();
+  const s = stage.status();
   const passed = attempt && attempt.completed_at;
   $("state").className = passed ? "ok" : "";
   $("state").textContent = passed
@@ -799,26 +736,16 @@ const plan = (() => {
 // Coming back from a module: the browser may bring the list back as it was left.
 addEventListener("pageshow", (event) => { if (event.persisted && isPlan()) location.reload(); });
 
-// ---- time in SCORM's formats -------------------------------------------------------------
-function clock(total) {
-  const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
-  return `${String(h).padStart(4, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-function seconds(text) {
-  const m = /^(\d+):(\d{2}):(\d{2})(\.\d+)?$/.exec(text || "");
-  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
-}
-
 // ---- leaving -------------------------------------------------------------------------------
 if (planId) $("close").textContent = "Back";
 $("close").addEventListener("click", async () => {
-  await (isBuilt() ? built.save() : scorm.save(true));
+  await (isBuilt() ? built.save() : stage.finish());
   if (planId) return toPlan();
   if (native) return native.postMessage({ type: "close" });
   if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back();
   else location.href = "index.html";
 });
-addEventListener("pagehide", () => isBuilt() ? built.saveOnExit() : scorm.saveOnExit());
+addEventListener("pagehide", () => isBuilt() ? built.saveOnExit() : stage.saveOnExit());
 
 // Watching a course is using the site: the web page signs an idle owner or
 // admin out after 30 minutes (index.html), and a long video shouldn't do it.
@@ -826,9 +753,10 @@ setInterval(() => {
   if (document.visibilityState === "visible") { try { localStorage.setItem("agri.lastActive", String(Date.now())); } catch (e) {} }
 }, 60000);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") isBuilt() ? built.saveOnExit() : scorm.saveOnExit();
+  if (document.visibilityState === "hidden") isBuilt() ? built.saveOnExit() : stage.saveOnExit();
 });
 
+retireCourseWorker();
 start().catch((e) => show("The course couldn't be opened", e.message || String(e)));
 </script>
 </body>
