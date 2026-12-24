@@ -4763,6 +4763,16 @@ button.pf-small { padding: 6px 12px; font-size: 13px; }
 .join-who { display: grid; gap: 2px; margin: 4px 0 12px; padding: 12px; border-radius: 10px; background: var(--bg); text-align: center; font-size: 13px; color: var(--muted); }
 .join-who > b { font-size: 18px; color: var(--ink, #1C1917); text-transform: uppercase; }
 
+/* Two-step sign-in (0199): on the sign-in card, and on the Platform page. */
+.mfa-steps { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; }
+.mfa-qr { display: block; margin: 10px 0; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.mfa-key { display: block; font: 600 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
+.auth-card .mfa-steps .note { margin: 0; }
+.mfa-list { display: grid; gap: 6px; margin: 12px 0; }
+.mfa-list > div { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.mfa-list .quiet { margin-left: auto; }
+.mfa-add { max-width: 420px; display: grid; gap: 8px; margin-top: 14px; }
+
 /* Sign in with Microsoft (0142). */
 .ms-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 10px;
   background: #fff; color: #1C1917; border: 1px solid var(--line-strong); }

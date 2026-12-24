@@ -17,7 +17,7 @@ async function loadPlatform() {
   if (!platformOwner) return;
   const [companies, waiting, log, agreements] = await Promise.all([
     db.rpc("platform_companies"), db.rpc("platform_people", { target: null }), db.rpc("platform_recent_log", { how_many: 40 }),
-    db.rpc("platform_agreements", { target: null })]);
+    db.rpc("platform_agreements", { target: null }), mfaLoadList()]);
   pfError = (companies.error || waiting.error || log.error || {}).message || null;
   pfCompanies = companies.data || [];
   pfWaiting = waiting.data || [];
@@ -75,6 +75,7 @@ function platformBody() {
     </div>
     ${pfWaitingCard()}
     ${pfNewCompanyCard()}
+    ${mfaCard()}
     ${pfLogCard()}`;
 }
 

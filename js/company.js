@@ -175,7 +175,8 @@ function coMicrosoftCard() {
       : `
         <p class="note">If ${esc(company.name)} uses Microsoft 365, its people can sign in with their work Microsoft account instead of
           a password, and nobody hands out passwords. It needs your Microsoft 365 administrator to approve Agri-Barn once:
-          make the link, send it to them, and they click <b>Accept</b>. The email domains come from Microsoft when they do.</p>
+          make the link, send it to them, and they click <b>Accept</b>. Microsoft then tells Agri-Barn which directory they
+          run, and its email domains; it may ask them to sign in once more for that.</p>
         <div class="co-actions"><button type="button" id="coMsLink" ${coMsBusy ? "disabled" : ""}>Make a link for IT</button></div>
         ${coMsLink ? `<div class="co-mslink"><input type="text" id="coMsLinkText" readonly value="${esc(coMsLink)}">
           <button type="button" class="btn-secondary" id="coMsCopy">Copy</button></div>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-24.903c99f">
+<meta name="app-version" content="2026-12-24.95e1a59">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and the two script CDNs (each pinned with an integrity hash), and
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=009f085b90">
+<link rel="stylesheet" href="css/app.css?v=33bd66293c">
 </head>
 <body>
 
@@ -46,7 +46,7 @@
       <span class="brand-name">AGRI-BARN</span>
     </div>
     <h1>Sign in</h1>
-    <p class="note">Use the same account you use in the app. What you can see and
+    <p class="note" id="signInIntro">Use the same account you use in the app. What you can see and
       change here follows the same rules — signing in from a browser grants
       nothing extra.</p>
     <div id="signInForm">
@@ -59,6 +59,8 @@
       <button type="button" id="msSignIn" class="ms-btn hidden"><span class="ms-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Continue with Microsoft</button>
       <p id="authError" class="error"></p>
     </div>
+    <!-- The code from an authenticator app (0199): drawn by two-step.js -->
+    <div id="secondStep" class="hidden"></div>
     <!-- A join slip (0141): drawn by join.js -->
     <div id="joinForm" class="hidden"></div>
     <p class="auth-join"><button type="button" id="joinToggle">Have a join slip?</button></p>
@@ -610,9 +612,10 @@
           up the next time that screen is opened — no new app build, nothing to
           reinstall. A store set up here shows once the Apparel tab is switched on
           (Admin → Company).</p>
-        <p class="note">These are not secrets. The app has to read a password to
-          type it, and everyone in the company knows both already. What this
-          gets you is being able to rotate one in a minute.</p>
+        <p class="note"><b>Everyone in the company can see this password</b>: the
+          app has to read it to type it. So use one that opens the store and
+          nothing else, never one used anywhere else, and change it when it
+          has got about.</p>
         <div id="loginList"></div>
       </div>
     </section>
@@ -1196,7 +1199,7 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=5908c5b8d7"></script>
+<script src="js/core.js?v=600b97cc02"></script>
 <script src="js/shell.js?v=c767ef622b"></script>
 <script src="js/location-dashboard.js?v=cc4ff92c3f"></script>
 <script src="js/location-certifications.js?v=e8e55b9774"></script>
@@ -1256,13 +1259,14 @@
 <script src="js/catalog-online.js?v=f0f9de6605"></script>
 <script src="js/training-reports.js?v=b8737674ce"></script>
 <script src="js/imports.js?v=d93101f310"></script>
-<script src="js/company.js?v=9f066d3e62"></script>
+<script src="js/company.js?v=cce6f9aa87"></script>
 <script src="js/people-list.js?v=a89cb46530"></script>
 <script src="js/people-upload.js?v=d80d7a82b2"></script>
 <script src="js/people-picker.js?v=2497b14410"></script>
 <script src="js/jobs.js?v=151da468ba"></script>
 <script src="js/join.js?v=9500ee286f"></script>
-<script src="js/platform.js?v=d043b9aee8"></script>
+<script src="js/platform.js?v=a31fc65c03"></script>
+<script src="js/two-step.js?v=8708392787"></script>
 <script src="js/usage-agreement.js?v=b505fabe34"></script>
 <script src="js/programs.js?v=db22c98953"></script>
 <script src="js/features.js?v=344cae5969"></script>

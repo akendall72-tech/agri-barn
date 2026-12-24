@@ -23,7 +23,7 @@
       <p>What the app does, how each screen works, on the phone and on the web page at
   agri-barn.com, who can do what, and how people get in. Written for everyone who uses it, from a
   technician's first sign-in to the owners who run it for their company.</p>
-      <p class="updated">Updated December 23, 2026</p>
+      <p class="updated">Updated December 24, 2026</p>
     </div>
     <nav class="card toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -151,7 +151,8 @@
   <p>Agri-Barn is run by Prime Theory Labs. Its platform owner sits above every company and belongs to none:
     they set companies up, and place an account that's waiting for one. To help, they can open your company
     as its owner for up to two hours. Every change made during a visit is logged, with why they came, and your
-    owners read the log on Admin → Company. Nobody at one
+    owners read the log on Admin → Company. The platform owner signs in with two steps, a password and a code from
+    an authenticator app, and nothing of the platform or any company opens without both. Nobody at one
     company ever sees another company's people or records.</p>
   <p>The platform owner can also deactivate a company, with a reason. Everyone in it is signed out, in the app
     and on the web page, and told their company has been deactivated; it gets no new accounts, join slips or
@@ -390,7 +391,9 @@
       for IT</strong>, then <strong>Copy</strong>. The link works once, for a week.</li>
     <li>Send it to IT. If you're the administrator yourself, open it yourself.</li>
     <li>IT opens it, signs in to Microsoft, reads what Agri-Barn is asking for (below) and presses
-      <strong>Accept</strong>. Microsoft may say the app is from an unverified publisher; that's expected.</li>
+      <strong>Accept</strong>. Microsoft may say the app is from an unverified publisher; that's expected. It then
+      confirms who they are, which may mean signing in once more. It has to be an administrator's account: anyone
+      else is turned away and nothing is connected.</li>
     <li>Their browser comes back to agri-barn.com saying Microsoft 365 is connected, with the email domains
       Microsoft gave it. Microsoft sign-in is now on.</li>
     <li>Make sure everyone is on the People list with the same work email Microsoft has for them.</li>
@@ -3136,13 +3139,13 @@
   <p>The apparel store sits behind one password the whole company shares, and
     the app types it for people. Set it up, or change it, on the Shared Logins tab, and every
     phone picks it up the next time that screen is opened. No new app build,
-    nothing to reinstall. It's only used with the Apparel tab switched on.</p>
+    nothing to reinstall. With the Apparel tab switched off it isn't used, and only owners can see it.</p>
 
   <div class="note">
-    <b>These are not secrets</b>
-    <p>The app has to read a password in order to type it, and everyone in the
-      company knows it anyway. Holding it in the database rather than in
-      the app is about being able to rotate it in a minute.</p>
+    <b>Everyone in the company can see it</b>
+    <p>The app has to read the password in order to type it, so anyone who works
+      here could too. Use one that opens the store and nothing else, never one
+      used anywhere else, and change it when it has got about.</p>
   </div>
   <a class="to-top" href="#top">Back to the top</a>
 </section>

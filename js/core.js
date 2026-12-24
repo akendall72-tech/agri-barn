@@ -295,7 +295,8 @@ $("msSignIn").onclick = async () => {
 (function cameBack() {
   const params = new URLSearchParams(location.search + location.hash.replace(/^#/, "&"));
   const refused = params.get("error_description");
-  if (refused) $("authError").textContent = refused.replace(/\+/g, " ");
+  if (refused) $("authError").textContent = /banned/i.test(refused)
+    ? "This account has been deactivated. Ask the training department if that's a mistake." : refused.replace(/\+/g, " ");
   // IT may not have an account here: the sign-in card says it too.
   const ms = params.get("microsoft");
   if (ms === "connected") {
@@ -335,6 +336,7 @@ $("signIn").onclick = async () => {
   // one person's records never sit on screen under another's sign-in.
   if (me) {
     if (data.user && data.user.id === me.id) {
+      await secondStep(data.user);
       me = data.user;
       document.body.classList.add("signed-in");
       return;
@@ -450,6 +452,7 @@ async function start() {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return;
   me = user;
+  await secondStep(user);
   if (await outIfCompanyDeactivated()) return;
   lastActive = Date.now();
   try { localStorage.setItem(IDLE_KEY, String(lastActive)); } catch { /* private window: this tab only */ }
@@ -458,6 +461,12 @@ async function start() {
   $("signOut").classList.remove("hidden");
 
   const { rest } = await loadAll({ restInBackground: true });
+
+  // The platform answers only a sign-in with a code (0199): set up the first time.
+  if (platformOwner && !(await mfaSignedInWithCode())) {
+    await setUpSecondStep();
+    return start();
+  }
 
   // Deactivated since they last signed in: out, and told why.
   if (profile && profile.deactivated_at) {
@@ -673,15 +682,16 @@ async function loadAll({ restInBackground = false } = {}) {
     db.from("crane_required").select("*").order("name"),
     db.rpc("designation_contacts"),
     db.rpc("my_company"),
-    db.rpc("is_platform_owner"),
+    db.from("platform_owners").select("user_id"),
     db.rpc("my_visit"),
     readDrafts(),
     readStandards()
   ]);
 
   setCompany(co);
-  // Before 0138 there's no such question, and nobody is one.
-  platformOwner = !po.error && po.data === true;
+  // Whether you're one at all: is_platform_owner() says so only once you've
+  // signed in with your code (0199). Before 0138 there's no such table.
+  platformOwner = !po.error && (po.data || []).length > 0;
   visit = !vi.error && Array.isArray(vi.data) && vi.data[0] || null;
   allLocations = locs.data || [];
   locations = Object.fromEntries(allLocations.map(l => [l.id, l.name]));
