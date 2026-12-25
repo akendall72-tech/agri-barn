@@ -16,7 +16,7 @@ const FEATURE_GROUPS = [
       what: "The Rigging Calculators in the Crane Center: sling tension, the weight on each of two cranes, and a load's weight from its size. Nothing is saved by them." }] },
   { center: "Forklift Center", icon: "forklift", items: [
     { id: "forklift_certification", name: "Forklift certification",
-      what: "Forklift cards: the card, the course and the driving test in the Forklift Center, Driving Tests to Approve, the Certification Report, the forklift card in My Certifications, and Forklift Certifications, Driving Tests Due, Required Forklift Operators, the Driving Test and Driving Testers on the Safety dashboard. The daily forklift inspections stay." }] },
+      what: "Forklift cards: the card, the course and the driving test in the Forklift Center, the Certification Report, the forklift card in My Certifications, and Forklift Certifications, Driving Tests Due, Required Forklift Operators, the Driving Test and Driving Testers on the Safety dashboard. The daily forklift inspections stay." }] },
   { center: "Safety Center", icon: "safety", items: [
     { id: "safety_desk", name: "Safety Desk",
       what: "The monthly Safety Brief everyone reads and passes, its reminder, and the brief on the Safety and Location dashboards." },

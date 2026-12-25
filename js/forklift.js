@@ -1,7 +1,6 @@
 // The Forklift Center
 //
-// Certification cards and their status, approving driving tests, the
-// Certification Report, your own card, the online course and the 30 days after
+// Certification cards and their status, the Certification Report, your own card, the online course and the 30 days after
 // it, Driving Tests Due, the forklift cards admin table, and importing
 // certifications. The driving test itself, its questions and its PDF are in
 // driving-test.js.
@@ -15,98 +14,12 @@ const forkliftCourse = () => {
   return named || FORKLIFT_COURSE_FALLBACK;
 };
 
-// ---- approving driving tests (the Training Manager, migration 0068) --------
-
 const isTrainingManager = () => isOwner() && (!!visit || personDesignations.some(pd =>
   pd.person_id === me.id && pd.designation_id === "training_manager"));
 
-const approvedCerts = () => certs.filter(c => (c.approval || "approved") === "approved");
-const pendingTests = () => certs.filter(c => c.approval === "pending")
-  .sort((a, b) => String(a.submitted_at || "").localeCompare(String(b.submitted_at || "")));
-
-// The online forklift course behind each test (0105): when it was passed and
-// how long after it was started, both timed by the database. A course reports
-// its own pass, so a pass a few minutes after starting is worth a question
-// before approving. Only the Training Manager and owners can ask; before 0105
-// is run, or for anyone else, the line just isn't shown.
-let fkPasses = null;
-const FK_QUICK_MINUTES = 10;
-
-async function loadFkPasses() {
-  const { data, error } = await db.rpc("forklift_course_record");
-  fkPasses = error ? false : Object.fromEntries((data || []).map(r => [String(r.email || "").toLowerCase(), r]));
-}
-
-const fkMinutes = (m) => m < 60 ? `${m} minute${m === 1 ? "" : "s"}`
-  : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.round(m / 1440)} day${Math.round(m / 1440) === 1 ? "" : "s"}`;
-
-function fkPassLine(t) {
-  if (!fkPasses) return "";
-  const r = fkPasses[String(t.email || "").toLowerCase()];
-  // No online pass: a forklift class on their training record (0151) gives
-  // the test its course date instead.
-  if (!r && t.course_completed_on) return `<div class="fk-course">${icon("checkCircle", 15)}<span>Forklift class completed
-    ${esc(newsDate(String(t.course_completed_on).slice(0, 10)))}, on their training record.</span></div>`;
-  if (!r) return `<div class="note fk-course">No online course pass on record${t.email ? ` for ${esc(t.email)}` : ""}.</div>`;
-  const quick = r.minutes_to_pass < FK_QUICK_MINUTES;
-  const own = r.seconds_in_course ? ` The course's own clock says ${fkMinutes(Math.round(r.seconds_in_course / 60))}.` : "";
-  return `<div class="fk-course${quick ? " quick" : ""}">${icon(quick ? "warning" : "checkCircle", 15)}<span>Online course passed
-    ${esc(newsDate(String(r.passed_at).slice(0, 10)))}, ${fkMinutes(r.minutes_to_pass)} after starting it.${own}${quick
-      ? " That's quicker than the course takes: check they really did it before approving." : ""}</span></div>`;
-}
-
-function approvalsView() {
-  const tests = pendingTests();
-  if (fkPasses === null) {
-    fkPasses = false;
-    loadFkPasses().then(() => { if (viewShown === "approvals" && fkPasses) showView("approvals"); });
-  }
-  return hero("Driving Tests to Approve",
-              "A driving test only counts once you approve it. Someone who already holds a card keeps it meanwhile.")
-    + `<div class="card">${tests.length ? tests.map(t => `
-        <div class="ticket" style="padding:12px 14px" data-approval="${esc(t.id)}">
-          <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
-            <b>${esc(t.operator_name)}</b>
-            <span class="badge ${t.passed_driving ? "b-current" : "b-none"}">${t.passed_driving ? "Passed" : "Not passed"}</span></div>
-          <div class="note">Tested ${fmtDate(t.evaluation_date)}${t.evaluator_name ? ` by ${esc(t.evaluator_name)}` : ""}
-            ${(t.truck_classes || []).length ? ` · ${esc(t.truck_classes.join(", "))}` : ""}</div>
-          ${evalResultHtml(t)}
-          ${fkPassLine(t)}
-          <div class="note">${t.passed_driving
-            ? `Certified until ${fmtDate(t.expiration_date)} once you approve it.`
-            : "Not passed, so no card either way. Approving puts the result on record."}</div>
-          <div class="row" style="margin-top:8px">
-            <button data-review="approve" data-id="${esc(t.id)}">Approve</button>
-            <button class="ghost" data-review="reject" data-id="${esc(t.id)}">Not approved</button>
-            <button class="pdf" data-eval-pdf="${esc(t.id)}">Driving test PDF</button>
-          </div>
-        </div>`).join("")
-      : `<p class="note">Nothing waiting. New driving tests show up here, and you get a notification
-          on the app when one is recorded.</p>`}</div>`;
-}
-
-document.addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-review]");
-  if (!button) return;
-  const test = certs.find(c => String(c.id) === button.dataset.id);
-  if (!test) return;
-  const approve = button.dataset.review === "approve";
-  let note = "";
-  if (!approve) {
-    note = (prompt(`Why isn't ${test.operator_name}'s driving test approved? ${test.evaluator_name || "Whoever recorded it"} will see this.`) || "").trim();
-    if (!note) return;
-  }
-  button.disabled = true;
-  const { error } = await db.rpc("review_forklift_evaluation", { target: test.id, approve, note });
-  button.disabled = false;
-  if (error) return alert(/Only the Training Manager/.test(error.message)
-    ? "Only the Training Manager approves driving tests." : error.message);
-  // Whoever recorded it is told how it went.
-  notify("forklift_evaluation", test.id);
-  const fresh = await allRows(() => db.from("forklift_certifications").select("*").order("id"));
-  if (fresh.data) certs = fresh.data;
-  showView("approvals");
-});
+// A driving test counts as soon as it's recorded (0202): passed, it's a card. Before that the Training
+// Manager approved each one, and those turned down stay on record without counting.
+const countedCerts = () => certs.filter(c => c.approval !== "rejected");
 
 // ---- certification report ------------------------------------------------
 //
@@ -120,7 +33,7 @@ let certReportFilter = "all", certReportQuery = "";
 
 // Of one person's records, the one that counts: the newest by expiry, then by
 // the day of the test, as the app's newest(of:). Someone re-tested has last
-// year's row as well; a failed re-test, once approved, is newer than the card.
+// year's row as well; a failed re-test is newer than the card.
 const newestCert = (rows) => rows.reduce((best, r) => !best
   || [r.expiration_date || "", r.evaluation_date || ""].join("|")
      > [best.expiration_date || "", best.evaluation_date || ""].join("|") ? r : best, null);
@@ -129,10 +42,7 @@ const newestCert = (rows) => rows.reduce((best, r) => !best
 // Grouped on the work email, or the name when there isn't one, as the app does.
 function certsPerPerson() {
   const byPerson = {};
-  const approved = approvedCerts();
-  const approvedKeys = new Set(approved.map(r => r.match_key));
-  const waitingOnly = pendingTests().filter(r => !approvedKeys.has(r.match_key));
-  [...approved, ...waitingOnly].forEach(r => {
+  countedCerts().forEach(r => {
     const email = (r.email || "").trim().toLowerCase();
     const key = email || "name:" + tsNameKey(r.operator_name || "", "");
     byPerson[key] = newestCert([byPerson[key], r].filter(Boolean));
@@ -180,25 +90,20 @@ function certReportList() {
   if (!shown.length) return `<p class="note">${certs.length ? "Nobody matches." : "No certifications yet."}</p>`;
 
   const myEmail = ((me && me.email) || "").toLowerCase();
-  // A newer test on its way, while this card still stands.
-  const waitingKeys = new Set(pendingTests().map(t => t.match_key));
   return shown.map(r => {
     const [label, cls] = certStatusNow(r);
     const removal = certRemoval(r);
     const valid = cls === "b-current" || cls === "b-expiring";
     const expiry = valid ? `Expires ${fmtDate(r.expiration_date)}`
       : removal ? `Expires ${fmtDate(r.expiration_date)} if restored`
-      : r.approval === "pending" ? `Tested ${fmtDate(r.evaluation_date)}, waiting for the Training Manager`
       : cls === "b-expired" ? `Expired ${fmtDate(r.expiration_date)}` : "No valid evaluation";
     const mayChange = isOwner() && r.match_key && r.match_key !== myEmail;
     return `<div class="ticket" style="padding:12px 14px">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
           <b>${esc(r.operator_name)}</b><span class="badge ${cls}">${esc(label)}</span></div>
         ${(r.truck_classes || []).length ? `<div class="note">${esc(r.truck_classes.join(", "))}</div>` : ""}
-        ${r.approval !== "pending" && waitingKeys.has(r.match_key)
-          ? `<div style="color:#8a5e00;font-size:13px;margin-top:4px">New driving test awaiting approval</div>` : ""}
         ${removal && removal.changed_by_name ? `<div style="color:var(--red-dark);font-size:13px;margin-top:4px">${esc(removalLine(removal))}</div>` : ""}
-        <div class="note">${esc(expiry)}${r.evaluation_date && r.approval !== "pending" ? ` · evaluated ${fmtDate(r.evaluation_date)}` : ""}</div>
+        <div class="note">${esc(expiry)}${r.evaluation_date ? ` · evaluated ${fmtDate(r.evaluation_date)}` : ""}</div>
         <div class="row" style="margin-top:8px">
           <button class="pdf" data-eval-pdf="${esc(r.id)}">Driving test PDF</button>
           ${mayChange && removal ? `<button class="pdf" data-cert-restore="${esc(r.match_key)}">Restore</button>` : ""}
@@ -264,12 +169,11 @@ document.addEventListener("click", async (event) => {
 // Email first, because it's an identity rather than a spelling. Falls back to
 // the name, as the app does: an account set up by hand may not use the address
 // the CSV carries.
-const myCertification = (list = approvedCerts()) =>
-  certificationOf(me.email, (profile && profile.full_name) || "", list);
+const myCertification = () => certificationOf(me.email, (profile && profile.full_name) || "");
 
 // Anyone's, by the same rule: the Driving Testers tab asks it about each
 // account. holds_forklift_card() in the database (0191) is the same again.
-function certificationOf(workEmail, myName, list = approvedCerts()) {
+function certificationOf(workEmail, myName, list = countedCerts()) {
   // The newest of them, not whichever loaded first.
   const email = (workEmail || "").trim().toLowerCase();
   const byEmail = email && newestCert(list.filter(c => (c.email || "").trim().toLowerCase() === email));
@@ -365,7 +269,6 @@ function forkliftCourseCard() {
   const stage = fkStage(fkCourse);
   const cert = myCertification();
   const valid = cert && ["b-current", "b-expiring"].includes(certStatusNow(cert)[1]);
-  const waiting = myCertification(pendingTests());
   const link = fkCourseLink();
   const longDay = (d) => d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
@@ -382,7 +285,7 @@ function forkliftCourseCard() {
         If the test isn't done by then, you'll ${route.again}.</p>
     </div>`;
   }
-  if (valid || waiting) return "";
+  if (valid) return "";
   const route = fkRoute();
   if (stage.kind === "expired") {
     return `<div class="cab-card fk-card" style="${lit("amber")}">
@@ -399,7 +302,7 @@ function forkliftCourseCard() {
       <li><b>${route.step1[0]}</b><span>${route.step1[1]}</span></li>
       <li><b>Get your driving test within 30 days</b><span>${route.afterPass}, ask your location admin to set up the driving test. Whoever gives it
         watches you inspect and drive the truck, and records it in the app or here. Miss the 30 days and you'll ${route.again}.</span></li>
-      <li><b>Your card shows up here</b><span>The Training Manager approves the test, then your card appears in this spot.
+      <li><b>Your card shows up here</b><span>As soon as a test you've passed is recorded, your card appears in this spot.
         It's good for three years.</span></li>
     </ol>
     ${link ? `<a class="oc-go" href="${link}">Take the online course &rarr;</a>` : ""}
@@ -408,15 +311,6 @@ function forkliftCourseCard() {
 
 function certificationCard() {
   const cert = myCertification();
-  // A test of theirs waiting for the Training Manager, newer than the card.
-  const waiting = myCertification(pendingTests());
-  const waitingNote = waiting && (!cert || String(waiting.submitted_at || waiting.evaluation_date)
-      > String(cert.submitted_at || cert.evaluation_date))
-    ? `<div class="card" style="background:#FFF7E6"><b>Driving test awaiting approval</b>
-        <p class="note">Your driving test on ${fmtDate(waiting.evaluation_date)} is waiting for the Training
-        Manager. ${cert ? "The card below stands until it's approved." : "Your card appears here once it's approved."}</p></div>`
-    : "";
-  if (!cert && waitingNote) return waitingNote;
   if (!cert && fkCourse) return "";
   if (!cert) {
     return `<div class="card"><b>Not on the certification list</b>
@@ -428,7 +322,7 @@ function certificationCard() {
   const removal = certRemoval(cert);
   const classes = (cert.truck_classes || []).join(", ");
 
-  return waitingNote + `<div class="cert">
+  return `<div class="cert">
     <div class="band">CERTIFIED FORKLIFT OPERATOR</div>
     <div class="body">
       <div class="name">${esc(cert.operator_name)}</div>
@@ -448,19 +342,19 @@ function certificationCard() {
       <p class="note" style="margin-top:16px">
         Issued by the ${esc(companyName())} Training Department</p>
     </div>
-  </div>${fkRenewHtml(cert, waitingNote)}`;
+  </div>${fkRenewHtml(cert)}`;
 }
 
 // Renewing, whenever they like: their card running out, or a new truck and
 // everyone through again. Offered while they hold a card and haven't already
-// started: not during their 30 days, not while a test waits. The app's
-// ForkliftRenewButton says the same.
-function fkRenewHtml(cert, waitingNote) {
-  if (!cert || waitingNote || !fkCourse || fkStage(fkCourse).kind === "due") return "";
+// started: not during their 30 days. The app's ForkliftRenewButton says the
+// same.
+function fkRenewHtml(cert) {
+  if (!cert || !fkCourse || fkStage(fkCourse).kind === "due") return "";
   return `<div class="cab-card fk-card fk-renew" style="${lit("amber")}">
     <b>Renew my certification</b>
     <p>Take the course and a driving test again, for a new card: when yours is running out, or when the company asks
-      everyone to, for a new truck. Yours stays valid until the new test is approved.</p>
+      everyone to, for a new truck. Yours stays valid until your new test is recorded.</p>
     <button type="button" class="oc-go" data-fk-renew>Renew &rarr;</button>
   </div>`;
 }
@@ -474,7 +368,7 @@ document.addEventListener("click", (event) => {
     : route.kind === "class" ? `You take ${fkOr((fkCourse && fkCourse.classes) || [])} again (find the next one on the Open Seat Report, or ask your location admin)`
     : `You take the online course, or ${fkOr((fkCourse && fkCourse.classes) || [])}, again`;
   const text = `${what}, then your driving test within 30 days of it: ask your location admin to set it up. Your card stays valid until `
-    + "the Training Manager approves the new test, and the new card runs three years from then.";
+    + "your new test is recorded, and the new card runs three years from the day of it.";
   if (!link) return alert(text);
   if (confirm(`Renew your forklift certification?\n\n${text}\n\nStart the online course now?`)) window.location.href = link;
 });
@@ -484,8 +378,7 @@ document.addEventListener("click", (event) => {
 // Mirrors the app: a failed driving evaluation is not a certification, and the
 // expiry date decides the rest. Sixty days is enough notice to re-evaluate.
 function certStatus(row) {
-  // Recorded, and waiting for the Training Manager, or turned down (0068).
-  if (row.approval === "pending") return ["Awaiting approval", "b-pending"];
+  // Turned down while the Training Manager still approved tests (before 0202).
   if (row.approval === "rejected") return ["Not approved", "b-none"];
   if (row.passed_driving === false) return ["Not certified", "b-none"];
   if (!row.expiration_date) return ["Not certified", "b-none"];
@@ -542,14 +435,14 @@ function renderCerts() {
 
   // Which row the app would show for each person, so a superseded record is
   // obviously superseded rather than looking like a second live certification.
-  // Only approved tests count: one waiting, or turned down, supersedes nothing.
+  // One turned down before 0202 supersedes nothing.
   const byPerson = {};
-  approvedCerts().forEach(r => {
+  countedCerts().forEach(r => {
     const key = (r.email || r.operator_name || "").trim().toLowerCase();
     byPerson[key] = newestCert([byPerson[key], r].filter(Boolean));
   });
   const current = new Set(Object.values(byPerson));
-  const superseded = (r) => (r.approval || "approved") === "approved" && !current.has(r);
+  const superseded = (r) => r.approval !== "rejected" && !current.has(r);
 
   $("certTable").querySelector("tbody").innerHTML = rows.map(r => {
     const [label, cls] = certStatusNow(r);
@@ -594,12 +487,11 @@ function renderFkWaiting() {
   const lower = (e) => (e || "").trim().toLowerCase();
   // Cards running out in the next 60 days ("Expiring soon"), for anyone who
   // hasn't started renewing: not already waiting for a test after passing the
-  // course, and no test waiting for approval.
+  // course.
   const waitingNow = new Set(fkWaiting.filter(r => !r.ran_out).map(r => lower(r.email)));
-  const pendingKeys = new Set(pendingTests().map(t => t.match_key).filter(Boolean));
   const byEmail = Object.fromEntries(people.filter(p => p.email).map(p => [lower(p.email), p]));
   const expiringAll = certsPerPerson()
-    .filter(c => certStatusNow(c)[1] === "b-expiring" && !waitingNow.has(lower(c.email)) && !pendingKeys.has(c.match_key))
+    .filter(c => certStatusNow(c)[1] === "b-expiring" && !waitingNow.has(lower(c.email)))
     .map(c => ({ c, p: byEmail[lower(c.email)] }))
     .filter(({ p }) => !(p && p.deactivated_at))
     .map(({ c, p }) => ({ name: (p && p.full_name) || c.operator_name, email: c.email || (p && p.email) || "",

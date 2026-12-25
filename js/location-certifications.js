@@ -72,7 +72,7 @@ function lcCells(x, cards) {
       : label === "Expired" ? { tone: "bad", text: `Expired ${fmtDate(date)}`, csv: `${date} (expired)`, days }
       : cls === "b-expiring" ? { tone: "warn", text: days === 1 ? "1 day left" : `${days} days left`, sub: fmtDate(date), csv: date, days }
       : cls === "b-current" ? { tone: "ok", text: date ? `Until ${fmtDate(date)}` : label, csv: date || label, days }
-      // Passed the online course, waiting on a driving test.
+      // Their newest driving test wasn't passed.
       : { tone: "wait", text: label, csv: label };
   } else cells.forklift = LC_NONE;
 

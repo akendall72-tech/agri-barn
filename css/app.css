@@ -220,7 +220,7 @@ tbody tr:hover { background: var(--paper); }
 .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
          font-size: 12px; font-weight: 600; white-space: nowrap; line-height: 1.5; }
 .b-current, .b-closed { background: var(--green-soft); color: #17702F; }
-.b-expiring, .b-answered, .b-pending { background: var(--caution-soft); color: #92590A; }
+.b-expiring, .b-answered { background: var(--caution-soft); color: #92590A; }
 .b-expired, .b-open { background: var(--red-soft); color: var(--red-dark); }
 .b-none { background: #F0EEEC; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -832,11 +832,6 @@ button.news-pin:disabled { background: transparent; cursor: default; }
   .crane .crane-table thead th, .crane .crane-table tbody td { padding-left: 12px; padding-right: 12px; } }
 
 /* ---- Lift plans: the way in, a plan's own page, and the form (lift-plans.js) ---- */
-/* The online course behind a driving test, on the approvals page (0105). */
-.fk-course { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0 6px; font-size: 13px; color: #17702F; }
-.fk-course svg { flex: none; margin-top: 1px; }
-.fk-course.quick { color: #8A5A00; font-weight: 600; }
-.note.fk-course { color: var(--muted); }
 .lp-start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 4px; }
 .lp-start.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @container (max-width: 960px) { .lp-start.three { grid-template-columns: minmax(0, 1fr); } }
@@ -4514,20 +4509,6 @@ label.dt-notes-label { margin-top: 4px; }
   .dt-q { grid-template-columns: 20px minmax(0, 1fr); }
   .dt-q-pick, .dt-q-note { grid-column: 2; }
 }
-/* A recorded test, for the Training Manager approving it */
-.dt-result { margin: 8px 0; font-size: 13.5px; }
-.dt-result-line { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--green); }
-.dt-result-line.bad { color: var(--red-dark); }
-ul.dt-marks { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
-ul.dt-marks li { display: flex; gap: 6px; align-items: flex-start; }
-ul.dt-marks li svg { flex: none; margin-top: 2px; color: var(--green); }
-ul.dt-marks li.not svg { color: var(--red); }
-ul.dt-marks li span { display: flex; flex-direction: column; }
-ul.dt-marks li small { color: var(--muted); font-size: 12.5px; }
-p.dt-said { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line-strong); color: var(--ink-2); font-style: italic; }
-details.dt-all { margin: 6px 0; }
-details.dt-all summary { cursor: pointer; color: var(--ink-2); font-weight: 600; }
-details.dt-all h4 { margin: 10px 0 2px; color: var(--muted); font: 600 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 /* Who can give a driving test (0191): what the choices below come to */
 #dtSummary { margin: 0 0 16px; padding: 14px 18px; max-width: 860px; border: 1px solid var(--line); border-radius: 12px; }
 .dt-testers { padding: 0; border: 0; background: none; }

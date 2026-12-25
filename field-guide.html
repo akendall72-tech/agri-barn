@@ -63,8 +63,7 @@
       <dd>Has the <strong>Training dashboard</strong>: the Class Schedule and grading, Give Credit, the
         courses' training hours, building online courses, EPA 609, Training Articles, the Skill
         Stacks and their skills. For an AGCO dealer, also Training Settings (the dealer metric), the AGCO Development Map, the
-        Mock Schedule and AGCO's uploads. Approves forklift driving tests
-        before they count, and registers people for any class.</dd>
+        Mock Schedule and AGCO's uploads. Registers people for any class.</dd>
       <dt>Safety Manager</dt>
       <dd>Has the <strong>Safety dashboard</strong>: approves and publishes Safety Reports and is the only one
         who sees who sent them, writes the Safety Report form and each month's Safety Brief, keeps the
@@ -106,7 +105,6 @@
         <tr><td>Grade a class, give credit</td><td class="no">No</td><td class="no">No</td><td class="yes">Training Manager</td></tr>
         <tr><td>Sign off Skills</td><td class="no">No</td><td class="yes">Their locations' technicians</td><td class="yes">Anyone</td></tr>
         <tr><td>Record a forklift driving test</td><td class="yes">Yes, or only the chosen testers</td><td class="yes">Yes, or only the chosen testers</td><td class="yes">Yes, or only the chosen testers</td></tr>
-        <tr><td>Approve a driving test</td><td class="no">No</td><td class="no">No</td><td class="yes">Training Manager</td></tr>
         <tr><td>See forklift cards and crane qualifications</td><td class="yes">Their own</td><td class="yes">Their locations'</td><td class="yes">Everyone</td></tr>
         <tr><td>Remove a certification</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
         <tr><td>See DOT, welding, CPR and first aid cards</td><td class="yes">Their own</td><td class="yes">Their locations'</td><td class="yes">Everyone's</td></tr>
@@ -882,7 +880,7 @@
   <p><strong>Getting certified</strong> is three steps, in order: pass the online forklift course
     (in <a href="#centers">Online Courses</a>; retake it if you don't pass the quiz) or complete a forklift
     class your company holds, get the driving test done within 30 days of it, to the end of the 30th day, and
-    the Training Manager approves the test, which puts your card in place for three years. Which of the two
+    your card is in place as soon as a test you've passed is recorded, for three years. Which of the two
     opens the driving test is your company's choice: the one online course, and any
     in-person ones, ticked <strong>Finishing it opens the forklift driving test</strong> in the Course Catalog. A class
     counts once it's on your training record (completed on the Class Schedule, or given with Give Credit),
@@ -904,8 +902,7 @@
   <p><strong>Renew My Certification</strong> is there whenever you hold a card, in the Forklift Center and under
     your card, in the app and on the web page: when yours is running out, or when the company asks everyone through
     again (a new truck, say). It asks first, saying what renewing takes, then opens the online course (or, for a
-    class, says where to find the next one). It isn't offered while you're already part-way: during your 30 days, or
-    while a test waits for approval. Renewing early doesn't add time: the new card runs three years from the new
+    class, says where to find the next one). It isn't offered while you're already part-way, during your 30 days. Renewing early doesn't add time: the new card runs three years from the new
     driving test.</p>
   <p>On the web page and in the app, with the reminders. The driving test list already
     follows the rule on every build, because the database decides it.</p>
@@ -925,7 +922,7 @@
     <b>Who sees it</b>
     <p>Your card, your driving tests and their PDFs are seen by <strong>you</strong>, <strong>your location
       admins</strong> (on the Certification Report) and <strong>the owners</strong>. Whoever records a driving
-      test sees that test, and the Training Manager sees each one to approve it. A removal's reason is seen by
+      test sees that test. A removal's reason is seen by
       you and the owners.</p>
     <p>One thing is wider on purpose: the driving test's list of who is due a test, with their name, work email
       and the last day, is open to whoever can give one, and to admins and owners. That's everyone signed in,
@@ -1030,11 +1027,13 @@
     <li>Record it. The card lasts three years, which is the most OSHA allows. Your name
       goes on it as the evaluator, and the date they passed the online course is added. The test keeps its
       questions as they were worded that day, so changing them later never changes a test already recorded.</li>
-    <li>It's sent to the Training Manager for approval, and doesn't count until they
-      approve it.</li>
+    <li>It counts straight away: nobody has to approve it. Passed, their card is in place. Not passed, there's no
+      card, and someone who held one shows as <em>Not certified</em> until they pass a new test. The form says which,
+      and the person tested gets a notification: their card and until when, or what wasn't met and the last day they
+      can be tested again. For a test not passed their location's admins are told too, so a retest gets booked.</li>
   </ol>
   <p>The database applies the same rule, not just the list: a test for anyone outside their 30 days is
-    refused. A test that's turned down, or not passed, leaves them on the list for the rest of their 30 days.
+    refused. A test that isn't passed leaves them on the list for the rest of their 30 days.
     It checks the day too: a test can't be dated in the future, before they passed the course, or more than 30 days
     back, and the card always runs three years from the day of the test, whatever the phone or page says. Once
     recorded, a test's day, truck classes and result don't change.
@@ -1045,37 +1044,18 @@
     Tests recorded before the questions came in have four parts (inspection, use of controls, manoeuvring,
     driving with a load) and keep them.</p>
 
-  <h3>Approving driving tests</h3>
-  <p>A recorded driving test is <em>Awaiting approval</em> until the <strong>Training
-    Manager</strong> (a designation, set on the admin page's People tab) approves it.</p>
+  <h3>Who can give a driving test, and putting one right</h3>
   <ul class="plain">
-    <li>The Training Manager gets a notification when a test is recorded, and a count on
-      the Forklift Center, where <strong>Driving Tests to Approve</strong> lists each one:
-      who, when, by whom, the truck classes, how many questions were met, each one not met with what
-      to work on, anything else the evaluator wrote, and every question behind <em>Every question</em>.
-      The test's PDF has every question and answer too.</li>
-    <li>Each test also shows the <strong>online course behind it</strong>: when the person passed
-      it and how many minutes after starting, both timed by the database, and the course's own
-      clock. A pass under 10 minutes is flagged in amber, since a course reports its own pass:
-      check they really did it before approving. Someone who did a forklift class instead shows
-      <em>Forklift class completed</em> and its date, from their training record. <em>No online course pass
-      on record</em> means the database has no pass of the forklift course for that email.</li>
-    <li><strong>Approve</strong> makes the card valid. <strong>Not approved</strong> needs a
-      reason. Either way, whoever recorded the test is told by notification. Approving also tells the person
-      tested: their card and until when, or for a test not passed, what wasn't met and the last day they can be
-      tested again, which their location's admins are told too, so a retest gets booked. Approving a test not
-      passed puts it on record: someone who held a card shows as <em>Not certified</em> until they pass a new
-      test. <strong>Not approved</strong> is for a test that shouldn't count at all; they keep any card they had.</li>
-    <li>Someone who already holds a valid card keeps it while a new test waits. Their card
-      and the Certification Report say a new test is awaiting approval. Someone with no card
-      yet shows as <em>Awaiting approval</em> in the report.</li>
-    <li>Only the Training Manager decides, once per test; the database enforces it. To take
-      a card away later, an owner removes it.</li>
-    <li>Rows from the spreadsheet, and tests recorded before approval was added, count as
-      approved.</li>
+    <li>Anyone who signs in, until the Safety Manager chooses who on the Safety dashboard's <strong>Driving
+      Testers</strong> tab: whoever is forklift certified today, people by name, or both. A recorded test is a card
+      with nobody checking it after, so choosing is worth doing.</li>
+    <li>Each test keeps who gave it, when, and every question and answer. They're in its <strong>PDF</strong>, on the
+      <strong>Certification Report</strong> and the Safety dashboard's <strong>Forklift Certifications</strong>.</li>
+    <li>To take a card away, an owner <strong>removes</strong> it on the Certification Report, with a reason, and can
+      restore it.</li>
+    <li>Until December 2026 the Training Manager approved each test. One turned down then stays on record as
+      <em>Not approved</em> and never counts.</li>
   </ul>
-  <p>On the web page and in the app. The web page has the same
-    <strong>Driving Tests to Approve</strong> page in its Forklift Center.</p>
 
   <h3>Crane Center</h3>
   <p>Today's crane inspections, your Crane &amp; Rigging Qualification, where a lift plan is written,
@@ -2633,9 +2613,8 @@
         <tr><td>A lift plan is sent back</td><td>Whoever wrote it</td></tr>
         <tr><td>Someone replies to a support request</td><td>Whoever asked</td></tr>
         <tr><td>A technician finishes a skill level</td><td>That technician, and the owners</td></tr>
-        <tr><td>A driving test is recorded, or approved or turned down</td><td>The Training Manager, then whoever recorded it</td></tr>
-        <tr><td>Your driving test is approved</td><td>You: your card and until when, or, if you didn't pass, what wasn't met and the last day you can be tested again (or that you need the course again)</td></tr>
-        <tr><td>A driving test that wasn't passed is approved</td><td>The admins of that person's location, including any covering it: what wasn't met and until when they can be tested again</td></tr>
+        <tr><td>Your driving test is recorded</td><td>You: your card and until when, or, if you didn't pass, what wasn't met and the last day you can be tested again (or that you need the course again)</td></tr>
+        <tr><td>A driving test that wasn't passed is recorded</td><td>The admins of that person's location, including any covering it: what wasn't met and until when they can be tested again</td></tr>
         <tr><td>A crane fails its daily inspection</td><td>The admins at that location and the Safety Manager. It says which crane and what failed</td></tr>
         <tr><td>A Safety Report is sent</td><td>Every Safety Manager, to approve it, unless they sent it. Tapping it opens Safety Reports, and it adds one to the app icon's number</td></tr>
         <tr><td>Someone @mentions you in a post, a shout-out or a comment</td><td>Whoever's tagged. Tapping it opens the post on the Social tab</td></tr>
@@ -2673,7 +2652,7 @@
         <tr><td>Reminders</td><td>A nudge each morning when a list resets; on the 1st, this month's Safety Brief</td><td>On time</td></tr>
         <tr><td>Support requests</td><td>New requests and replies for your groups</td><td>Pushed, and after you open the app</td></tr>
         <tr><td>Crane Center</td><td>A plan awaiting you, yours sent back or approved; for admins, a crane at their location failing its daily inspection</td><td>Pushed, and after you open the app</td></tr>
-        <tr><td>Forklift Center</td><td>Two months and a week before your card expires; a week and a day before your driving test is due; driving tests waiting or decided</td><td>On time; pushed</td></tr>
+        <tr><td>Forklift Center</td><td>Two months and a week before your card expires; a week and a day before your driving test is due; how your driving test went</td><td>On time; pushed</td></tr>
         <tr><td>Fleet Center</td><td>A weekly check of a vehicle at your location that found something needing attention. Admins and owners only</td><td>Pushed</td></tr>
         <tr><td>My Certifications</td><td>30 days and a week before a certification you've added expires (a DOT medical card, welding, CPR, first aid or any other), and on the day; the same for your crane and rigging qualification if it expires</td><td>On time</td></tr>
         <tr><td>Safety Reports</td><td>A report sent for you to approve. Safety Managers only</td><td>Pushed</td></tr>
@@ -2745,7 +2724,7 @@
         <tr><td>Groups &amp; Locations</td><td>Add, rename, reorder, switch off or delete groups and locations, and set each location's time zone. Switching one off takes it out of the pick lists but leaves everything already recorded against it. A location that people, lift plans or events belong to can't be deleted. <b>Other names</b> are the other names an upload or Microsoft 365 uses for a location: a person's location there finds its location here by the location's name, its id (made from the name it was first given) or any of these. Renaming a location adds its old name by itself. Each location says how many on the People list it covers, and a location name nothing answers to is named at the top, to be added</td></tr>
         <tr><td>People list</td><td>The first page under <b>People</b>, in the Cab look, with tiles for who's here, who has no account yet, who was added by hand and who's left. Under the list, <b>From Microsoft 365</b>, once that's connected: it checks what Microsoft's directory would change, updates the list, and does it every night. Otherwise <b>Add someone by hand</b> and the <b>Bulk upload</b>: a sheet to download, fill in and upload to add everyone at once, which shows what it would change first and never takes anyone off; <b>Remove</b> beside a person does that. Whichever keeps the list, Training Status's people follow it. Everyone who works here, how it's kept up to date, join slips and password slips, and whether leavers' accounts are switched off by themselves. Everything about it is in <a href="#people">Bringing people in</a></td></tr>
         <tr><td>Company</td><td>The company's name, as everyone sees it across the app and the web page, and its legal name, printed at the foot of PDFs and in the forklift evaluation's wording. The app's two logos: one in colour for its sign-in screens, and one drawn in white on its red headers and certificates, each a PNG of up to 1 MB, best with a clear background; without one, the app shows the company's name in type. <b>Home photo</b>: a JPEG or PNG of up to 3 MB behind the home page, in the app and on the web page; without one, Agri-Barn's evening sky. No company's logos or photos are built into the app. The app picks up a change the next time its home page opens, and its sign-in screen shows the last company signed in on that phone (Agri-Barn on a phone that's never known one). <b>IT tickets</b>: the address the Support Center's <em>Submit an IT Ticket</em> emails; empty hides the card. <b>Fiscal year</b>: the month it starts, for programs tracked over the fiscal year (January is the calendar year). The Training Center's mission is on the Training dashboard's Training Articles. <b>Microsoft 365</b>: connecting it, and Microsoft sign-in on or off (see <a href="#people">Bringing people in</a>). <b>Motive</b>: connecting the company's Motive fleet account, or disconnecting it, which deletes every location from it (see <a href="#fleet">Fleet Center</a>). <b>What Agri-Barn's platform did here</b>: everything the platform owner did in the company, each visit with why they came</td></tr>
-        <tr><td>Features</td><td>What the company uses, a switch for each, under the Center it's in. Every company has these until an owner switches one off: <b>Crane qualification</b> (the qualification card, who's qualified, Required Crane Operators and Crane Qualifications; lift plans and crane inspections stay), <b>Rigging calculators</b> (the Crane Center's Rigging Calculators), <b>Forklift certification</b> (cards, the course and the driving test, Driving Tests to Approve, the Certification Report, and the Safety dashboard's Forklift Certifications, Driving Tests Due, Required Forklift Operators, Driving Test and Driving Testers; the daily forklift inspections stay), <b>Safety Desk</b> (the monthly Safety Brief and its reminder), <b>Safety Reports</b> (sending and reading them, and their reminder), <b>Support requests</b> and <b>Special tools</b> in the Support Center, and Social's <b>Communities</b>, <b>Fitness Challenge</b> and <b>Trivia</b>. Switched off, it comes off the app and the web page for everyone at the company: its cards, pages, dashboard tabs, counts, reminders and messages, and it isn't offered to a new Custom Program. Every Center stays, and nothing is deleted: switch it back on and it's all there. <b>Extras</b> are off until switched on: <b>AGCO dealer</b> and the <b>Apparel tab</b>. Phones pick up a change the next time the app's home page opens</td></tr>
+        <tr><td>Features</td><td>What the company uses, a switch for each, under the Center it's in. Every company has these until an owner switches one off: <b>Crane qualification</b> (the qualification card, who's qualified, Required Crane Operators and Crane Qualifications; lift plans and crane inspections stay), <b>Rigging calculators</b> (the Crane Center's Rigging Calculators), <b>Forklift certification</b> (cards, the course and the driving test, the Certification Report, and the Safety dashboard's Forklift Certifications, Driving Tests Due, Required Forklift Operators, Driving Test and Driving Testers; the daily forklift inspections stay), <b>Safety Desk</b> (the monthly Safety Brief and its reminder), <b>Safety Reports</b> (sending and reading them, and their reminder), <b>Support requests</b> and <b>Special tools</b> in the Support Center, and Social's <b>Communities</b>, <b>Fitness Challenge</b> and <b>Trivia</b>. Switched off, it comes off the app and the web page for everyone at the company: its cards, pages, dashboard tabs, counts, reminders and messages, and it isn't offered to a new Custom Program. Every Center stays, and nothing is deleted: switch it back on and it's all there. <b>Extras</b> are off until switched on: <b>AGCO dealer</b> and the <b>Apparel tab</b>. Phones pick up a change the next time the app's home page opens</td></tr>
       </tbody>
     </table>
   </div>
@@ -2896,13 +2875,13 @@
           iPhone's Voice Memos app records, up to 40 MB — <b>Choose a recording</b>, with <b>Replace</b> and <b>Remove</b>), how many minutes before the questions open, how many right answers pass, and the questions — each multiple choice with four answers, or true or false, with the right answer picked. Keep one as a draft, or write next month's ahead: everyone sees a published brief from the 1st of its month. Edit or delete briefs. <b>Reuse</b> copies an old brief — reading, questions and answers — to the next free month as a draft, for everyone to take again; the old month keeps its results. Choose the monthly reminder that ticks itself when someone passes</td></tr>
         <tr><td>Forklift Certifications</td><td><b>Starting certifications</b> comes first, for a company new to Agri-Barn: <b>Download the sheet</b>, fill in a row for each forklift card people already hold (name, employee number or work email, truck classes as numbers 1 to 7, like <em>4, 5</em>, so nobody has to type a roman numeral, the day they were evaluated, the expiry, left empty for three years on, and who evaluated them) and upload it. Each row is checked first and shown before anything is saved: who it is on the People list (by employee number, work email, then a name only one person has), its classes and dates, a missing work email filled in from the People list, an expired card flagged, and any row that can't go in with why (no name or date, a class that isn't 1 to 7, a future evaluation). <b>Upload</b> saves the rows that can. From then on every card, new or renewed, comes from a driving test in the Forklift Center. Uploading again replaces the starting list and nothing else; <b>Download the starting list</b> gives it back to correct. Owners only. Below it: see who's current, expiring, expired or removed, and download anyone's test as a PDF</td></tr>
         <tr><td>Driving Tests Due</td><td>Everyone who passed the forklift course (the online course, or a class that counts for the driving test) and hasn't had their driving test; someone with no account is listed from their training record, at their Training Status location. <b>Waiting for a test</b> lists them soonest deadline first, with their location, email, the day they passed, their last day and the days left (red in the last three). <b>30 days ran out</b> lists those who missed it and need to take the course again. <b>Card expiring</b> lists people whose card runs out in the next 60 days and who haven't started renewing (no course passed since, no test waiting). Pick a location to narrow either list. <b>Email all</b> opens one email with everyone shown in BCC, as the Safety Desk does; <b>Copy the addresses</b> too. The menu shows how many are waiting</td></tr>
-        <tr><td>Required Forklift Operators</td><td>The people who must hold a forklift certification — everyone who drives one. The other reports start from the cards, so someone who drives a forklift without ever being certified shows up only here. <b>Only the Safety Manager</b> changes it. <b>Required by job</b> has three boxes, <b>Every technician</b>, <b>Every parts person</b> and <b>Every salesperson</b> (as Admin → People → Jobs counts them), each saying how many have that job: tick one and everyone with it is on the list, marked <em>Required as a technician</em> (or a parts person, or a salesperson) with a <em>By job</em> tag instead of Remove. It keeps itself up to date: someone who becomes a technician, by a bulk upload, the Microsoft sync or a title mapped on Jobs, is required straight away, and someone who moves to another job comes off. Untick it and only the people it put there come off. To require someone by name, search the People list in the box below and press <b>Require</b>, and add a note on what they drive; whoever you add by hand stays, whatever their job. Each person shows their status from their newest card: certified (and until when), expiring, waiting for approval, expired, or not certified at all, with a driving test due date if they've passed the online course. <b>Not certified</b> lists the ones who can't drive yet; <b>Email all</b> writes to them in BCC. The menu shows how many aren't certified, the Overview flags them, and their location's admin sees them first on the Location Dashboard. <b>Remove</b> takes someone off the list; their records stay</td></tr>
+        <tr><td>Required Forklift Operators</td><td>The people who must hold a forklift certification — everyone who drives one. The other reports start from the cards, so someone who drives a forklift without ever being certified shows up only here. <b>Only the Safety Manager</b> changes it. <b>Required by job</b> has three boxes, <b>Every technician</b>, <b>Every parts person</b> and <b>Every salesperson</b> (as Admin → People → Jobs counts them), each saying how many have that job: tick one and everyone with it is on the list, marked <em>Required as a technician</em> (or a parts person, or a salesperson) with a <em>By job</em> tag instead of Remove. It keeps itself up to date: someone who becomes a technician, by a bulk upload, the Microsoft sync or a title mapped on Jobs, is required straight away, and someone who moves to another job comes off. Untick it and only the people it put there come off. To require someone by name, search the People list in the box below and press <b>Require</b>, and add a note on what they drive; whoever you add by hand stays, whatever their job. Each person shows their status from their newest card: certified (and until when), expiring, expired, or not certified at all, with a driving test due date if they've passed the online course. <b>Not certified</b> lists the ones who can't drive yet; <b>Email all</b> writes to them in BCC. The menu shows how many aren't certified, the Overview flags them, and their location's admin sees them first on the Location Dashboard. <b>Remove</b> takes someone off the list; their records stay</td></tr>
         <tr><td>Lift Plans</td><td>Every plan, sortable by submitter. <b>Open</b> shows one in full, where it's approved or sent back; <b>PDF</b> downloads it</td></tr>
         <tr><td>Required Crane Operators</td><td>The same list for the Crane &amp; Rigging Qualification: the people who must hold it — anyone who runs a crane or rigs a lift. The crane reports start from the course, so someone doing the work without ever taking it shows up only here. <b>Only the Safety Manager</b> changes it, the same way: <b>Every technician</b>, <b>Every parts person</b> and <b>Every salesperson</b> under <b>Required by job</b>, kept up to date by themselves, and anyone else by name, with a note on which crane or what they lift. Each person shows their status from the course: qualified (and until when, if it expires), running out in the next 60 days, expired, removed, or not qualified because they haven't taken it. Requiring someone doesn't qualify them; only the course does. <b>Not qualified</b> lists the ones who can't do the work yet; <b>Email all</b> writes to them in BCC. The menu shows how many aren't qualified, the Overview flags them under Lift plans, and their location's admin sees them first on the Location Dashboard, on the web page and in the app. <b>Remove</b> takes someone off the list; their qualification stays as it is</td></tr>
         <tr><td>Crane Qualifications</td><td>Everyone on the People list and where they stand on the Crane &amp; Rigging Qualification: qualified, expiring in the next 60 days, expired, removed, or not taken, with the date they completed it, when it runs out, and whether they're on the required list. Counts across the top. Click any column to sort by it, again to reverse it; search by name, location or job; narrow it to one location, or tick <b>Technicians</b>, <b>Parts</b> or <b>Sales</b> (the count across the top of who hasn't taken it follows what's ticked, technicians when nothing is); and pick a status (<b>Has taken it</b> to start, or <b>Required, not qualified</b>, <b>Not taken</b>, <b>Everyone</b> and so on). Each person's location is the one their location on the People list answers to, with that name beside it when it differs. <b>Remove</b> and <b>Restore</b> are the Crane Center's. <b>Download spreadsheet</b> saves what's showing as a CSV</td></tr>
         <tr><td>Forklift Inspection</td><td>The daily forklift inspection: add, reword, reorder, hide or delete items, each with how to check it shown under it, and tick the classes of forklift it's for (I to VII; none ticked for all), with how many items each class is asked. Each is answered OK or Problem, and a Problem tags the forklift out of service. Rewording or deleting one never changes an inspection already signed off</td></tr>
         <tr><td>Driving Test</td><td><b>Missed most</b> comes first: from every driving test recorded against the questions and not turned down, how many tests and how many passed, then each question with how often it was asked and not met, the most-missed at the top (the ten missed most; <b>Show every question</b> for the rest). Pick a location (where the person tested works) and the last 12 months or every test. Below it, the forklift driving test's questions: add, reword, reorder, hide or delete them, each under a part of the test (Before driving, Controls, Traveling…; type a new one to start a part), with what to look for shown under it, and tick the classes of truck it's for (I to VII; none ticked for all), with how many questions each class is asked. Whoever gives the test marks each Met or Not met, and a test is passed only with every one met. Rewording or deleting one never changes a test already recorded</td></tr>
-        <tr><td>Driving Testers</td><td>Who can give a forklift driving test. With nothing chosen, anyone who signs in can. <b>Only the Safety Manager</b> changes it. Tick <b>Anyone who's forklift certified</b> and it's whoever holds a card that's good today, kept up by itself: someone new counts once their card is approved, and someone whose card runs out or is removed stops until they have a good one. <b>Add someone by name</b> picks anyone with an account, certified or not. Use either or both: either is enough. The line at the top says how many people can give a test right now, and warns in red when nobody can (the box ticked while nobody is certified yet, say). The list below shows each one with their location and whether they're certified; <b>Remove</b> takes off someone added by name, and <em>By card</em> marks someone there because of their card. Everyone else loses Forklift Driving Test from their Forklift Center, owners included, and a test from them isn't saved. Taking off the last one opens it to anyone again, and it says so first. Someone whose account is switched off or deleted stays on the list, so it never opens by accident</td></tr>
+        <tr><td>Driving Testers</td><td>Who can give a forklift driving test. With nothing chosen, anyone who signs in can. <b>Only the Safety Manager</b> changes it. Tick <b>Anyone who's forklift certified</b> and it's whoever holds a card that's good today, kept up by itself: someone new counts once they've passed a driving test, and someone whose card runs out or is removed stops until they have a good one. <b>Add someone by name</b> picks anyone with an account, certified or not. Use either or both: either is enough. The line at the top says how many people can give a test right now, and warns in red when nobody can (the box ticked while nobody is certified yet, say). The list below shows each one with their location and whether they're certified; <b>Remove</b> takes off someone added by name, and <em>By card</em> marks someone there because of their card. Everyone else loses Forklift Driving Test from their Forklift Center, owners included, and a test from them isn't saved. Taking off the last one opens it to anyone again, and it says so first. Someone whose account is switched off or deleted stays on the list, so it never opens by accident</td></tr>
         <tr><td>Crane Inspection</td><td>The daily crane inspection: add, reword, reorder, hide or delete items, each with how to check it shown under it, and tick the kinds of crane it's for (bridge, service truck; none ticked for both). Each is answered OK or Problem, and a Problem tags the crane out of service. Keep it short: it's done every day. Rewording or deleting one never changes an inspection already signed off</td></tr>
         <tr><td>Safety Data Sheets</td><td>Drop in any number of SDS PDFs at once, check the product names, and upload. A name already in the library replaces that sheet, so new revisions go in the same way. Rename, open, replace or delete sheets in the library</td></tr>
       </tbody>
@@ -3301,8 +3280,7 @@
   <p>An uploaded online course reports its own pass, as any SCORM course does, and the database stamps the date, so
     nobody can type it in or move it. A course made on the web page goes further: the database keeps its right
     answers and marks the test itself, so the answers never reach anyone's phone or computer and only a real
-    pass is recorded. For the forklift course, the Training Manager also sees how long each
-    pass took before approving the driving test (see <em>Approving driving tests</em>).</p>
+    pass is recorded.</p>
 
   <h3>Uploaded courses are kept apart</h3>
   <p>A SCORM course is a small program somebody else wrote, so it doesn't run on agri-barn.com, where you're signed in. It

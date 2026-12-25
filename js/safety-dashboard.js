@@ -131,8 +131,7 @@ function sxForklift() {
     certified: rows.filter(x => x.cls === "b-current").length,
     expiring: rows.filter(x => x.cls === "b-expiring").sort((a, b) => String(a.r.expiration_date).localeCompare(String(b.r.expiration_date)))
       .map(x => ({ name: x.r.operator_name || x.r.email || "Someone", days: days(x.r) })),
-    expired: rows.filter(x => x.cls === "b-expired").length,
-    waiting: pendingTests().length
+    expired: rows.filter(x => x.cls === "b-expired").length
   };
 }
 
@@ -287,7 +286,6 @@ function renderSafetyOverview() {
         ${fork.expiring.length ? `<h4>Running out soonest</h4><div class="sx-list">${fork.expiring.slice(0, 5).map(x =>
           `<div><span>${esc(x.name)}</span><b>${x.days} day${x.days === 1 ? "" : "s"}</b></div>`).join("")}</div>`
           : `<p class="sx-empty">Nobody's card runs out in the next 60 days.</p>`}
-        ${fork.waiting ? `<p class="sx-sub">${fork.waiting} driving test${fork.waiting === 1 ? "" : "s"} waiting for the Training Manager.</p>` : ""}
         ${(n => n ? `<button type="button" class="sx-attn-row red" data-sx-go="fkrequired" style="margin-top:8px">${icon("forklift", 16)}<span>${n} required forklift operator${n === 1 ? " isn't" : "s aren't"} certified</span></button>` : "")(reqNotMet("forklift").length)}
       </section>`}
 
@@ -766,7 +764,6 @@ function fkReqStatus(row) {
     const [label, cls] = certStatusNow(card);
     if (cls === "b-current") return { label: `Certified until ${fmtDate(card.expiration_date)}`, tone: "ok", met: true, card };
     if (cls === "b-expiring") return { label: `Certified · ${label.replace(/^Expiring · /, "")} left`, tone: "warn", met: true, card };
-    if (cls === "b-pending") return { label: "Test waiting for approval", tone: "warn", met: false, card };
     if (due) return { label: `${label} · driving test due by ${fmtDate(due.last_day)}`, tone: "bad", met: false, card };
     return { label: label === "Expired" ? `Expired ${fmtDate(card.expiration_date)}` : label, tone: "bad", met: false, card };
   }

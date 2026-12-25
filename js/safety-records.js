@@ -169,7 +169,7 @@ const srecStripe = (x) => x.missing.length || x.flags.length ? "amber" : x.accou
 const srecNoAccount = (x) => x.left ? "No account on file" : "No account yet";
 const srecStripeBriefs = (x) => x.missing.length ? "amber" : x.passed.length ? "green" : "slate";
 const srecBriefWord = (x) => x.missing.length ? `${x.missing.length} not passed` : x.passed.length ? "All passed" : x.account ? "None to take" : srecNoAccount(x);
-const srecCertWord = (cell) => ({ ok: "Current", warn: "Expiring", wait: /^Awaiting/.test(cell.text) ? "Waiting" : "Not certified", none: "None" })[cell.tone] || (/^Removed/.test(cell.text) ? "Removed" : "Expired");
+const srecCertWord = (cell) => ({ ok: "Current", warn: "Expiring", wait: "Not certified", none: "None" })[cell.tone] || (/^Removed/.test(cell.text) ? "Removed" : "Expired");
 const srecCertText = (cell) => cell.text ? [cell.text, cell.sub].filter(Boolean).join(" · ") : "None";
 
 // ---- on screen ------------------------------------------------------------------------------
@@ -360,7 +360,7 @@ function srecHelpHtml() {
       "A report belongs to <b>whoever sent it</b>. The people named in one aren't counted, because a report keeps only their names, and a name can't say for certain who someone is. To find reports about someone, look through Reports.",
       "<b>Open</b> goes to the full report. It's offered for the newest 1,000; older ones are still listed and counted."]],
     ["Certifications", [
-      has.forklift && "<b>Forklift</b> is their newest card: good until its date, the days left once it's within 60, expired, or removed. Someone with no card whose driving test is waiting for approval, or wasn't passed, shows that instead.",
+      has.forklift && "<b>Forklift</b> is their newest card: good until its date, the days left once it's within 60, expired, or removed. Someone whose newest driving test wasn't passed shows as not certified.",
       has.crane && "<b>Crane &amp; rigging</b> comes from credit for a course the Course Catalog counts toward the qualification, and lasts as many months as that course says. The days left show once it's within 60.",
       "<b>CPR</b> and <b>First Aid</b> are what people add themselves under My Certifications, with the days left once it's within 30. <b>None</b> means they haven't added one, which isn't proof they don't hold it."]],
     ["A location's totals and colors", [

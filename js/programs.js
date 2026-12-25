@@ -833,7 +833,7 @@ const PROG_COLLECT = {
     const add = (x, name, location, from, until, what) =>
       spans.push({ person: x, name: x ? x.name : name || "Someone", location: x ? x.location : location || null, from: from || null,
         until: until || null, at: from || null, what, facet: what, value: 1 });
-    if (kind === "forklift") approvedCerts().filter(c => c.passed_driving !== false).forEach(c => {
+    if (kind === "forklift") countedCerts().filter(c => c.passed_driving !== false).forEach(c => {
       const x = ctx.find(null, c.email, null) || (!c.email ? ctx.byName(c.operator_name) : null);
       add(x, c.operator_name, null, pgDay(c.evaluation_date), pgDay(c.expiration_date), "Forklift certification");
     });

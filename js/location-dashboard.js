@@ -139,8 +139,7 @@ function lxFigures(loc) {
     certified: cards.filter(x => x.st[1] === "b-current"),
     expiring: cards.filter(x => x.st[1] === "b-expiring").sort((a, b) => String(a.r.expiration_date).localeCompare(String(b.r.expiration_date))),
     expired: cards.filter(x => x.st[0] === "Expired"),
-    removed: cards.filter(x => x.st[0] === "Removed"),
-    waiting: cards.filter(x => x.st[1] === "b-pending")
+    removed: cards.filter(x => x.st[0] === "Removed")
   };
   const testsDue = evalPeople.filter(p => atLocation(p.email, p.name));
   // The Safety Manager's required operators here, forklift (0100) and crane
@@ -418,12 +417,12 @@ function renderLocationOverview() {
         ${lxDrops(
           operators("fk-required", required, reqNot, "certified"),
           cards.length && lxDrop("fk-cards", "slate", cards.length, cards.length === 1 ? "person with a card" : "people with a card",
-            list([...fk.expired, ...fk.expiring, ...fk.waiting, ...fk.removed, ...fk.certified].map(x =>
+            list([...fk.expired, ...fk.expiring, ...fk.removed, ...fk.certified].map(x =>
               line(x.name, (x.r.truck_classes || []).join(", "),
                 x.st[0] === "Expired" ? `expired ${fmtDate(x.r.expiration_date)}`
                 : x.st[1] === "b-expiring" ? `${fkDays(x.r)} days left`
                 : x.st[1] === "b-current" ? `until ${fmtDate(x.r.expiration_date)}` : esc(x.st[0]).toLowerCase(),
-                x.st[1] === "b-current" ? "ok" : x.st[1] === "b-expiring" || x.st[1] === "b-pending" ? "warn" : "bad")))),
+                x.st[1] === "b-current" ? "ok" : x.st[1] === "b-expiring" ? "warn" : "bad")))),
           testsDue.length && lxDrop("fk-tests", "slate", testsDue.length, `due a driving test, online course passed`,
             list(testsDue.map(p => line(p.name, "", p.last_day ? `by ${esc(fmtDate(p.last_day))}` : "due", "warn")))))}
         ${cards.length ? "" : `<p class="sx-empty">Nobody at ${esc(name)} has a forklift card on record.</p>`}
@@ -775,11 +774,11 @@ function lxReportPdf(loc) {
     subhead("Everyone with a card");
   }
   {
-    const [rows, tones] = toned([...f.fk.expired, ...f.fk.expiring, ...f.fk.waiting, ...f.fk.removed, ...f.fk.certified].map(x => [[x.name,
+    const [rows, tones] = toned([...f.fk.expired, ...f.fk.expiring, ...f.fk.removed, ...f.fk.certified].map(x => [[x.name,
       (x.r.truck_classes || []).join(", ") || "-",
       x.st[0] === "Expired" ? `Expired ${fmtDate(x.r.expiration_date)}` : x.st[1] === "b-expiring" ? `${f.fkDays(x.r)} days left`
         : x.st[1] === "b-current" ? `Until ${fmtDate(x.r.expiration_date)}` : x.st[0]],
-      x.st[1] === "b-current" ? green : x.st[1] === "b-expiring" || x.st[1] === "b-pending" ? amber : red]));
+      x.st[1] === "b-current" ? green : x.st[1] === "b-expiring" ? amber : red]));
     table([["Name", 200], ["Truck classes", 150], ["Status", CW - 350]], rows,
       { bold: 0, color: (row, i) => i === 2 ? tones.get(row) : null, empty: `Nobody at ${f.name} has a forklift card on record.` });
   }

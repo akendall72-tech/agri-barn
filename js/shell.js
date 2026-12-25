@@ -158,9 +158,8 @@ function tileCount(id) {
   if (id === "social") return companyHas("communities") ? cmUnseenCount() : 0;
   // For a Safety Manager, the reports waiting for their approval.
   if (id === "safety") return isSafetyManager() && companyHas("safety_reports") ? srReports.filter(srPending).length : 0;
-  // Driving tests waiting on the Training Manager, and the forklifts at your
-  // location still to be inspected today (0171).
-  if (id === "forklift") return (isTrainingManager() && companyHas("forklift_certification") ? pendingTests().length : 0) + fiDueHere().length;
+  // The forklifts at your location still to be inspected today (0171).
+  if (id === "forklift") return fiDueHere().length;
   // The vehicles you drive that need a check, a service or new tires.
   if (id === "fleet") return fvAttentionCount();
   // Lift plans waiting on you, and the cranes at your location still to be
@@ -184,7 +183,7 @@ const FLEET_PAGES = ["fleetvehicle", "fleethistory", "fleetform"];
 const CRANE_PAGES = ["liftplan", "liftplanform", "liftplanstart", "liftplanstandards", "crane", "craneinspect", "craneform",
   "rigcalcs", "rigcalc"];
 // The Forklift Center's: the driving test pages, a forklift, its inspection, and its form (0171), and the load center calculator.
-const FORKLIFT_PAGES = ["certreport", "evaltest", "approvals", "fktruck", "fkinspect", "fkform", "loadcenter"];
+const FORKLIFT_PAGES = ["certreport", "evaltest", "fktruck", "fkinspect", "fkform", "loadcenter"];
 
 // The pages of the features an owner can switch off (0176), and the Center
 // each falls back to when it's off, from an old link or a stale button.
@@ -196,7 +195,6 @@ const FEATURE_PAGES = {
   requests: ["support_requests", "support"], request: ["support_requests", "support"], newrequest: ["support_requests", "support"],
   tools: ["special_tools", "support"], tool: ["special_tools", "support"], toolform: ["special_tools", "support"],
   certreport: ["forklift_certification", "forklift"], evaltest: ["forklift_certification", "forklift"],
-  approvals: ["forklift_certification", "forklift"],
   rigcalcs: ["rigging_calculators", "rigging"], rigcalc: ["rigging_calculators", "rigging"]
 };
 
@@ -373,13 +371,10 @@ const VIEWS = {
          true)
     + forkliftCourseCard()
     + certificationCard()
-    + linkGrid((isTrainingManager() ? linkCard({ title: `Driving Tests to Approve${pendingTests().length ? ` (${pendingTests().length})` : ""}`,
-        sub: pendingTests().length ? "A test only counts once you approve it." : "Nothing waiting.", view: "approvals",
-        tint: "amber", icon: "safety" }) : "")
-      // The report is a location admin's or an owner's (0095); anyone else
-      // would only find themselves, and their card is above. The driving test
-      // is for whoever can give one (0191): everyone, unless some are chosen.
-      + FORKLIFT_LINKS.filter(l => (!l.adminOnly || isAdmin()) && (!l.testersOnly || canGiveTest())).map(linkCard).join(""))
+    // The report is a location admin's or an owner's (0095); anyone else
+    // would only find themselves, and their card is above. The driving test
+    // is for whoever can give one (0191): everyone, unless some are chosen.
+    + linkGrid(FORKLIFT_LINKS.filter(l => (!l.adminOnly || isAdmin()) && (!l.testersOnly || canGiveTest())).map(linkCard).join(""))
     // The daily inspections, as the Crane Center's (0171).
     + fiSectionHtml())
     // Last, and for everyone on a forklift: what a load farther out on the
@@ -387,8 +382,6 @@ const VIEWS = {
     + `<h2 class="group-title">Tools</h2>` + linkGrid(linkCard({ title: "Load Center Calculator", view: "loadcenter", tint: "green", icon: "ruler",
         sub: "The capacity on the plate, worked out for a load whose center sits farther out on the forks." })),
   loadcenter: () => loadCenterView(),
-
-  approvals: () => approvalsView(),
 
   support: () => supportView(),
   requests: () => requestsView(),
@@ -504,7 +497,6 @@ const pageTitle = (id) => (FEATURES.find(f => f.id === id) || COMPANY_PAGES.find
        liftplanform: { title: lpDraft && lpDraft.editing ? "Edit Lift Plan" : "New Lift Plan" },
        liftplanstart: { title: "New Lift Plan" }, liftplanstandards: { title: "Standard Plans" },
        rigcalcs: { title: "Rigging Calculators" }, rigcalc: { title: rcCalc(rcOpen).title },
-       approvals: { title: "Driving Tests to Approve" },
        requests: { title: "Support Requests" },
        event: { title: (companyEvents.find(e => e.id === openEventId) || {}).title || "Event" },
        events: { title: "Event Center" }, community: { title: "Company" }, fitness: { title: "Fitness Challenge" },

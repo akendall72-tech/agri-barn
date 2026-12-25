@@ -6,9 +6,9 @@
 // Safety dashboard's Driving Test tab, each under a part of the test and for
 // some classes of truck or all. Each is marked Met or Not met; a test is
 // passed only with every one met, which the database works out (0172), and it
-// keeps the questions as worded that day. Also the test's PDF, and a recorded
-// test's result for the Training Manager approving it. The app records the
-// same test: ForkliftEvaluationFormView.swift.
+// keeps the questions as worded that day. It counts as soon as it's recorded
+// (0202). Also the test's PDF. The app records the same test:
+// ForkliftEvaluationFormView.swift.
 
 // The classes on a certification card, in OSHA's order.
 const EVAL_CLASSES = ["Class I", "Class II", "Class III", "Class IV",
@@ -78,7 +78,7 @@ function evalParts(cert) {
 // together, and give new wording a new version, which each test records
 // (migration 0071).
 const EVALUATOR_TERMS = {
-  version: "2026-09-30",
+  version: "2026-12-24",
   // Read when shown, so they carry the company's name as it is now (0133).
   get intro() {
     return `This evaluation becomes part of ${companyLegal()}'s operator certification record under the `
@@ -115,7 +115,7 @@ const EVALUATOR_TERMS = {
      "29 CFR 1910.178(l)(1)(i)"],
     ["Certification record",
      "Your name and the date will be recorded as the evaluator on this certification, and the result "
-     + "takes effect only when approved by the Training Manager. An evaluation is valid for no more than "
+     + "takes effect as soon as you record it. An evaluation is valid for no more than "
      + "three years. Re-evaluation is required sooner if the operator is observed operating unsafely, is "
      + "involved in an accident or near-miss, is assigned a different type of truck, or workplace "
      + "conditions change.",
@@ -321,7 +321,7 @@ function evalTally() {
   verdict.innerHTML = !asked.length ? ""
     : !done ? `${icon("clock", 20)}<span><b>${asked.length - marked} to go</b>Mark every question Met or Not met. A test is passed only with every one met.</span>`
     : passed ? `${icon("checkCircle", 20)}<span><b>Passed</b>Every part met. This issues a certification card, valid until
-        ${esc(usDate(evalExpiry($("evalDate").value)))}, once the Training Manager approves the test.</span>`
+        ${esc(usDate(evalExpiry($("evalDate").value)))}, as soon as you record it.</span>`
     : `${icon("warning", 20)}<span><b>Not passed</b>${missed} not met, so no card is issued. They can be tested again within their 30 days.</span>`;
 
   const save = $("evalSave");
@@ -386,12 +386,12 @@ async function saveEvaluation(button) {
     evalPeople = eligible.data.filter(r => (r.email || "").toLowerCase() !== mine);
   }
   renderCerts();
-  // The Training Manager is told there's a test to approve.
+  // The person tested is told, and for a test not passed, their location's admins.
   if (saved && saved[0]) notify("forklift_evaluation", saved[0].id);
   // Back to the statement: the next test is accepted afresh.
   evalNotice = passed
-    ? `Sent for approval. ${chosen.name}'s card will run until ${usDate(row.expiration_date)} once the Training Manager approves it.`
-    : `Recorded. ${chosen.name} hasn't passed, so no card is issued. It goes on record once the Training Manager approves it.`;
+    ? `Recorded. ${chosen.name}'s card is in place, and runs until ${usDate(row.expiration_date)}.`
+    : `Recorded. ${chosen.name} hasn't passed, so no card is issued. They can be tested again within their 30 days.`;
   evalAgreed = null;
   showView("evaltest");
 }
@@ -439,27 +439,6 @@ document.addEventListener("input", (event) => {
   const note = event.target.closest && event.target.closest("[data-dt-note]");
   if (note) evalState.notes[note.dataset.dtNote] = note.value;
 });
-
-// ---- a recorded test, for the Training Manager approving it ------------------------------------
-
-// How many were met, the ones that weren't with what to work on, and every
-// question behind a fold. A test from before 0172 shows its four parts.
-function evalResultHtml(cert) {
-  const parts = evalParts(cert);
-  const mark = (p) => `<li class="${p.met === true ? "met" : "not"}">${icon(p.met === true ? "check" : "close", 14)}<span>${esc(p.label)}${
-    p.note ? `<small>${esc(p.note)}</small>` : ""}</span></li>`;
-  if (!Array.isArray(cert.test_items)) return `<ul class="dt-marks">${parts.map(mark).join("")}</ul>`;
-  const missed = parts.filter(p => p.met !== true);
-  return `<div class="dt-result">
-      <div class="dt-result-line ${missed.length ? "bad" : "ok"}">${icon(missed.length ? "warning" : "checkCircle", 15)}
-        ${parts.length - missed.length} of ${parts.length} met${missed.length ? `, ${missed.length} not` : ""}</div>
-      ${missed.length ? `<ul class="dt-marks">${missed.map(mark).join("")}</ul>` : ""}
-      ${cert.test_notes ? `<p class="dt-said">${esc(cert.test_notes)}</p>` : ""}
-      <details class="dt-all"><summary>Every question (${parts.length})</summary>
-        ${evalSections(parts).map(([part, list]) => `<h4>${esc(part)}</h4><ul class="dt-marks">${list.map(mark).join("")}</ul>`).join("")}
-      </details>
-    </div>`;
-}
 
 // ---- the PDF ---------------------------------------------------------------------------------
 
