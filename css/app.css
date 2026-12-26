@@ -2701,6 +2701,20 @@ table.cq-table { margin: 0; min-width: 760px; }
 .page-banner span { flex: 1; min-width: 0; }
 .page-banner button { margin: 0; flex: none; }
 .page-banner button.ghost { color: #fff; background: transparent; border-color: rgba(255,255,255,.25); padding: 6px 11px; }
+/* The "?" in the corner of every page (help.js): the Field Guide, at the part
+   about what's on screen. Under the menu, a photo opened large and the
+   messages along the bottom; the pages' own padding keeps their last line clear of it. */
+.help-dot { position: fixed; z-index: 25; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; text-decoration: none;
+  font: 700 18px/1 var(--font-cab); color: #fff;
+  background: linear-gradient(var(--cab-top), var(--cab-bottom)); border: 1px solid var(--cab-edge); box-shadow: 0 3px 10px rgba(20,28,34,.3); }
+.help-dot:hover { background: var(--red); border-color: var(--red); }
+.help-dot:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+/* Up out of the way of a bar along the bottom. */
+body.visiting .help-dot { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+body:has(.page-banner) .help-dot { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 960px) { .cg-bar { padding-right: 66px; } }
+@media print { .help-dot { display: none; } }
 .app-version { margin: 18px 10px 0; color: var(--muted); font: 500 11px var(--font-mono); letter-spacing: .04em; }
 .app-version:empty { display: none; }
 .st { --accent: var(--lit-amber); max-width: 1000px; }

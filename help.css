@@ -103,7 +103,20 @@ a.button:hover { background: #A8022B; }
 .toc li { margin-bottom: 6px; break-inside: avoid; }
 .toc li::marker { font: 500 .85em var(--mono); color: var(--text-secondary); }
 @media (max-width: 600px) { .toc ol { columns: 1; } }
-.guide section.card { scroll-margin-top: 16px; }
+.guide section.card, .guide h3 { scroll-margin-top: 16px; }
+
+/* Where a "?" landed: the heading it opened, marked so it's plain which part
+   of a long page answers the question. */
+.guide h3:target { background: var(--surface-tint); border-left: 4px solid #CC0033; border-radius: 3px; margin-left: -14px; padding: 7px 10px; }
+.guide section.card:target > h2::after { width: 100%; }
+
+/* "In this part": the screens a section covers. */
+.in-part { border: 1px solid var(--hairline); border-radius: 12px; padding: 12px 16px 8px; margin: 16px 0 20px; }
+.in-part b { display: block; font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px; }
+.in-part ul { list-style: none; padding: 0 !important; margin: 0 !important; columns: 2; column-gap: 24px; }
+.in-part li { margin-bottom: 4px !important; break-inside: avoid; }
+.in-part a { font-weight: 500; }
+@media (max-width: 600px) { .in-part ul { columns: 1; } }
 .guide section.card > h2 { font-size: 1.75rem; }
 .guide section.card > h2::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: #CC0033; margin-top: 10px; }
 .to-top { display: block; margin-top: 14px; font-size: .88rem; font-weight: 500; }
@@ -173,7 +186,7 @@ td.no { color: var(--text-secondary); }
   .hero { background: none; color: var(--text); border: 2px solid #CC0033; }
   .hero h1, .hero p { color: var(--text); }
   .eyebrow { color: #CC0033 !important; }
-  .back, .to-top { display: none; }
+  .back, .to-top, .in-part { display: none; }
   .toc { break-after: page; }
   .card { border: 0; padding: 0; margin: 0 0 24px; }
   h2, h3, h4, .role-head { break-after: avoid; }

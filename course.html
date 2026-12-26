@@ -52,7 +52,9 @@
   the page never refreshes the app's session itself. An app that has a separate
   address for course files says so (window.__agriCourseHome); one from before
   that plays them beside this page.
-  The page tells the app it's closing through webkit.messageHandlers.agri on
+  An app that can open the Field Guide over the course says so too
+  (window.__agriCourseHelp), and is asked to by the "?" (type "help"); one that
+  can't has no "?". The page tells the app it's closing through webkit.messageHandlers.agri on
   the iPhone and window.agriAndroid on Android.
 -->
 <!-- By its whole address: in the apps this page isn't at agri-barn.com, and one
@@ -79,6 +81,10 @@
   header .title small.ok { color: var(--ok); font-weight: 600; }
   header button { flex: none; padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25);
     background: rgba(255,255,255,.08); color: #fff; font: 600 14px inherit; cursor: pointer; }
+  header a { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; text-decoration: none;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-weight: 700; font-size: 16px; }
+  header a:hover { background: rgba(255,255,255,.16); }
+  header a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   header button:hover { background: rgba(255,255,255,.16); }
   header button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   main { flex: 1; min-height: 0; position: relative; }
@@ -178,6 +184,7 @@
 <header>
   <span class="mark" aria-hidden="true">A</span>
   <span class="title"><b id="title">Online course</b><small id="state">Opening…</small></span>
+  <a id="help" href="field-guide.html#taking-a-course" target="_blank" rel="noopener" aria-label="Help with taking a course" title="Help with taking a course">?</a>
   <button type="button" id="close">Close</button>
 </header>
 <main id="main">
@@ -738,6 +745,15 @@ const plan = (() => {
 })();
 // Coming back from a module: the browser may bring the list back as it was left.
 addEventListener("pageshow", (event) => { if (event.persisted && isPlan()) location.reload(); });
+
+// ---- help ------------------------------------------------------------------------------------
+// The Field Guide's part about taking a course: a new tab here, over the course in an app.
+if (native && !window.__agriCourseHelp) $("help").hidden = true;
+$("help").addEventListener("click", (event) => {
+  if (!native) return;
+  event.preventDefault();
+  native.postMessage({ type: "help" });
+});
 
 // ---- leaving -------------------------------------------------------------------------------
 if (planId) $("close").textContent = "Back";
