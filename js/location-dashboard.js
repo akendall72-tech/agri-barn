@@ -1,7 +1,7 @@
 // The Location Dashboard
 //
 // One location at a glance for its admins and owners: To do first, then the
-// vehicles kept there, upcoming classes, on-boarding, the Safety Brief and
+// vehicles kept there, the yearly crane and rigging inspections, upcoming classes, on-boarding, the Safety Brief and
 // Safety Reports, the technician dealer metric, EPA 609, forklift cards and
 // crane qualifications (each with the required operators). Who holds which certification is its own tab, in
 // location-certifications.js.
@@ -234,10 +234,14 @@ function lxFigures(loc) {
     .map(f => ({ name: `${f.name} · ${fiClass(f.truck_class)}`, state: fiState(f), failed: fiFailed(fiLast(f)) }));
   const cranesHere = ciActive().filter(c => c.location_id === loc)
     .map(c => ({ name: c.name, state: ciState(c), failed: ciFailed(ciLast(c)) }));
+  // The outside company's yearly inspections (0204), of each crane and the
+  // rigging hardware: none where there's no crane.
+  const yearly = cyAt(loc);
 
   const todo = [
     ...dailyTodo("forklift", liftsHere, ["forklift", "Forklift Center"]),
     ...dailyTodo("crane", cranesHere, ["rigging", "Crane Center"]),
+    ...cyTodo(yearly),
     has.fork && reqNot.length && { n: reqNot.length, tone: "red", text: `required forklift ${reqNot.length === 1 ? "operator isn't" : "operators aren't"} certified`,
       items: reqNot.map(x => `${x.name} · ${x.st.label}${x.r.note ? ` · ${x.r.note}` : ""}`) },
     has.crane && craneReqNot.length && { n: craneReqNot.length, tone: "red", text: `required crane ${craneReqNot.length === 1 ? "operator isn't" : "operators aren't"} qualified`,
@@ -295,7 +299,7 @@ function lxFigures(loc) {
     fk, testsDue, required, reqNot, craneRequired, craneReqNot, sKey, thisMonth, sBrief, sRows, briefPassed,
     reportSent, needsBrief, needsReport, sMissing, soon, cr, techsNoCrane, internal, classes, plansWaiting,
     inspTodo, fleet, fleetOverdue, fleetSoon, gearOverdue, tiresOut, tiresWorn, fleetChecked, fleetFlagged, fleetYear, spent,
-    fleetTone, lc, todo
+    fleetTone, lc, yearly, todo
   };
 }
 
@@ -355,7 +359,7 @@ function renderLocationOverview() {
         ${todo.length ? `<div class="lx-todo">${todo.map(t => `<details data-lx-drop="${esc(t.text)}"${lxOpen.has(t.text) ? " open" : ""}>
             <summary style="--tone:var(--lit-${t.tone})"><b>${sxNum(t.n)}</b><span>${esc(t.text)}</span></summary>
             <ul>${t.items.map(i => typeof i === "string" ? `<li>${esc(i)}</li>`
-              : `<li><button type="button" class="lx-todo-open" data-lx-fleet="${esc(i.fleet)}">${esc(i.text)} &rsaquo;</button></li>`).join("")}</ul>
+              : `<li><button type="button" class="lx-todo-open" ${i.yearly ? `data-cy-see="${esc(i.yearly)}"` : `data-lx-fleet="${esc(i.fleet)}"`}>${esc(i.text)} &rsaquo;</button></li>`).join("")}</ul>
             ${t.go ? `<button type="button" class="sx-link" data-view="${t.go[0]}">Open the ${esc(t.go[1])} &rsaquo;</button>` : ""}
             ${t.tab ? `<button type="button" class="sx-link" data-lx-tab="${t.tab[0]}">Open ${esc(t.tab[1])} &rsaquo;</button>` : ""}
           </details>`).join("")}</div>`
@@ -364,6 +368,8 @@ function renderLocationOverview() {
       </section>
 
       ${lxFleetHtml(figures)}
+
+      ${lxYearlyHtml(figures, loc)}
 
       <section class="sx-panel sx-full" style="${lit("teal")}">
         <header><h3>Upcoming training</h3><span>${classes.length
@@ -553,7 +559,7 @@ function lxDealerHtml({ name, m, goal, need, notMet, met, close, metGoal, plan, 
 // ---- the location report, as a PDF ------------------------------------------------
 //
 // The dashboard on paper, for a meeting or the file, in the page's order: To
-// do, the fleet, upcoming classes, on-boarding, the Safety Brief and Reports
+// do, the fleet, the yearly crane and rigging inspections, upcoming classes, on-boarding, the Safety Brief and Reports
 // for the month the dashboard is showing, the dealer metric, EPA 609, forklift
 // cards and crane qualifications with the required operators, and the cards
 // people add themselves. What's in a drop-down on the page is printed in full.
@@ -701,6 +707,18 @@ function lxReportPdf(loc) {
         fvName(g.v), `${FV_LEVEL[g.due.level][0]}: ${fvDueText(g.due, "hr")}`], g.due.level === "overdue" ? red : amber]));
       table([["Equipment", 200], ["On", 90], ["Service", CW - 290]], gearRows, { bold: 0, color: (row, i) => i === 2 ? gearTones.get(row) : null });
     }
+  }
+
+  // The yearly crane and rigging inspections (0204), where there's a crane.
+  if (f.yearly.length) {
+    section("Yearly crane & rigging inspections", `Each crane and ${f.name}'s rigging hardware, inspected by an outside company once a year. ${
+      f.yearly.filter(x => ["ok", "soon"].includes(x.st.level)).length} of ${f.yearly.length} in date.`);
+    const levelColor = { ok: green, soon: amber, overdue: red, none: amber };
+    const [rows, tones] = toned(f.yearly.map(({ s, st }) => [[s.name, st.last ? cyDate(st.last.inspected_on) : "-", st.last ? st.last.inspected_by : "-",
+      st.last ? cyDate(st.last.due_on) : "-", st.level === "none" ? "Nothing on record" : st.level === "overdue" ? `Overdue by ${cyDays(-st.days)}`
+        : st.days ? `${cyDays(st.days)} left` : "Due today"], levelColor[st.level]]));
+    table([["What", 150], ["Last inspected", 86], ["By", 120], ["Next due", 80], ["Status", CW - 436]], rows,
+      { bold: 0, color: (row, i) => i === 4 ? tones.get(row) : null });
   }
 
   // Upcoming training.

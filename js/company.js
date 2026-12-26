@@ -63,6 +63,7 @@ function renderCompanyAdmin() {
     </div>
     ${coItCard()}
     ${coFiscalCard()}
+    ${coCraneCard()}
     ${coMicrosoftCard()}
     ${coMotiveCard()}
     <div class="card">
@@ -148,6 +149,25 @@ function coFiscalCard() {
       <p class="note">${start === 1 ? "January to December." : `${MONTH_NAMES[start - 1]} to ${end}.`}</p>
       ${coFiscalMessage ? `<p class="co-ok">${esc(coFiscalMessage)}</p>` : ""}
       ${coFiscalError ? `<p class="error">${esc(coFiscalError)}</p>` : ""}
+    </div>`;
+}
+
+// Whether one yearly crane inspection report covers several things (0204).
+let coCraneMessage = "", coCraneError = "";
+const CRANE_REPORTS = {
+  shared: ["One report can cover several", "Upload it once and tick the cranes it covers, and the rigging hardware if that's in it too."],
+  each: ["A report for each", "Every crane has its own report, and so does the rigging hardware."] };
+function coCraneCard() {
+  if (company.crane_reports === undefined) return "";
+  return `<div class="card">
+      <h2>Yearly crane inspections</h2>
+      <p class="note">How ${esc(company.name)}'s outside inspection company gives you its reports, for adding them in the Crane Center.
+        Changing this leaves the reports already added as they are.</p>
+      <div class="co-picks" role="radiogroup" aria-label="Yearly crane inspection reports">${Object.entries(CRANE_REPORTS).map(([id, [title, text]]) =>
+        `<label class="co-pick"><input type="radio" name="coCraneReports" value="${id}"${company.crane_reports === id ? " checked" : ""}>
+          <span><b>${title}</b><small>${text}</small></span></label>`).join("")}</div>
+      ${coCraneMessage ? `<p class="co-ok">${esc(coCraneMessage)}</p>` : ""}
+      ${coCraneError ? `<p class="error">${esc(coCraneError)}</p>` : ""}
     </div>`;
 }
 
@@ -345,6 +365,13 @@ document.addEventListener("change", async (e) => {
     const { error } = await db.from("companies").update({ fiscal_year_starts: month }).eq("id", company.id);
     if (error) coFiscalError = error.message;
     else { await coReload(); coFiscalMessage = `The fiscal year starts in ${MONTH_NAMES[month - 1]}.`; }
+    return renderCompanyAdmin();
+  }
+  if (e.target.name === "coCraneReports") {
+    coCraneMessage = ""; coCraneError = "";
+    const { error } = await db.from("companies").update({ crane_reports: e.target.value }).eq("id", company.id);
+    if (error) coCraneError = error.message;
+    else { await coReload(); coCraneMessage = `Saved: ${CRANE_REPORTS[company.crane_reports][0].toLowerCase()}, here and in the app.`; }
     return renderCompanyAdmin();
   }
   if (e.target.id === "coMsOn") {

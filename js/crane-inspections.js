@@ -137,7 +137,7 @@ function ciSectionHtml() {
       : "None due at the weekend"}</span>` : ""}</h2>
     <p class="cm-none">Inspect each crane before its first use of the day, Monday to Friday: a short function test with no load. Anyone at the location can sign it off.</p>
     ${shown.length ? order.map(loc => `${order.length > 1 ? `<h3 class="ci-place">${esc(locations[loc] || loc)}</h3>` : ""}
-      ${byLocation[loc].map(ciCardHtml).join("")}`).join("")
+      ${byLocation[loc].map(ciCardHtml).join("")}${cyRiggingCardHtml(loc)}`).join("")
       : `<div class="cm-card cm-empty"><b>No cranes yet</b><p>Add each crane at ${esc(myLocationNames().join(" and ") || "your location")},
           with a name everyone will recognise, and it goes on the daily list for everyone there.</p></div>`}
     ${keepsAny ? `<div class="fv-actions"><button type="button" class="fv-go quiet" data-ci-add>${icon("plus", 17)}Add a crane</button></div>` : ""}
@@ -156,6 +156,7 @@ function ciCardHtml(crane) {
         <span>${esc([CI_KINDS[crane.kind], crane.capacity].filter(Boolean).join(" · "))}</span>
         ${crane.retired_at ? "" : `<small class="ci-line ${state}">${esc(ciStatusLine(crane))}</small>`}</span>
     </span>
+    ${cyStripHtml(cySubject(`c:${crane.id}`))}
     <span class="fv-actions ci-actions">
       ${crane.retired_at ? "" : `<button type="button" class="fv-go${["ok", "off"].includes(state) ? " quiet" : ""}" data-ci-inspect="${esc(crane.id)}">${
         icon("checkCircle", 17)}${state === "ok" ? "Inspect again" : "Inspect"}</button>`}
@@ -168,6 +169,7 @@ function ciRedraw() {
   if ($("view").classList.contains("hidden")) return;
   if (viewShown === "rigging" && $("ciSection")) $("ciSection").outerHTML = ciSectionHtml();
   if (viewShown === "crane" && $("ciCrane")) $("ciCrane").innerHTML = ciCraneHtml();
+  if (viewShown === "cranerigging" && $("cyRigging")) $("cyRigging").innerHTML = cyPanelHtml(cySubject(`r:${cyPlace}`));
 }
 
 // ---- a crane's page ----------------------------------------------------------------------
@@ -200,9 +202,10 @@ function ciCraneHtml() {
       </div>`}
     </div>
     <p class="fv-msg" role="alert"></p>
-    <h2 class="group-title">The last 30 days</h2>
+    ${cyPanelHtml(cySubject(`c:${crane.id}`))}
+    <h2 class="group-title">Daily inspections: the last 30 days</h2>
     <div class="cm-card">${ciStripHtml(crane)}</div>
-    <h2 class="group-title">Inspections${history.length ? ` <span class="cm-n">${history.length}</span>` : ""}</h2>
+    <h2 class="group-title">Daily inspections${history.length ? ` <span class="cm-n">${history.length}</span>` : ""}</h2>
     <div class="cm-card ci-log">${history.length ? history.map(r => ciLogRowHtml(r, keeps)).join("")
       : `<p class="fv-note">No inspections${ciOlderDone.has(crane.id) ? " yet" : ` in the last ${CI_DAYS} days`}.</p>`}</div>
     ${ciOlderDone.has(crane.id) ? "" : showOlderHtml("crane", "Show older inspections", `Showing the last ${CI_DAYS} days.`)}

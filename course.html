@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- As index.html: scripts only from here and the CDN, and the page talks
+<!-- As index.html: scripts only from here (agri-barn.com, by name for the apps), and the page talks
      only to this site and Supabase. An uploaded course is framed from its own
      address (course-stage.html); it's its own page and isn't bound by this. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://gzmtxsgaulzkghaqyibt.supabase.co; frame-src 'self' https://agri-barn.com https://courses.agri-barn.com agricourse: https://files.appassets.androidplatform.net; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://agri-barn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://gzmtxsgaulzkghaqyibt.supabase.co; frame-src 'self' https://agri-barn.com https://courses.agri-barn.com agricourse: https://files.appassets.androidplatform.net; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style id="topOnly">html { display: none !important; }</style>
 <script>
   // Never inside another site's frame (clickjacking).
@@ -55,7 +55,9 @@
   The page tells the app it's closing through webkit.messageHandlers.agri on
   the iPhone and window.agriAndroid on Android.
 -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
+<!-- By its whole address: in the apps this page isn't at agri-barn.com, and one
+     installed long ago still fetches it from there. -->
+<script src="https://agri-barn.com/vendor/supabase-js-2.117.2.js"
         integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
         crossorigin="anonymous"></script>
 <style>

@@ -23,7 +23,7 @@
       <p>What the app does, how each screen works, on the phone and on the web page at
   agri-barn.com, who can do what, and how people get in. Written for everyone who uses it, from a
   technician's first sign-in to the owners who run it for their company.</p>
-      <p class="updated">Updated December 24, 2026</p>
+      <p class="updated">Updated December 26, 2026</p>
     </div>
     <nav class="card toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -93,6 +93,7 @@
         <tr><td>Start a lift plan from a standard plan</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
         <tr><td>Make, rename or retire a standard plan</td><td class="no">No</td><td class="no">No</td><td class="yes">Safety Manager</td></tr>
         <tr><td>See daily crane and forklift inspections</td><td class="yes">Their location's</td><td class="yes">Their locations'</td><td class="yes">All</td></tr>
+        <tr><td>See or add yearly crane and rigging inspections</td><td class="no">No</td><td class="yes">Their locations'</td><td class="yes">All</td></tr>
         <tr><td>See Inspection Center inspections</td><td class="yes">The ones they started</td><td class="yes">Their locations'</td><td class="yes">All</td></tr>
         <tr><td>Correct or delete an inspection</td><td class="no">No</td><td class="yes">Their locations'</td><td class="yes">All</td></tr>
         <tr><td>Send a Safety Report</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
@@ -653,7 +654,8 @@
       a wide <strong>Location Dashboard</strong> row under them.</li>
   </ul>
   <p><strong>Location Dashboard</strong> is the web page's Location Dashboard in the app, in the same order:
-    <strong>To do</strong> first (tap one to see who or what), then the location's <strong>Fleet</strong>, upcoming training,
+    <strong>To do</strong> first (tap one to see who or what), then the location's <strong>Fleet</strong>, its
+    <strong>yearly crane and rigging inspections</strong> if it has a crane, upcoming training,
     on-boarding, the Safety Brief and Safety Reports for this month or last, the <strong>Technician dealer metric</strong>
     for an AGCO dealer, EPA 609, forklift cards and crane qualifications, each with the Safety Manager's required
     operators, and <strong>Certifications</strong>. The long lists are closed until you tap them, so a card starts as its
@@ -1101,6 +1103,37 @@
   <p>The Safety Manager keeps the list of items on the Safety dashboard
     (<em>Crane Inspection</em>). A change reaches every phone at once, and an inspection already signed off keeps
     the items as they were worded that day.</p>
+
+  <h3 id="crane-yearly">Yearly crane and rigging inspections</h3>
+  <p>Once a year an outside company inspects each crane, and the location's <strong>rigging hardware</strong>: its
+    slings, shackles, hooks and chains. A location's admins and owners see when each is next due, and add the
+    report when it's been done, in the app and on the web page.</p>
+  <ul class="plain">
+    <li><strong>The ring</strong> — on each crane's card, under its daily inspection, with the days left in the
+      middle. It's full when the crane has just been inspected and runs down over the year: green, then amber for the
+      last 60 days, then red all the way round with how many days late it is. A dashed ring means nothing's on record
+      yet: add the last inspection, with its report, and it starts counting.</li>
+    <li><strong>Rigging hardware</strong> — a box of its own under the location's cranes, with the same ring. It's
+      there only at a location with a crane in service.</li>
+    <li><strong>Add an inspection</strong> — on a crane's page, the rigging hardware's, or the Location Dashboard.
+      Pick the day it was inspected, say which company did it, and add its report: a PDF of up to 25 MB, or a photo
+      of it. Then tick what the report covers. The next one is due a year from the day it was inspected.</li>
+    <li><strong>One report or several</strong> — an owner chooses on the web page, under Admin → Company →
+      <em>Yearly crane inspections</em>. <b>One report can cover several</b> lets one upload be ticked for as many of
+      the location's cranes as it covers, and the rigging hardware. <b>A report for each</b> keeps them apart. It
+      starts as the first.</li>
+    <li><strong>Every report</strong> — listed under the ring, newest first, each opening its document. A crane that moves
+      to another location takes its reports with it, and a retired one keeps them. One added by mistake can be
+      deleted, with its document, by an admin of the location it was added for; nobody can change one.</li>
+    <li><strong>Reminders</strong> — the location's admins, and an owner based there, get a push in the morning 60 days
+      before one is due, again at 30 days, and when it's overdue: one for the location, naming everything that's due. The Crane Center switch in
+      Settings covers it.</li>
+  </ul>
+  <div class="note">
+    <b>Who sees it</b>
+    <p>The location's <strong>admins</strong> (home or covering) and <strong>the owners</strong>. Everyone else sees the
+      cranes and their daily inspections, and nothing of the yearly ones: no ring, no box and no reports.</p>
+  </div>
 
   <h3>Crane &amp; Rigging Qualification</h3>
   <p>The top of the Crane Center says whether you're qualified for crane and rigging work.
@@ -1583,7 +1616,8 @@
     you pick. A preview beside it shows how it looks in the Support Center. To replace a PDF,
     <b>Edit</b> it and drop the new one on the box; the old one is deleted once it's saved. <b>Remove</b>
     deletes it and its PDF. On the current Supabase plan a PDF can be up to 50 MB, and all storage together
-    1 GB, shared with the online courses.</p>
+    1 GB, shared with the online courses and everyone's photos. So nobody can fill it alone, anyone but an owner can
+    add up to 500 files or 200 MB in any 24 hours, far more than a day's inspections take.</p>
 
   <h3>Inspection Center</h3>
   <p>Holds the inspection forms, starting with the <strong>Training Machine
@@ -2651,7 +2685,7 @@
       <tbody>
         <tr><td>Reminders</td><td>A nudge each morning when a list resets; on the 1st, this month's Safety Brief</td><td>On time</td></tr>
         <tr><td>Support requests</td><td>New requests and replies for your groups</td><td>Pushed, and after you open the app</td></tr>
-        <tr><td>Crane Center</td><td>A plan awaiting you, yours sent back or approved; for admins, a crane at their location failing its daily inspection</td><td>Pushed, and after you open the app</td></tr>
+        <tr><td>Crane Center</td><td>A plan awaiting you, yours sent back or approved; for admins, a crane at their location failing its daily inspection, and its yearly crane and rigging inspections 60 and 30 days before they're due and when they're overdue</td><td>Pushed, and after you open the app</td></tr>
         <tr><td>Forklift Center</td><td>Two months and a week before your card expires; a week and a day before your driving test is due; how your driving test went</td><td>On time; pushed</td></tr>
         <tr><td>Fleet Center</td><td>A weekly check of a vehicle at your location that found something needing attention. Admins and owners only</td><td>Pushed</td></tr>
         <tr><td>My Certifications</td><td>30 days and a week before a certification you've added expires (a DOT medical card, welding, CPR, first aid or any other), and on the day; the same for your crane and rigging qualification if it expires</td><td>On time</td></tr>
@@ -2723,7 +2757,7 @@
         <tr><td>Special Tools</td><td>Download the whole list as CSV, with where every tool is. Bulk upload a changed list: it shows what will be added, changed and removed before anything is saved, and a tool that's checked out can't be removed or moved. Below that, the fields on the tool form: add, rename, reorder, hide or delete them, as text, long text, number, date, a pick list or yes/no. A new field is on every phone's form with no app update</td></tr>
         <tr><td>Groups &amp; Locations</td><td>Add, rename, reorder, switch off or delete groups and locations, and set each location's time zone. Switching one off takes it out of the pick lists but leaves everything already recorded against it. A location that people, lift plans or events belong to can't be deleted. <b>Other names</b> are the other names an upload or Microsoft 365 uses for a location: a person's location there finds its location here by the location's name, its id (made from the name it was first given) or any of these. Renaming a location adds its old name by itself. Each location says how many on the People list it covers, and a location name nothing answers to is named at the top, to be added</td></tr>
         <tr><td>People list</td><td>The first page under <b>People</b>, in the Cab look, with tiles for who's here, who has no account yet, who was added by hand and who's left. Under the list, <b>From Microsoft 365</b>, once that's connected: it checks what Microsoft's directory would change, updates the list, and does it every night. Otherwise <b>Add someone by hand</b> and the <b>Bulk upload</b>: a sheet to download, fill in and upload to add everyone at once, which shows what it would change first and never takes anyone off; <b>Remove</b> beside a person does that. Whichever keeps the list, Training Status's people follow it. Everyone who works here, how it's kept up to date, join slips and password slips, and whether leavers' accounts are switched off by themselves. Everything about it is in <a href="#people">Bringing people in</a></td></tr>
-        <tr><td>Company</td><td>The company's name, as everyone sees it across the app and the web page, and its legal name, printed at the foot of PDFs and in the forklift evaluation's wording. The app's two logos: one in colour for its sign-in screens, and one drawn in white on its red headers and certificates, each a PNG of up to 1 MB, best with a clear background; without one, the app shows the company's name in type. <b>Home photo</b>: a JPEG or PNG of up to 3 MB behind the home page, in the app and on the web page; without one, Agri-Barn's evening sky. No company's logos or photos are built into the app. The app picks up a change the next time its home page opens, and its sign-in screen shows the last company signed in on that phone (Agri-Barn on a phone that's never known one). <b>IT tickets</b>: the address the Support Center's <em>Submit an IT Ticket</em> emails; empty hides the card. <b>Fiscal year</b>: the month it starts, for programs tracked over the fiscal year (January is the calendar year). The Training Center's mission is on the Training dashboard's Training Articles. <b>Microsoft 365</b>: connecting it, and Microsoft sign-in on or off (see <a href="#people">Bringing people in</a>). <b>Motive</b>: connecting the company's Motive fleet account, or disconnecting it, which deletes every location from it (see <a href="#fleet">Fleet Center</a>). <b>What Agri-Barn's platform did here</b>: everything the platform owner did in the company, each visit with why they came</td></tr>
+        <tr><td>Company</td><td><b>Yearly crane inspections</b>: whether one report from the outside company can cover several cranes and the rigging hardware, or each has its own. The company's name, as everyone sees it across the app and the web page, and its legal name, printed at the foot of PDFs and in the forklift evaluation's wording. The app's two logos: one in colour for its sign-in screens, and one drawn in white on its red headers and certificates, each a PNG of up to 1 MB, best with a clear background; without one, the app shows the company's name in type. <b>Home photo</b>: a JPEG or PNG of up to 3 MB behind the home page, in the app and on the web page; without one, Agri-Barn's evening sky. No company's logos or photos are built into the app. The app picks up a change the next time its home page opens, and its sign-in screen shows the last company signed in on that phone (Agri-Barn on a phone that's never known one). <b>IT tickets</b>: the address the Support Center's <em>Submit an IT Ticket</em> emails; empty hides the card. <b>Fiscal year</b>: the month it starts, for programs tracked over the fiscal year (January is the calendar year). The Training Center's mission is on the Training dashboard's Training Articles. <b>Microsoft 365</b>: connecting it, and Microsoft sign-in on or off (see <a href="#people">Bringing people in</a>). <b>Motive</b>: connecting the company's Motive fleet account, or disconnecting it, which deletes every location from it (see <a href="#fleet">Fleet Center</a>). <b>What Agri-Barn's platform did here</b>: everything the platform owner did in the company, each visit with why they came</td></tr>
         <tr><td>Features</td><td>What the company uses, a switch for each, under the Center it's in. Every company has these until an owner switches one off: <b>Crane qualification</b> (the qualification card, who's qualified, Required Crane Operators and Crane Qualifications; lift plans and crane inspections stay), <b>Rigging calculators</b> (the Crane Center's Rigging Calculators), <b>Forklift certification</b> (cards, the course and the driving test, the Certification Report, and the Safety dashboard's Forklift Certifications, Driving Tests Due, Required Forklift Operators, Driving Test and Driving Testers; the daily forklift inspections stay), <b>Safety Desk</b> (the monthly Safety Brief and its reminder), <b>Safety Reports</b> (sending and reading them, and their reminder), <b>Support requests</b> and <b>Special tools</b> in the Support Center, and Social's <b>Communities</b>, <b>Fitness Challenge</b> and <b>Trivia</b>. Switched off, it comes off the app and the web page for everyone at the company: its cards, pages, dashboard tabs, counts, reminders and messages, and it isn't offered to a new Custom Program. Every Center stays, and nothing is deleted: switch it back on and it's all there. <b>Extras</b> are off until switched on: <b>AGCO dealer</b> and the <b>Apparel tab</b>. Phones pick up a change the next time the app's home page opens</td></tr>
       </tbody>
     </table>
@@ -2737,7 +2771,8 @@
     shows its counts, and the long lists open when you click them. From the top down:</p>
   <ul class="plain">
     <li><strong>To do</strong> — what's waiting, each with a count you can open to see who: forklifts and cranes out of
-      service (with what failed) and, on a weekday, any that haven't had today's inspection; required forklift
+      service (with what failed) and, on a weekday, any that haven't had today's inspection; yearly crane and rigging
+      inspections overdue, due in the next 60 days or not on record yet; required forklift
       operators who aren't certified and required crane operators who aren't qualified (in red, from the
       Safety Manager's lists), lift plans to
       approve, inspections with the after-class part to finish, on-boarding items overdue, technicians without EPA 609, forklift cards
@@ -2751,6 +2786,10 @@
       service gauge and what's left, its tires, anything a weekly check found that isn't fixed yet (on To do too,
       with the notes; click one there to open the vehicle and mark it fixed), any equipment coming due, and whether
       it's been checked this week. Click a vehicle to open its page in the Fleet Center.</li>
+    <li><strong>Yearly crane &amp; rigging inspections</strong> — at a location with a crane: a ring for each crane and for the rigging
+      hardware, the most pressing first, counting down to the day the outside company's next inspection is due.
+      Click one to see its reports, or <b>Add an inspection</b> to upload one; the reports on file are a click away.
+      See <a href="#crane-yearly">Yearly crane and rigging inspections</a>.</li>
     <li><strong>Upcoming training</strong> — classes on the latest Open Seat Report with someone from the
       location enrolled: how many and when the first is, and open it for each class and who's going.</li>
     <li><strong>On-boarding</strong> — while anyone at the location is on an <a href="#onboarding">on-boarding</a>

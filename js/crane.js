@@ -215,7 +215,7 @@ document.addEventListener("click", async (event) => {
 function riggingView() {
   // Today's crane inspections may have moved on since the page loaded, and a
   // draft may have been carried on with in the app.
-  setTimeout(async () => { await loadCraneInspections(); ciRedraw(); await loadDrafts(); lpRedrawDrafts(); });
+  setTimeout(async () => { await Promise.all([loadCraneInspections(), loadCraneYearly()]); ciRedraw(); await loadDrafts(); lpRedrawDrafts(); });
   const mine = plans.filter(p => p.created_by === me.id);
   const others = plans.filter(p => p.created_by !== me.id);
 

@@ -728,7 +728,7 @@ async function loadAll({ restInBackground = false } = {}) {
 
   const rest = Promise.all([loadEvents(), loadInspections(), loadCourses(), loadSds(),
     loadArticles(), loadSkills(), loadNews(), loadTrainingStatus(), loadCrane(), loadCompanyDocs(), loadTools(),
-    loadAgco(), loadMockSchedules(), loadSafetyDesk(), loadSafetyReportData(), loadCommunity(), loadFitness(), loadTrivia(), loadFleet(), loadCraneInspections(), loadForkliftInspections(), loadTrainingCredits(), loadScheduledClasses().then(loadClassRegistrations), loadEpaCerts(), loadTrackedCerts(), loadMyCerts(), loadManuals(), loadEmployees(), loadJobKinds(), loadRequiredKinds(), loadOnlineCourses(), loadCoursePrerequisites(), loadForkliftCourse(), loadFkWaiting(), loadInventory(), loadOnboarding(), loadDrivingTesters()]);
+    loadAgco(), loadMockSchedules(), loadSafetyDesk(), loadSafetyReportData(), loadCommunity(), loadFitness(), loadTrivia(), loadFleet(), loadCraneInspections(), loadCraneYearly(), loadForkliftInspections(), loadTrainingCredits(), loadScheduledClasses().then(loadClassRegistrations), loadEpaCerts(), loadTrackedCerts(), loadMyCerts(), loadManuals(), loadEmployees(), loadJobKinds(), loadRequiredKinds(), loadOnlineCourses(), loadCoursePrerequisites(), loadForkliftCourse(), loadFkWaiting(), loadInventory(), loadOnboarding(), loadDrivingTesters()]);
   // Wrapped, because an async function handing back a promise would wait for it.
   if (restInBackground) return { rest };
   await rest;

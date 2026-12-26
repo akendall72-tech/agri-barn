@@ -179,8 +179,8 @@ const SUPPORT_PAGES = ["requests", "request", "newrequest", "tools", "tool", "to
 const SOCIAL_PAGES = ["events", "event", "community", "communitypost", "fitness", "trivia", "triviagame", "triviaplay"];
 // The Fleet Center's: a vehicle, its history, and the form for one.
 const FLEET_PAGES = ["fleetvehicle", "fleethistory", "fleetform"];
-// The Crane Center's: a lift plan and its form, a crane, its inspection, and its form.
-const CRANE_PAGES = ["liftplan", "liftplanform", "liftplanstart", "liftplanstandards", "crane", "craneinspect", "craneform",
+// The Crane Center's: a lift plan and its form, a crane, its inspection, and its form, and the yearly inspections (0204).
+const CRANE_PAGES = ["liftplan", "liftplanform", "liftplanstart", "liftplanstandards", "crane", "craneinspect", "craneform", "cranerigging", "craneyearlyform",
   "rigcalcs", "rigcalc"];
 // The Forklift Center's: the driving test pages, a forklift, its inspection, and its form (0171), and the load center calculator.
 const FORKLIFT_PAGES = ["certreport", "evaltest", "fktruck", "fkinspect", "fkform", "loadcenter"];
@@ -448,6 +448,8 @@ const VIEWS = {
   crane: () => craneView(),
   craneinspect: () => craneInspectView(),
   craneform: () => craneFormView(),
+  cranerigging: () => craneRiggingView(),
+  craneyearlyform: () => craneYearlyFormView(),
   fktruck: () => forkliftTruckView(),
   fkinspect: () => forkliftInspectView(),
   fkform: () => forkliftFormView(),
@@ -488,6 +490,7 @@ const pageTitle = (id) => (FEATURES.find(f => f.id === id) || COMPANY_PAGES.find
        crane: { title: (ciCrane(openCraneId) || {}).name || "Crane" },
        craneinspect: { title: "Daily Crane Inspection" },
        craneform: { title: ciDraft && ciDraft.id ? "Edit Crane" : "Add a Crane" },
+       cranerigging: { title: CY_RIGGING }, craneyearlyform: { title: "Add a Yearly Inspection" },
        fktruck: { title: (fiForklift(openForkliftId) || {}).name || "Forklift" },
        fkinspect: { title: "Daily Forklift Inspection" },
        fkform: { title: fiDraft && fiDraft.id ? "Edit Forklift" : "Add a Forklift" },

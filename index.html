@@ -5,17 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-24.65e2dd1">
+<meta name="app-version" content="2026-12-26.b464ca8">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
-     site and the two script CDNs (each pinned with an integrity hash), and
-     the page talks only to this site and Supabase, so a script that got in
+     site and Apple's maps, and the page talks only to this site and Supabase, so a script that got in
      some other way couldn't send someone's sign-in anywhere else. No inline
      script runs but the frame check below, allowed by its hash (check.py makes
      sure the hash still matches it): an onclick attribute or a script tag
      slipped into a page through a missed esc() simply doesn't run. Pictures
      stay open to any https site: a news story's picture is the article's own. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QGgOMunEbx4cxRKcfra/xBhnDHyAVHb6WAfUhcAWUoE=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.apple-mapkit.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://gzmtxsgaulzkghaqyibt.supabase.co; connect-src 'self' https://gzmtxsgaulzkghaqyibt.supabase.co wss://gzmtxsgaulzkghaqyibt.supabase.co https://*.apple-mapkit.com https://*.ls.apple.com https://*.geo.apple.com; frame-src 'self' blob: https://gzmtxsgaulzkghaqyibt.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QGgOMunEbx4cxRKcfra/xBhnDHyAVHb6WAfUhcAWUoE=' https://cdn.apple-mapkit.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://gzmtxsgaulzkghaqyibt.supabase.co; connect-src 'self' https://gzmtxsgaulzkghaqyibt.supabase.co wss://gzmtxsgaulzkghaqyibt.supabase.co https://*.apple-mapkit.com https://*.ls.apple.com https://*.geo.apple.com; frame-src 'self' blob: https://gzmtxsgaulzkghaqyibt.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- Shown only as the top page. Another site could otherwise load this one in
      an invisible frame and trick someone into clicking its buttons
      (clickjacking); the header that would forbid that can't be sent from
@@ -34,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=bcbc61bf1f">
+<link rel="stylesheet" href="css/app.css?v=dbb43e1c05">
 </head>
 <body>
 
@@ -1181,17 +1180,16 @@
 </div>
 
 <!--
-  Each library carries its fingerprint (integrity), so the browser refuses to
-  run it if a CDN ever serves anything other than the exact file checked here.
-  SheetJS is kept in this repo: versions after 0.18.5 fix two security flaws
-  and aren't published to the public CDNs.
+  The libraries are this site's own copies, in vendor/, so the page needs
+  nobody else's server and lets no other site's scripts run (Apple's maps
+  aside). Each carries its fingerprint (integrity), and the browser refuses a
+  file that isn't it. To change a version: the new file under its own name, its
+  fingerprint here, and the same in course.html for supabase-js.
 -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"
-        integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"
-        crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"
-        integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg=="
-        crossorigin="anonymous"></script>
+<script src="vendor/supabase-js-2.117.2.js"
+        integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok"></script>
+<script src="vendor/jspdf-4.2.1.umd.min.js"
+        integrity="sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg=="></script>
 <script src="vendor/xlsx-0.20.3.full.min.js"
         integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"></script>
 <!-- The page's script: one file per feature, loaded in this order. They're plain
@@ -1199,20 +1197,21 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=600b97cc02"></script>
-<script src="js/shell.js?v=e9bfd1106f"></script>
-<script src="js/location-dashboard.js?v=26b511fef0"></script>
+<script src="js/core.js?v=dba289abc7"></script>
+<script src="js/shell.js?v=0662707c72"></script>
+<script src="js/location-dashboard.js?v=9f9e832ef3"></script>
 <script src="js/location-certifications.js?v=157c706305"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
 <script src="js/operator-manuals.js?v=00476ca3e2"></script>
 <script src="js/crane-qualifications.js?v=5b6c7f470c"></script>
 <script src="js/training-status.js?v=718b3d7837"></script>
 <script src="js/forklift.js?v=f9f4dc337e"></script>
-<script src="js/crane.js?v=c4879f4c2a"></script>
+<script src="js/crane.js?v=745f10c137"></script>
 <script src="js/lift-plans.js?v=1bf7c29cd3"></script>
 <script src="js/lift-plan-standards.js?v=d07416c87f"></script>
 <script src="js/rigging-calculators.js?v=eb9bbbd84e"></script>
-<script src="js/crane-inspections.js?v=e5177a4340"></script>
+<script src="js/crane-inspections.js?v=844f94a974"></script>
+<script src="js/crane-yearly.js?v=e1cd189ef9"></script>
 <script src="js/forklift-inspections.js?v=babd273e55"></script>
 <script src="js/driving-test.js?v=f32a95be84"></script>
 <script src="js/driving-testers.js?v=a8b78c5c1e"></script>
@@ -1259,7 +1258,7 @@
 <script src="js/catalog-online.js?v=f0f9de6605"></script>
 <script src="js/training-reports.js?v=b8737674ce"></script>
 <script src="js/imports.js?v=d93101f310"></script>
-<script src="js/company.js?v=cce6f9aa87"></script>
+<script src="js/company.js?v=385b4ea5a8"></script>
 <script src="js/people-list.js?v=a89cb46530"></script>
 <script src="js/people-upload.js?v=d80d7a82b2"></script>
 <script src="js/people-picker.js?v=2497b14410"></script>

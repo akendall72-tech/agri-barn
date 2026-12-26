@@ -1719,8 +1719,8 @@ button.lx-fleet-row:hover { background: rgba(255,255,255,.08); border-color: rgb
   .lx-fleet-tags { grid-column: 2 / -1; justify-content: flex-start; } }
 @media (max-width: 560px) { .lx-fleet-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The name and its link on one line, what's counted under them. */
-  .lx .lx-fleet header, .lx .lx-metric header { flex-wrap: wrap; gap: 2px 10px; }
-  .lx .lx-fleet header span, .lx .lx-metric header span { order: 3; flex: 1 0 100%; }
+  .lx .lx-fleet header, .lx .lx-metric header, .lx .lx-yearly header { flex-wrap: wrap; gap: 2px 10px; }
+  .lx .lx-fleet header span, .lx .lx-metric header span, .lx .lx-yearly header span { order: 3; flex: 1 0 100%; }
   button.lx-fleet-row { grid-template-columns: auto minmax(0, 1fr); }
   .lx-fleet-due, .lx-fleet-tags { grid-column: 1 / -1; } }
 .sx-list { display: grid; }
@@ -3342,6 +3342,54 @@ input.fx-val { width: 96px; margin: 0; padding: 4px 8px; text-align: right; font
 .ci-log-main b { font-size: 14.5px; }
 .ci-log-main small { color: var(--cab-sub); font-size: 13px; }
 .ci-log-main em { color: var(--lit-red); font-style: normal; font-size: 13px; font-weight: 600; }
+/* The yearly inspections (0204): the year as a ring that runs down, on a crane's card, its page and the Location Dashboard. */
+.fv-ring.cy-ring { overflow: visible; }
+#cyPanel { scroll-margin-top: 80px; }
+.cy-ring.none .fv-ring-track { stroke: rgba(255,255,255,.28); stroke-dasharray: 3 5; }
+.fv-ring.cy-ring .cy-ring-n { font: 700 14px var(--font-cab); }
+.fv-ring.cy-ring .cy-ring-unit { fill: var(--cab-sub); font: 600 5px var(--font-mono); letter-spacing: .02em; text-transform: uppercase; }
+.ci button.cy-strip { display: flex; align-items: center; gap: 14px; width: 100%; height: auto; margin: 14px 0 0; padding: 10px 14px 10px 10px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: rgba(0,0,0,.2); box-shadow: none; color: #fff;
+  text-align: left; white-space: normal; font-weight: 400; cursor: pointer; }
+.ci button.cy-strip:hover { background: color-mix(in srgb, var(--accent) 12%, rgba(0,0,0,.2)); }
+.cy-strip-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cy-strip-main em, .cy-head-main em { color: var(--accent); font: 600 10.5px var(--font-mono); letter-spacing: .13em; text-transform: uppercase; }
+.cy-strip-main b { font-size: 15.5px; font-weight: 600; }
+.cy-strip-main small { color: var(--cab-sub); font-size: 13px; }
+.cy-go { flex: none; color: var(--cab-detail); font-size: 22px; line-height: 1; }
+.ci .cm-card.cy-head { display: flex; align-items: center; gap: 24px; }
+.cy-head-main { flex: 1; min-width: 0; }
+.cy-head-main b { display: block; margin: 4px 0 6px; font: 700 24px/1.15 var(--font-cab); letter-spacing: .02em; }
+.cy-head-main p { margin: 0 0 14px; color: var(--cab-sub); font-size: 14.5px; }
+.cy-said { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; color: #0F5C28; background: #E5F5E9; font-size: 14px; font-weight: 600; }
+.cy-said svg { flex: none; margin-top: 1px; }
+.cy-form .cy-next { margin: 0 0 10px; font-weight: 600; }
+.cy-file { margin-top: 10px; }
+.cy-file input[type=file] { width: 100%; padding: 12px; border: 1.5px dashed var(--line-strong); border-radius: 12px; background: var(--paper); font-size: 14px; }
+.cy-file input[type=file]::file-selector-button { margin-right: 14px; padding: 9px 16px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.cy-file .note { margin: 6px 0 0; }
+.cy-form .cy-tip { margin: 14px 0 0; }
+.cy-covers { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+.cy-covers legend { margin: 0 0 8px; padding: 0; font-weight: 600; font-size: 14px; }
+.cy-cover, .co-pick { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-weight: 400; cursor: pointer; }
+.cy-cover:has(input:checked), .co-pick:has(input:checked) { border-color: #9BC9A5; background: #F3FAF4; }
+.cy-cover input, .co-pick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #137026; }
+.cy-cover span, .co-pick span { display: grid; gap: 2px; min-width: 0; }
+.cy-cover b, .co-pick b { font-size: 15px; font-weight: 600; }
+.cy-cover small, .co-pick small { color: var(--muted); font-size: 13px; }
+.cy-covers button.ghost { grid-column: 1 / -1; justify-self: start; width: auto; margin: 2px 0 0; }
+.co-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px; margin-top: 10px; }
+.cy-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 10px; }
+.lx button.cy-tile { display: grid; justify-items: center; align-content: start; gap: 4px; height: auto; margin: 0; padding: 14px 10px 12px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); background: rgba(0,0,0,.22); box-shadow: none; color: #fff; text-align: center; white-space: normal; font-weight: 400; cursor: pointer; }
+.lx button.cy-tile:hover { background: color-mix(in srgb, var(--accent) 14%, rgba(0,0,0,.22)); }
+.cy-tile b { margin-top: 6px; font: 700 16px/1.2 var(--font-cab); letter-spacing: .03em; text-transform: uppercase; }
+.cy-tile span { color: var(--accent); font-size: 13px; font-weight: 600; }
+.lx-yearly .cy-tiles + .lx-drops { margin-top: 12px; }
+.ci.cy-reports { max-width: none; margin: 0; }
+.lx .cy-reports button.fv-quiet { margin: 0; padding: 4px 8px; height: auto; border: 0; background: none; box-shadow: none; color: var(--accent); font: 700 13px var(--font-cab); letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 560px) { .ci .cm-card.cy-head { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .cy-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* A vehicle's history (0186): weeks, not days, and what was found needing attention, then fixed. */
 .fv-weeks { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
 .fv-weeks i { border-radius: 4px; }
