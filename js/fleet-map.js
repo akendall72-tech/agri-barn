@@ -416,18 +416,6 @@ function renderVehicleMapAdmin() {
         }).join("")}</tbody>
       </table></div>`}
     </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Matching</dt><dd>A Motive vehicle's number is matched to a fleet number, ignoring case, a # and leading zeros, every few
-          minutes. Where both have a VIN and they differ, it waits here instead.</dd></div>
-        <div><dt>Mileage</dt><dd>A matched vehicle's mileage comes from Motive, and is never lowered. Forklifts keep their own hour meter.</dd></div>
-        <div><dt>Who sees where</dt><dd>Owners see every vehicle; a location's admins see the vehicles at their locations. Nobody else does.
-          Only the latest location is kept.</dd></div>
-        <div><dt>Drivers</dt><dd>Stay the Fleet Center's own: Motive's driver isn't used. A vehicle nobody drives is looked after by its
-          location's admins.</dd></div>
-      </dl>
-    </section>
   </div>`;
   if (fmaShowing()) fmMount();
 }
@@ -548,3 +536,21 @@ $("admin").addEventListener("change", async (event) => {
       `${v ? fvName(v) : "It"} is at ${locations[t.value] || "no location"} now.`);
   }
 });
+
+HOW_IT_WORKS.vehiclemap = () => [
+  ["Where it comes from", [
+    `Your company's Motive account, connected on ${cabGoto("company", "Company")}. Every few minutes Agri-Barn reads its vehicles and where each one is.`,
+    "It only reads. Nothing here changes anything in Motive."]],
+  ["Matching", [
+    "A Motive vehicle is matched to a Fleet Center one by its fleet number, whatever its capitals, leading zeros or a #.",
+    "One it can't match waits here: <b>link</b> it to a vehicle, <b>add</b> it as a new one, or <b>ignore</b> it if it's a trailer or one you've sold. Two with different VINs wait too, even with the same number."]],
+  ["Mileage", [
+    "A matched vehicle's mileage comes from Motive, and only ever goes up. Nobody has to type it."]],
+  ["Who sees where", [
+    "Owners see every vehicle. A location's admins see the vehicles that belong to their locations. Nobody else sees where any vehicle is.",
+    "Only the latest place is kept. There's no history of where a vehicle has been."]],
+  ["Drivers", [
+    "They're the Fleet Center's own. Motive's driver isn't used. A vehicle with no driver is looked after by its location's admins."]],
+  ["Your locations on the map", [
+    "<b>Place it</b> and <b>Move it</b> put each of your locations where it really is, so you can see what's close to home."]]
+];

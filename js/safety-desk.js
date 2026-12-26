@@ -345,7 +345,8 @@ function renderSdMissing() {
   if (!box) return;
   const list = deskBriefs();
   if (safetyError || !list.length) {
-    box.innerHTML = `<h2>Who hasn't passed</h2><p class="note">No Safety Briefs yet.</p>`;
+    $("sdTiles").innerHTML = "";
+    box.innerHTML = `<header><h3>Who's taken it</h3></header><p class="sx-empty">No Safety Brief has shown yet.</p>`;
     return;
   }
   const b = list.find(x => x.id === sdMissingBrief) || list.find(x => x.month === briefThisMonth()) || list[0];
@@ -363,43 +364,41 @@ function renderSdMissing() {
 
   const { html: buttons, split } = bccButtons(emails);
 
-  const toggle = `<div class="chips sd-missing-toggle">
-      <button type="button" class="chip${sdMissingView === "not" ? " on" : ""}" data-sd-view="not">Not passed · ${missing.length}</button>
-      <button type="button" class="chip${sdMissingView === "passed" ? " on" : ""}" data-sd-view="passed">Passed · ${passed.length}</button></div>`;
-  const head = `<h2>Who's taken it</h2>
-    <div class="row" style="margin-bottom:10px">
-      <select id="sdMissingMonth" style="max-width:360px;margin:0">${list.map(x => `<option value="${esc(x.id)}"${x.id === b.id ? " selected" : ""}>${
-        esc(briefMonthTitle(x))} · ${esc(x.title)}</option>`).join("")}</select>
-    </div>${toggle}`;
+  // The month after this one: written, still a draft, or not started.
+  const soon = dateOnly(briefThisMonth()); soon.setMonth(soon.getMonth() + 1);
+  const nextKey = `${soon.getFullYear()}-${pad2(soon.getMonth() + 1)}`, next = safetyBriefs.find(x => x.month.slice(0, 7) === nextKey);
+  $("sdTiles").innerHTML =
+    cabTile("Haven't passed", sxNum(missing.length), `of ${sxNum(expected.length)}, ${esc(briefMonthTitle(b))}`,
+      { colour: "ember", data: `data-sd-view="not"`, on: sdMissingView === "not", hot: missing.length > 0 })
+    + cabTile("Passed", sxNum(passed.length), expected.length ? `${Math.round(passed.length / expected.length * 100)}% of everyone` : "nobody to take it",
+      { colour: "green", data: `data-sd-view="passed"`, on: sdMissingView === "passed" })
+    + cabTile("Next month", !next ? "Not yet" : next.is_published ? "Ready" : "Draft", !next ? `nothing for ${esc(soon.toLocaleDateString("en-US", { month: "long" }))}`
+      : esc(next.title), { colour: next && next.is_published ? "teal" : "amber", data: next ? `data-sd-edit="${esc(next.id)}"` : `data-sd-act="new"` });
 
-  // Who has passed, and when.
-  if (sdMissingView === "passed") {
-    box.innerHTML = `${head}
-      <p class="sd-missing-sum"><b class="ok">${passed.length}</b> of ${expected.length} have passed ${esc(briefMonthTitle(b))}'s brief${
-        passed.length ? "" : ". Nobody yet."}</p>
-      ${passed.length ? `<div style="overflow-x:auto"><table class="sd-missing">
+  const showPassed = sdMissingView === "passed", shown = showPassed ? passed : missing;
+  box.innerHTML = `<header><h3>${showPassed ? "Passed" : "Haven't passed"}</h3><span>${shown.length} of ${expected.length}</span></header>
+    <div class="cab-filters">
+      <select id="sdMissingMonth" aria-label="Safety Brief">${list.map(x => `<option value="${esc(x.id)}"${x.id === b.id ? " selected" : ""}>${
+        esc(briefMonthTitle(x))} · ${esc(x.title)}</option>`).join("")}</select>
+      ${!showPassed && missing.length ? `<span class="row sd-mail-row">${buttons}
+        ${emails.length ? `<button type="button" class="ghost" data-sd-copy="${esc(emails.join("; "))}">Copy the addresses</button>` : ""}
+        <span class="msg" role="status"></span></span>` : ""}
+    </div>
+    ${!shown.length ? `<p class="sx-empty${showPassed ? "" : " sx-clear"}">${showPassed ? "Nobody yet." : `${icon("checkCircle", 18)} Everyone has passed it.`}</p>`
+    : showPassed ? `<div class="lc-scroll grows"><table class="lc-table">
         <thead><tr><th>Name</th><th>Location</th><th>Passed</th><th>Score</th><th>Tries</th></tr></thead>
         <tbody>${passed.map(p => { const r = briefResult(b, p.id);
           return `<tr><td><b>${esc(p.full_name || p.email || "No name yet")}</b></td><td>${esc(shop(p))}</td>
             <td>${esc(when(r.passed_at))}</td><td>${r.score ?? "—"} of ${n}</td><td>${r.tries || 1}</td></tr>`; }).join("")}</tbody>
-      </table></div>` : ""}`;
-    return;
-  }
-
-  box.innerHTML = `${head}
-    <p class="sd-missing-sum"><b>${missing.length}</b> of ${expected.length} haven't passed ${esc(briefMonthTitle(b))}'s brief${
-      missing.length ? "" : ". Everyone has."}</p>
-    ${missing.length ? `<div class="row sd-mail-row">${buttons}
-        ${emails.length ? `<button type="button" class="ghost" data-sd-copy="${esc(emails.join("; "))}">Copy the addresses</button>` : ""}
-        <span class="msg"></span></div>
-      <p class="note" style="margin:6px 0 12px">Opens a new email in your mail app with everyone in <b>BCC</b>, so nobody sees the
-        others; write the subject and message yourself.${split ? " The list is long, so it's split into a few emails." : ""}${
-        noEmail ? ` ${noEmail} ${noEmail === 1 ? "person has" : "people have"} no email on their account and ${noEmail === 1 ? "isn't" : "aren't"} included.` : ""}</p>
-      <div style="overflow-x:auto"><table class="sd-missing">
-        <thead><tr><th>Name</th><th>Location</th><th>Email</th><th>Where they are</th></tr></thead>
-        <tbody>${missing.map(p => `<tr><td><b>${esc(p.full_name || "No name yet")}</b></td><td>${esc(shop(p))}</td>
-          <td>${esc(p.email || "—")}</td><td>${esc(state(briefResult(b, p.id)))}</td></tr>`).join("")}</tbody>
-      </table></div>` : ""}`;
+      </table></div>`
+    : `<div class="lc-scroll grows"><table class="lc-table">
+        <thead><tr><th>Name</th><th>Location</th><th>How far they've got</th></tr></thead>
+        <tbody>${missing.map(p => `<tr><td><b>${esc(p.full_name || "No name yet")}</b><small>${esc(p.email || "No email")}</small></td>
+          <td>${esc(shop(p))}</td><td>${esc(state(briefResult(b, p.id)))}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="note">Email opens your mail app with everyone here in <b>BCC</b>, so nobody sees the others. Write the subject and message
+        yourself.${split ? " The list is long, so it's split into a few emails." : ""}${
+        noEmail ? ` ${noEmail} ${noEmail === 1 ? "person has" : "people have"} no email on their account and ${noEmail === 1 ? "isn't" : "aren't"} included.` : ""}</p>`}`;
 }
 
 $("admin").addEventListener("change", (event) => {
@@ -421,37 +420,35 @@ function renderSafetyAdmin() {
   if (!box) return;
   renderSdMissing();
   if (safetyError) {
-    box.innerHTML = `<h2>Safety Desk</h2><p class="error">Couldn't load the Safety Briefs (${esc(safetyError)}). If that says a
+    box.innerHTML = `<p class="error">Couldn't load the Safety Briefs (${esc(safetyError)}). If that says a
       table doesn't exist, run migration 0080_safety_desk.sql, then reload this page.</p>`;
     return;
   }
   const month = briefThisMonth();
   const monthly = allSharedTasks.filter(t => (t.cadence || "weekly") === "monthly");
   const linked = allSharedTasks.find(t => t.ticked_by === "safety_brief");
-  box.innerHTML = `<h2>Safety Desk</h2>
-    <p class="note">A Safety Brief a month: an OSHA document to read and questions about it. Everyone sees a
-      published brief from the 1st of its month, so next month's can be written ahead. The questions open a few minutes after
-      someone starts reading, and tries are unlimited.</p>
-    <div class="row"><button data-sd-act="new">New Safety Brief</button><span class="msg"></span></div>
-    <div class="sd-admin-list">${safetyBriefs.map(b => {
-      const passed = safetyResults.filter(r => r.brief_id === b.id && r.passed_at).length;
-      const state = !b.is_published ? `<span class="badge b-none">Draft — nobody sees it</span>`
-        : b.month > month ? `<span class="badge b-expiring">Shows from ${esc(dateOnly(b.month).toLocaleDateString("en-US", { month: "long", day: "numeric" }))}</span>`
-        : `<span class="badge b-current">Showing</span>`;
-      return `<div class="role sd-admin-row"><div><b>${esc(briefMonthTitle(b))}</b> · ${esc(b.title)} ${state}
-          <div class="note">${(b.questions || []).length} questions · pass ${briefNeeded(b)} · questions open after ${b.read_minutes} min
-            ${b.document_name ? ` · ${esc(b.document_name)}` : ""}${b.audio_path ? " · with a recording" : ""} · ${passed} passed</div></div>
-        <span class="sd-admin-acts"><button class="pdf" data-sd-reuse="${esc(b.id)}" title="Copy it to another month">Reuse</button>
-          <button class="pdf" data-sd-edit="${esc(b.id)}">Edit</button></span></div>`;
-    }).join("") || `<p class="note">No Safety Briefs yet.</p>`}</div>
-    <div class="sd-reminder">
-      <label for="sdReminder"><b>The reminder that ticks itself</b></label>
-      <p class="note" style="margin:2px 0 8px">A monthly shared reminder that's ticked for each person when they pass that month's
-        brief. Nobody can tick it by hand; tapping it opens this month's brief.</p>
-      <div class="row"><select id="sdReminder" style="max-width:360px;margin:0"><option value="">None</option>${monthly.map(t =>
-        `<option value="${esc(t.id)}"${linked && linked.id === t.id ? " selected" : ""}${t.ticked_by === "safety_report" ? " disabled" : ""}>${esc(t.title)}${t.is_active === false ? " (switched off)" : ""}${t.ticked_by === "safety_report" ? " — the Safety Report's" : ""}</option>`).join("")}</select>
-        <button class="ghost" data-sd-act="reminder">Save</button><span class="msg"></span></div>
-    </div>`;
+  box.innerHTML = `<header><h3>The briefs</h3><span>${safetyBriefs.length}</span></header>
+    <div class="row cs-flash"><span class="msg" role="status"></span></div>
+    ${safetyBriefs.length ? `<div class="lc-scroll grows"><table class="lc-table cab-list">
+      <thead><tr><th>Month</th><th>Brief</th><th>Questions</th><th>Passed</th><th>Showing</th><th></th></tr></thead>
+      <tbody>${safetyBriefs.map(b => {
+        const passed = safetyResults.filter(r => r.brief_id === b.id && r.passed_at).length;
+        const n = (b.questions || []).length;
+        const state = !b.is_published ? `<span class="badge">Draft</span>`
+          : b.month > month ? `<span class="badge b-expiring">From ${esc(dateOnly(b.month).toLocaleDateString("en-US", { month: "short", day: "numeric" }))}</span>`
+          : `<span class="badge b-current">Showing</span>`;
+        return `<tr class="${sdDraft && sdDraft.id === b.id ? "open" : ""}"><td>${esc(briefMonthTitle(b))}</td>
+          <td><b>${esc(b.title)}</b><small>${esc([b.document_name, b.audio_path && "with a recording", `questions open after ${b.read_minutes} min`].filter(Boolean).join(" · "))}</small></td>
+          <td>${n}<small>${briefNeeded(b)} to pass</small></td><td>${passed}</td><td>${state}</td>
+          <td class="pl-do"><span class="cab-actions"><button type="button" class="pdf" data-sd-reuse="${esc(b.id)}" title="Copy it to another month">Reuse</button>
+            <button type="button" class="pdf" data-sd-edit="${esc(b.id)}">Edit</button></span></td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="sx-empty">No Safety Briefs yet. <b>New Safety Brief</b> writes the first.</p>`}`;
+  $("sdReminderBox").innerHTML = `<header><h3>The reminder that ticks itself</h3></header>
+    <p class="note">A monthly shared reminder that's ticked for each person when they pass that month's brief. Nobody can tick it by hand, and
+      tapping it opens this month's brief.</p>
+    <div class="row"><select id="sdReminder" aria-label="The reminder that ticks itself"><option value="">None</option>${monthly.map(t =>
+      `<option value="${esc(t.id)}"${linked && linked.id === t.id ? " selected" : ""}${t.ticked_by === "safety_report" ? " disabled" : ""}>${esc(t.title)}${t.is_active === false ? " (switched off)" : ""}${t.ticked_by === "safety_report" ? ", the Safety Report's" : ""}</option>`).join("")}</select>
+      <button type="button" data-sd-act="reminder">Save</button><span class="msg" role="status"></span></div>`;
   renderSdEditor();
 }
 
@@ -477,30 +474,30 @@ function renderSdEditor() {
   box.classList.toggle("hidden", !sdDraft);
   if (!sdDraft) { box.innerHTML = ""; return; }
   const d = sdDraft;
-  box.innerHTML = `<h2>${d.id ? "Edit the Safety Brief" : d.reusedFrom ? "Reuse a Safety Brief" : "New Safety Brief"}</h2>
-    ${d.reusedFrom ? `<p class="note" style="margin:-4px 0 12px">A copy of the ${esc(d.reusedFrom)} brief, with its reading and
+  box.innerHTML = `<header><h3>${d.id ? "Edit the Safety Brief" : d.reusedFrom ? "Reuse a Safety Brief" : "New Safety Brief"}</h3></header>
+    ${d.reusedFrom ? `<p class="note">A copy of the ${esc(d.reusedFrom)} brief, with its reading and
       questions. Pick the month it's for and change anything you like. Everyone takes it fresh; who passed in ${esc(d.reusedFrom)}
       stays with that one. It starts as a draft.</p>` : ""}
     <div class="fields">
       <div><label for="sdMonth">Month</label><input id="sdMonth" type="month" data-sdf="month" value="${esc(d.month)}"></div>
       <div><label for="sdPublished">Showing</label><select id="sdPublished" data-sdf="is_published">
-        <option value="no"${d.is_published ? "" : " selected"}>No — keep as a draft</option>
+        <option value="no"${d.is_published ? "" : " selected"}>No, keep it as a draft</option>
         <option value="yes"${d.is_published ? " selected" : ""}>Yes, from the 1st of its month</option></select></div>
       <div class="wide"><label for="sdTitle">Title</label><input id="sdTitle" type="text" maxlength="160" data-sdf="title"
-        value="${esc(d.title)}" placeholder="Hearing Conservation in the Shop"></div>
+        value="${esc(d.title)}" placeholder="Hearing Conservation at Work"></div>
       <div class="wide"><label for="sdSummary">One line about it (optional)</label><input id="sdSummary" type="text" maxlength="400"
         data-sdf="summary" value="${esc(d.summary || "")}"></div>
-      <div class="wide"><label>The OSHA document (PDF)</label>
+      <div class="wide"><label>What to read (PDF)</label>
         <div class="row" style="margin:0">${d.document_name ? `<span>${esc(d.document_name)}</span>
             <button type="button" class="pdf" data-sd-act="remove-pdf">Remove</button>` : `<span class="note">None yet</span>`}
           <label class="pdf sd-file">${d.document_name ? "Replace" : "Choose a PDF"}<input type="file" accept="application/pdf" id="sdPdfFile" class="hidden"></label>
-          ${sdPdfFile ? `<span class="note">New: ${esc(sdPdfFile.name)} — saved with the brief</span>` : ""}</div></div>
+          ${sdPdfFile ? `<span class="note">New: ${esc(sdPdfFile.name)}, saved with the brief</span>` : ""}</div></div>
       <div class="wide"><label>A recording to listen to (optional, MP3 or M4A)</label>
         <div class="row" style="margin:0">${d.audio_name ? `<span>${esc(d.audio_name)}</span>
             <button type="button" class="pdf" data-sd-act="remove-audio">Remove</button>` : `<span class="note">None</span>`}
           <label class="pdf sd-file">${d.audio_name ? "Replace" : "Choose a recording"}<input type="file"
             accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a" id="sdAudioFile" class="hidden"></label>
-          ${sdAudioFile ? `<span class="note">New: ${esc(sdAudioFile.name)}, ${esc(fileSize(sdAudioFile.size))} — saved with the brief</span>` : ""}</div>
+          ${sdAudioFile ? `<span class="note">New: ${esc(sdAudioFile.name)}, ${esc(fileSize(sdAudioFile.size))}, saved with the brief</span>` : ""}</div>
         <p class="note" style="margin:6px 0 0">For anyone who'd rather listen than read. It plays on the brief's page in the app and
           here, above the PDF. A Voice Memos recording from an iPhone is an M4A and works as it is.</p></div>
       <div class="wide"><label for="sdBody">Text to read (optional, with or instead of the PDF)</label>
@@ -508,10 +505,10 @@ function renderSdEditor() {
       <div><label for="sdRead">Questions open after (minutes)</label><input id="sdRead" type="number" min="0" max="30" data-sdf="read_minutes" value="${d.read_minutes}"></div>
       <div><label for="sdPass">Right answers to pass</label><input id="sdPass" type="number" min="1" max="10" data-sdf="pass_mark" value="${d.pass_mark}"></div>
     </div>
-    <h3 style="margin:18px 0 6px">Questions</h3>
-    <p class="note" style="margin:0 0 10px">Multiple choice with four answers, or true or false. Pick the right answer with its
+    <h4 class="sub">Questions</h4>
+    <p class="note">Multiple choice with four answers, or true or false. Pick the right answer with its
       circle.</p>
-    ${d.questions.map((q, i) => `<div class="role sd-q-edit">
+    ${d.questions.map((q, i) => `<div class="sd-q-edit">
       <div class="row" style="margin:0 0 6px"><b>Question ${i + 1}</b>
         <select data-sdk="${i}" aria-label="Kind of question" style="width:auto;margin:0">
           <option value="choice"${q.kind === "truefalse" ? "" : " selected"}>Multiple choice</option>
@@ -527,7 +524,7 @@ function renderSdEditor() {
         <input type="text" maxlength="300" data-sdc="${i}:${j}" value="${esc(c)}" placeholder="Answer ${"ABCD"[j]}"></div>`).join("")}
     </div>`).join("")}
     ${d.questions.length < 10 ? `<button type="button" class="ghost" data-sd-act="add-q">Add a question</button>` : ""}
-    <div class="row" style="margin-top:16px"><button data-sd-act="save">${d.id ? "Save changes" : "Save the brief"}</button>
+    <div class="row cab-add"><button data-sd-act="save">${d.id ? "Save changes" : "Save the brief"}</button>
       <button class="ghost" data-sd-act="cancel">Cancel</button>
       ${d.id ? `<button class="ghost" data-sd-act="delete" style="margin-left:auto">Delete</button>` : ""}
       <span class="msg"></span></div>`;
@@ -709,3 +706,24 @@ async function deleteSdBrief() {
   await loadSafetyDesk();
   renderSafetyAdmin();
 }
+
+HOW_IT_WORKS.safetydesk = () => [
+  ["A brief", [
+    "One a month: a PDF, a recording, some text, or any of them together, and up to ten questions.",
+    "The questions open a few minutes after someone starts reading, so nobody skips to the end. Tries are unlimited, and the right answers stay hidden until someone passes."]],
+  ["When it shows", [
+    "A published brief shows to everyone from the 1st of its month, in the Safety Center. Written ahead, it waits.",
+    "A <b>draft</b> is seen by nobody but owners, however late it is.",
+    "There's one for each month. Earlier ones stay in the Safety Center for anyone who missed one."]],
+  ["Writing one", [
+    "Pick the right answer with the circle beside it. <b>Right answers to pass</b> is how many of them someone needs.",
+    "Changing a brief people have already passed doesn't take their pass away."]],
+  ["Using one again", [
+    "<b>Reuse</b> copies an old brief to the next month without one, as a draft. Everyone takes it fresh, and the old month keeps its own results."]],
+  ["Who's taken it", [
+    "Pick a month, then a tile. It's everyone who had an account by the end of that month and still does.",
+    "Email everyone who hasn't passed in one go. They're in BCC, so nobody sees who else it went to.",
+    `A location's admins see their own people on the ${cabGoto("locationoverview", "Location Dashboard")}.`]],
+  ["Deleting one", [
+    "It takes everyone's results for that month with it, and says how many. Unpublish it instead to put it out of sight and keep them."]]
+];

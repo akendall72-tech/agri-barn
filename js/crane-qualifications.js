@@ -57,6 +57,9 @@ const CQ_FILTERS = [
   ["requirednot", "Required, not qualified", x => x.required && x.state !== "qualified" && x.state !== "expiring"],
   ["all", "Everyone", () => true]
 ];
+// The ones that are tiles, with what's said under each and its color.
+const CQ_TILES = { qualified: ["can do the work today", "green"], expiring: ["still qualified, for now", "amber"], expired: ["need the course again", "red"],
+  removed: ["taken away, with a reason", "steel"], none: ["on the People list", "slate"], requirednot: ["do the work without it", "red"] };
 
 function cqSorted(rows) {
   const by = {
@@ -84,7 +87,7 @@ function renderCraneQuals() {
   const box = $("craneQuals");
   if (!box) return;
   if (trainingStatusError || craneError) {
-    box.innerHTML = `<div class="card"><h2>Crane qualifications</h2><p class="error">${esc(trainingStatusError || craneError)}</p></div>`;
+    box.innerHTML = `<div class="card"><p class="error">${esc(trainingStatusError || craneError)}</p></div>`;
     return;
   }
   const all = cqRows();
@@ -98,59 +101,59 @@ function renderCraneQuals() {
   const myKey = (tsMine() || {}).person_key;
   const arrow = (key) => cqSort.key === key ? (cqSort.dir > 0 ? " ▲" : " ▼") : "";
   const head = (key, label) => `<th scope="col" aria-sort="${cqSort.key === key ? (cqSort.dir > 0 ? "ascending" : "descending") : "none"}">
-    <button type="button" class="cq-sort${cqSort.key === key ? " on" : ""}" data-cq-sort="${key}">${label}<span aria-hidden="true">${arrow(key)}</span></button></th>`;
-  const count = (state) => all.filter(x => x.state === state).length;
-  // Who hasn't taken it: the jobs ticked, else technicians, as it always said.
-  const notTakenKinds = cqJobs.length ? cqJobs : ["technician"];
-  const notTakenNoun = jobPickNoun(notTakenKinds);
+    <button type="button" class="cab-sort${cqSort.key === key ? " on" : ""}" data-cq-sort="${key}">${label}<span aria-hidden="true">${arrow(key)}</span></button></th>`;
+  const count = (id) => narrowed.filter(CQ_FILTERS.find(f => f[0] === id)[2]).length;
+  const technicians = narrowed.filter(x => x.state === "none" && jobPicked(x.r, ["technician"])).length;
 
-  box.innerHTML = `<div class="card cq">
-    <h2>Crane qualifications</h2>
-    <p class="note" style="margin:0 0 12px">Everyone on the People list and where they stand on the Crane &amp; Rigging
-      Qualification: qualified means they've passed ${esc(craneCourse())}: graded in a class, finished online, or given as credit${craneMonthsWords() || ", with no expiry"}.
-      Which courses count, and for how long, is ticked in the Course Catalog. Click a column to sort by it, again to reverse.</p>
-    <div class="cq-tally">
-      <div><b>${count("qualified") + count("expiring")}</b><span>Qualified</span></div>
-      <div class="warn"><b>${count("expiring")}</b><span>Expiring in ${CQ_SOON_DAYS} days</span></div>
-      <div class="bad"><b>${count("expired") + count("removed")}</b><span>Expired or removed</span></div>
-      <div class="quiet"><b>${all.filter(x => jobPicked(x.r, notTakenKinds) && x.state === "none").length}</b><span>${
-        esc(notTakenNoun[0].toUpperCase() + notTakenNoun.slice(1))} who haven't taken it</span></div>
-    </div>
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("amber")}">
+    <section class="sx-hero">
+      <div class="sx-hero-text">
+        <span class="sx-kicker">Cranes and rigging · Qualifications</span>
+        <h2>Who's qualified for crane and rigging work</h2>
+        <p>Everyone on the People list. Qualified means they've passed ${esc(craneCourse())}: graded in a class, finished online, or
+          given as credit${craneMonthsWords() || ", with no expiry"}.</p>
+      </div>
+      <button type="button" class="pg-new" data-cq-csv>${icon("doc", 16)} Download spreadsheet</button>
+    </section>
     ${unmatched.length ? `<p class="cq-unmatched">${icon("warning", 15)}<span>The People list has ${unmatched.map(s =>
       `<b>${esc(s)}</b> (${all.filter(x => !x.loc && (x.r.store || "(blank)") === s).length})`).join(", ")} as a location, and no location here
-      answers to ${unmatched.length === 1 ? "it" : "them"}. ${isOwner() ? "Add it to the other names of the location it means, under Admin → Groups &amp; Locations, and they'll show there."
-      : "An owner can add it to a location's other names on Groups &amp; Locations."}</span></p>` : ""}
-    <div class="cq-bar">
-      <input id="cqSearch" class="search" type="search" placeholder="Find someone by name, location or job" value="${esc(cqQuery)}" aria-label="Search">
-      <select id="cqPlace" aria-label="Location">
-        <option value="all">All locations</option>
-        ${placesHere.map(id => `<option value="${esc(id)}"${cqPlace === id ? " selected" : ""}>${esc(locations[id] || id)}</option>`).join("")}
-        ${unmatched.length ? `<option value="none"${cqPlace === "none" ? " selected" : ""}>No matching location</option>` : ""}
-      </select>
-      ${jobPicksHtml("cq", cqJobs)}
-      <button type="button" class="ghost" data-cq-csv>${icon("doc", 15)} Download spreadsheet</button>
-      <span class="msg" role="status"></span>
-    </div>
-    <div class="chips">${CQ_FILTERS.map(([id, label, test]) =>
-      `<button type="button" class="chip${cqFilter === id ? " on" : ""}" data-cq-filter="${id}">${label} · ${narrowed.filter(test).length}</button>`).join("")}</div>
-    ${shown.length ? `<div class="cq-scroll"><table class="cq-table">
-      <thead><tr>${head("name", "Name")}${head("place", "Location")}${head("status", "Status")}${head("completed", "Completed")}${
-        head("expires", "Expires")}${head("required", "Required")}${canChange ? "<th></th>" : ""}</tr></thead>
-      <tbody>${shown.map(x => `<tr class="cq-${x.state}">
-        <td><b>${esc(x.name)}</b>${x.job ? `<small>${esc(x.job)}</small>` : ""}</td>
-        <td>${esc(x.place)}${x.loc && x.r.store && storeKey(x.r.store) !== storeKey(locations[x.loc] || "")
-          ? `<small>Listed as ${esc(x.r.store)}</small>` : !x.loc ? `<small class="cq-nomatch">No matching location</small>` : ""}</td>
-        <td><span class="badge ${CQ_STATES[x.state][1]}">${CQ_STATES[x.state][0]}</span>${
-          x.state === "expiring" ? `<small>${x.days === 0 ? "Runs out today" : `${x.days} day${x.days === 1 ? "" : "s"} left`}</small>`
-          : x.state === "removed" && x.st.change ? `<small>${esc(x.st.change.changed_by_name || "")}: ${esc(x.st.change.reason || "")}</small>` : ""}</td>
-        <td>${x.completed ? esc(fmtDate(String(x.completed).slice(0, 10))) : "—"}</td>
-        <td>${x.st.expires ? esc(craneDay(x.st.expires)) : x.state === "none" ? "—" : "No expiry"}</td>
-        <td>${x.required ? `<span class="badge ${x.state === "qualified" || x.state === "expiring" ? "b-current" : "b-expired"}">Required</span>` : ""}</td>
-        ${canChange ? `<td class="cq-act">${x.r.person_key === myKey || x.state === "none" || x.state === "expired" ? ""
-          : x.state === "removed" ? `<button type="button" class="ghost" data-crane="restore" data-key="${esc(x.r.person_key)}">Restore</button>`
-          : `<button type="button" class="ghost" data-crane="remove" data-key="${esc(x.r.person_key)}">Remove</button>`}</td>` : ""}
-      </tr>`).join("")}</tbody></table></div>`
-      : `<p class="note">${tsPeople.length ? "Nobody matches." : "Nobody's on the People list yet."}</p>`}
+      answers to ${unmatched.length === 1 ? "it" : "them"}. Add it to the other names of the location it means, on ${cabGoto("org", "Groups &amp; Locations")},
+      and they'll show there.</span></p>` : ""}
+    <div class="sx-tiles six">${CQ_FILTERS.filter(([id]) => CQ_TILES[id]).map(([id, label]) => cabTile(label, sxNum(count(id)),
+      id === "none" && technicians ? `${technicians} ${technicians === 1 ? "is a technician" : "are technicians"}` : CQ_TILES[id][0],
+      { colour: CQ_TILES[id][1], data: `data-cq-filter="${id}"`, on: cqFilter === id, hot: id === "requirednot" && count(id) > 0 })).join("")}</div>
+    <section class="sx-panel" style="${lit("amber")}">
+      <header><h3>${filter[1]}</h3><span>${shown.length}</span><span class="msg" role="status"></span></header>
+      <div class="cab-filters">
+        <div class="chips">${CQ_FILTERS.filter(([id]) => !CQ_TILES[id]).map(([id, label]) =>
+          `<button type="button" class="chip${cqFilter === id ? " on" : ""}" data-cq-filter="${id}">${label} · ${count(id)}</button>`).join("")}</div>
+        <select id="cqPlace" aria-label="Location">
+          <option value="all">All locations</option>
+          ${placesHere.map(id => `<option value="${esc(id)}"${cqPlace === id ? " selected" : ""}>${esc(locations[id] || id)}</option>`).join("")}
+          ${unmatched.length ? `<option value="none"${cqPlace === "none" ? " selected" : ""}>No matching location</option>` : ""}
+        </select>
+        ${jobPicksHtml("cq", cqJobs)}
+        <input id="cqSearch" type="search" placeholder="Find a name, location or job" value="${esc(cqQuery)}" aria-label="Search">
+      </div>
+      ${shown.length ? `<div class="lc-scroll grows"><table class="lc-table">
+        <thead><tr>${head("name", "Name")}${head("place", "Location")}${head("status", "Status")}${head("completed", "Completed")}${
+          head("expires", "Expires")}${head("required", "Required")}${canChange ? "<th></th>" : ""}</tr></thead>
+        <tbody>${shown.map(x => `<tr>
+          <td><b>${esc(x.name)}</b>${x.job ? `<small>${esc(x.job)}</small>` : ""}</td>
+          <td>${esc(x.place)}${x.loc && x.r.store && storeKey(x.r.store) !== storeKey(locations[x.loc] || "")
+            ? `<small>Listed as ${esc(x.r.store)}</small>` : !x.loc ? `<small class="epa-missing">No matching location</small>` : ""}</td>
+          <td><span class="badge ${CQ_STATES[x.state][1]}">${CQ_STATES[x.state][0]}</span>${
+            x.state === "expiring" ? `<small>${x.days === 0 ? "Runs out today" : `${x.days} day${x.days === 1 ? "" : "s"} left`}</small>`
+            : x.state === "removed" && x.st.change ? `<small>${esc(x.st.change.changed_by_name || "")}: ${esc(x.st.change.reason || "")}</small>` : ""}</td>
+          <td>${x.completed ? esc(fmtDate(String(x.completed).slice(0, 10))) : "—"}</td>
+          <td>${x.st.expires ? esc(craneDay(x.st.expires)) : x.state === "none" ? "—" : "No expiry"}</td>
+          <td>${x.required ? `<span class="badge ${x.state === "qualified" || x.state === "expiring" ? "b-current" : "b-expired"}">Required</span>` : ""}</td>
+          ${canChange ? `<td>${x.r.person_key === myKey || x.state === "none" || x.state === "expired" ? ""
+            : x.state === "removed" ? `<button type="button" class="pdf" data-crane="restore" data-key="${esc(x.r.person_key)}">Restore</button>`
+            : `<button type="button" class="pdf" data-crane="remove" data-key="${esc(x.r.person_key)}">Remove</button>`}</td>` : ""}
+        </tr>`).join("")}</tbody></table></div>`
+        : `<p class="sx-empty">${tsPeople.length ? "Nobody here." : "Nobody's on the People list yet."}</p>`}
+    </section>
   </div>`;
 }
 
@@ -189,11 +192,30 @@ $("admin").addEventListener("click", (event) => {
     return renderCraneQuals();
   }
   const filter = event.target.closest("[data-cq-filter]");
-  if (filter) { cqFilter = filter.dataset.cqFilter; return renderCraneQuals(); }
+  // A tile picked again goes back to everyone who's taken it.
+  if (filter) { cqFilter = cqFilter === filter.dataset.cqFilter ? "taken" : filter.dataset.cqFilter; return renderCraneQuals(); }
   const csv = event.target.closest("[data-cq-csv]");
   if (csv) {
-    const row = csv.closest(".cq-bar");
+    const row = document.querySelector("#craneQuals .sx-panel header");
     try { const n = cqSpreadsheet(); speak(row, `Downloaded ${n} ${n === 1 ? "person" : "people"}.`, false); }
     catch (e) { speak(row, `Couldn't make it: ${e.message}`, true); }
   }
 });
+
+HOW_IT_WORKS.cranequals = () => [
+  ["What makes someone qualified", [
+    `Passing the course ticked for it in the ${cabGoto("courses", "Course Catalog")}, however they took it: a class that was graded, online, or credit given by hand.`,
+    "How long it lasts is set on the course too. With nothing set, it doesn't run out.",
+    "It's worked out from everyone's training records each time, so there's nothing to add here."]],
+  ["Finding people", [
+    "The tiles pick a standing: click one, and again to go back. Then narrow by location, by job, or by typing.",
+    "Click a heading to sort by it, and again to turn it round. <b>Download spreadsheet</b> saves exactly what's showing."]],
+  ["Expiring", [
+    "The last 60 days. They're still qualified. Passing the course again starts the time over."]],
+  ["Remove and Restore", [
+    "<b>Remove</b> takes someone's qualification away, for a reason you give: an incident, say. They see the reason, and who gave it.",
+    "Their training record isn't changed. <b>Restore</b> gives it back, and so does passing the course again.",
+    "You can't do either to yourself."]],
+  ["Required", [
+    `Marks the people on ${cabGoto("crrequired", "Required Crane Operators")}. <b>Required, not qualified</b> is who's doing the work without it.`]]
+];

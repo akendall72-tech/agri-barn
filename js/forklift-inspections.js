@@ -449,6 +449,14 @@ $("view").addEventListener("click", async (event) => {
 // or all of them (none ticked). Rewording or deleting one never changes an
 // inspection already signed off: each keeps the items as worded that day.
 
+CHECKLISTS.forklift = {
+  table: "forklift_inspection_items", items: () => fiItems, keep: (rows) => { fiItems = rows; }, draw: () => renderForkliftInspectionAdmin(),
+  forKey: "classes", options: Object.entries(FI_CLASSES).map(([k, [name, kind]]) => [k, name, kind]), everyone: "Every class",
+  item: "item", fresh: "New item", detail: "How to check it", room: 200,
+  none: "No items yet: an inspection is a sign-off and nothing more.",
+  refused: "Only the Safety Manager can change the forklift inspection.", kept: "Inspections already signed off keep it."
+};
+
 function renderForkliftInspectionAdmin() {
   const box = $("forkliftInspectionAdmin");
   if (!box) return;
@@ -457,89 +465,35 @@ function renderForkliftInspectionAdmin() {
       ? "Run migration 0171_daily_forklift_inspections.sql in the SQL editor, then reload this page." : esc(fiItemsError)}</p></div>`;
     return;
   }
-  const classes = (i) => Object.entries(FI_CLASSES).map(([k, [c, t]]) => `<label class="fva-kind" title="${esc(t)}"><input type="checkbox" data-fia-class="${k}"${
-    (i.classes || []).includes(k) ? " checked" : ""}> ${esc(c)}</label>`).join("");
-  const count = (k) => fiItems.filter(i => i.is_active && (!(i.classes || []).length || i.classes.includes(k))).length;
-  box.innerHTML = `<div class="card">
-    <h2>Daily forklift inspection</h2>
-    <p class="note">The check done on every forklift before its first use each day, in the Forklift Center on the app and this page.
-      Each item is answered <b>OK</b> or <b>Problem</b>; a Problem tags the forklift out of service until it passes again, and the
-      location's admins and you get a push. Tick the classes an item is for, or none for every class. Changes reach the app and this
-      page straight away.</p>
-    <p class="note">Right now each class is asked: ${Object.entries(FI_CLASSES).map(([k, [c, t]]) =>
-      `<span title="${esc(t)}">${esc(c)} <b>${count(k)}</b></span>`).join(" · ")}. OSHA asks for a forklift to be examined before
-      it's used, and daily when it's used every day (1910.178(q)(7)). Keep it short: it's done every day.</p>
-    <p class="note"><b>Showing: No</b> takes an item off the inspection and can be switched back. Rewording or deleting one never
-      changes an inspection already signed off.</p>
-    ${fiItems.length ? fiItems.map((i, n) => `<div class="role${i.is_active ? "" : " off"}" style="padding:16px${i.is_active ? "" : ";opacity:.6"}" data-fia-item="${esc(i.id)}">
-      <div class="fields">
-        <div class="wide"><label>Item</label><input type="text" data-fia="label" maxlength="80" value="${esc(i.label)}"></div>
-        <div class="wide"><label>How to check it (optional, shown under it)</label><input type="text" data-fia="detail" maxlength="200" value="${esc(i.detail || "")}"></div>
-        <div class="wide"><label>For</label><div class="fva-kinds">${classes(i)}</div></div>
-        <div><label>Showing</label><select data-fia="is_active">
-          <option value="yes"${i.is_active ? " selected" : ""}>Yes</option><option value="no"${i.is_active ? "" : " selected"}>No</option></select></div>
-      </div>
-      <div class="row">
-        <button data-fia-act="save">Save</button>
-        <button class="ghost" data-fia-act="up"${n === 0 ? " disabled" : ""} aria-label="Move up">&uarr;</button>
-        <button class="ghost" data-fia-act="down"${n === fiItems.length - 1 ? " disabled" : ""} aria-label="Move down">&darr;</button>
-        <button class="ghost" data-fia-act="delete">Delete</button>
-        <span class="msg"></span>
-      </div>
-    </div>`).join("") : `<p class="note">No items yet: an inspection is a sign-off and nothing more.</p>`}
-    <div class="row" style="margin-top:10px"><button data-fia-act="add">Add an item</button><span class="msg" id="fiaMsg"></span></div>
+  box.innerHTML = `<div class="sx cab-admin fva" style="${lit("teal")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Equipment · Forklift Inspection</span>
+      <h2>The daily forklift inspection</h2>
+      <p>The check done on every forklift before its first use each day, in the Forklift Center. Each item is answered <b>OK</b> or
+        <b>Problem</b>, and a Problem tags the forklift out of service until it passes again.</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:7">${Object.entries(FI_CLASSES).map(([k, [c, t]]) =>
+      cabTile(c, sxNum(checklistAsked("forklift", k)), esc(t), { colour: "teal" })).join("")}</div>
+    ${checklistPanel("forklift")}
   </div>`;
 }
 
-async function fiaReload() {
-  const { data, error } = await db.from("forklift_inspection_items").select("*").order("sort_order").order("label");
-  if (!error) fiItems = data || [];
-  renderForkliftInspectionAdmin();
-}
-
-$("admin").addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-fia-act]");
-  if (!button) return;
-  const act = button.dataset.fiaAct;
-  const refused = "Only the Safety Manager can change the forklift inspection.";
-  if (act === "add") {
-    const { error } = await db.from("forklift_inspection_items").insert({ label: "New item", is_active: false,
-      sort_order: (Math.max(0, ...fiItems.map(i => i.sort_order || 0)) + 10) });
-    if (error) return speak(button.closest(".row"), error.message.includes("row-level") ? refused : error.message, true);
-    await fiaReload();
-    return speak($("fiaMsg").closest(".row"), "Added, not showing yet. Word it, set Showing to Yes, and save.", false);
-  }
-  const box = button.closest("[data-fia-item]"), id = box.dataset.fiaItem, item = fiItems.find(i => i.id === id);
-  if (act === "delete") {
-    if (!confirm(`Delete "${item.label}" from the daily inspection? Inspections already signed off keep it. "Showing: No" can be undone; this can't.`)) return;
-    const { data, error } = await db.from("forklift_inspection_items").delete().eq("id", id).select("id");
-    if (error || !(data || []).length) return speak(box, error ? error.message : `Not deleted. ${refused}`, true);
-    return fiaReload();
-  }
-  if (act === "up" || act === "down") {
-    const at = fiItems.findIndex(i => i.id === id), other = fiItems[act === "up" ? at - 1 : at + 1];
-    if (!other) return;
-    // Spaced out first, so two items never share a place.
-    const order = fiItems.map((i, n) => ({ id: i.id, sort_order: (n + 1) * 10 }));
-    const a = order[at], b = order[act === "up" ? at - 1 : at + 1];
-    [a.sort_order, b.sort_order] = [b.sort_order, a.sort_order];
-    for (const row of order) {
-      if (fiItems.find(i => i.id === row.id).sort_order === row.sort_order) continue;
-      const { error } = await db.from("forklift_inspection_items").update({ sort_order: row.sort_order }).eq("id", row.id);
-      if (error) return speak(box, error.message, true);
-    }
-    return fiaReload();
-  }
-  const label = box.querySelector('[data-fia="label"]').value.trim();
-  if (!label) return speak(box, "An item needs some words.", true);
-  speak(box, "Saving…", false);
-  const { data, error } = await db.from("forklift_inspection_items").update({
-    label, detail: box.querySelector('[data-fia="detail"]').value.trim(),
-    classes: [...box.querySelectorAll("[data-fia-class]:checked")].map(c => c.dataset.fiaClass),
-    is_active: box.querySelector('[data-fia="is_active"]').value === "yes"
-  }).eq("id", id).select("id");
-  if (error) return speak(box, error.message, true);
-  if (!(data || []).length) return speak(box, `Not saved. ${refused}`, true);
-  await fiaReload();
-  speak(document.querySelector(`[data-fia-item="${CSS.escape(id)}"]`), "Saved.", false);
-});
+HOW_IT_WORKS.forkliftinspection = () => [
+  ["The inspection", [
+    "Done on every forklift in service before its first use each day, in the app or on this page, and signed by whoever does it.",
+    "It asks the items here that are for its class, in this order. Each is <b>OK</b> or <b>Problem</b>, with a note."]],
+  ["What a Problem does", [
+    "The forklift is tagged <b>out of service</b> until it passes an inspection again.",
+    `The location's admins and the Safety Manager are told at once, and it goes on the ${cabGoto("locationoverview", "Location Dashboard")}'s To do. So does a forklift nobody has inspected on a weekday.`]],
+  ["Items", [
+    "Tick the classes an item is for, or none for every class. The tiles say how many items each class is asked: a pallet jack doesn't need the seat belt checked.",
+    "The arrows set the order, and the line under an item says how to check it.",
+    "<b>Hidden</b> stops one being asked, and it can be asked again. Deleting it can't be undone."]],
+  ["What OSHA asks for", [
+    "A forklift is examined before it's used, every day it's used, and after each shift where it runs around the clock. That's 1910.178(q)(7).",
+    "Keep it short. It's done every day, and a long list gets ticked without looking."]],
+  ["Inspections already signed off", [
+    "They keep the items as they were worded that day. Rewording or deleting one never changes them."]],
+  ["Each location's forklifts", [
+    "They're added in the Forklift Center by the location's admins, with their class. One in the wrong class is asked the wrong items."]]
+];

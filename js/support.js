@@ -558,20 +558,6 @@ function wcHomeHtml() {
       <div class="cs-flash cab-said" id="wcListMsg">${wcSaidHtml()}</div>
       ${supportRoles.length ? `<div class="cs-list">${supportRoles.map((r, i) => wcRowHtml(r, i, supportRoles.length)).join("")}</div>`
         : `<p class="sx-empty">None yet. <b>Add a card</b> makes one: what it's for, and who to call.</p>`}
-    </section>
-    <section class="sx-panel" style="${lit("slate")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>A card</dt><dd>A kind of help, like Parts Support, with the people to call about it. The arrows move a card
-          up or down; the Support Center shows them in this order.</dd></div>
-        <div><dt>The people</dt><dd>Each has a <b>Call</b> and a <b>Text</b> button, and their job title under their name. Mobile
-          numbers are ten digits, however they're typed.</dd></div>
-        <div><dt>Nobody yet</dt><dd>A card with no one on it still shows, saying "No one assigned yet", so people know the route is coming.</dd></div>
-        <div><dt>Icons</dt><dd>The app shows the icon you pick (Apple's SF Symbols); this page shows the nearest it has.</dd></div>
-        <div><dt>No app update</dt><dd>A change reaches phones the next time someone opens the Support Center.</dd></div>
-        <div><dt>The rest of it</dt><dd>Support requests go to the groups on Groups &amp; Locations, IT tickets to the mailbox on
-          Company, and Special Tools and Operator's Manuals have tabs of their own.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -845,3 +831,20 @@ $("admin").addEventListener("change", (event) => {
   if (!t.value) $("wcSymbolOther").focus();
   wcRedrawPreview();
 });
+
+HOW_IT_WORKS.support = () => [
+  ["A card", [
+    "One kind of help, like Parts Support, and the people to call about it. They're under Who to call in the Support Center, in the order here. The arrows move one.",
+    "A card with nobody on it still shows, saying \"No one assigned yet\"."]],
+  ["The people", [
+    "Each has a <b>Call</b> and a <b>Text</b> button, with their job title under their name. Type a mobile number any way you like, as long as it's ten digits.",
+    "They're typed here, not taken from the People list, so a card doesn't change by itself when someone leaves. Look it over when people move."]],
+  ["Icons", [
+    "The app shows the icon you pick. This page shows the nearest it has."]],
+  ["When it changes", [
+    "Phones pick it up the next time someone opens the Support Center. There's no app update to wait for."]],
+  ["The rest of the Support Center", [
+    companyHas("support_requests") && `<b>Support requests</b> go to the groups on ${cabGoto("org", "Groups &amp; Locations")}.`,
+    `<b>IT tickets</b> go to the address on ${cabGoto("company", "Company")}.`,
+    `${companyHas("special_tools") ? `${cabGoto("tools", "Special Tools")} and ` : ""}${cabGoto("manuals", "Operator's Manuals")} ${companyHas("special_tools") ? "have pages" : "has a page"} of their own.`]]
+];

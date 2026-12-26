@@ -223,29 +223,53 @@ async function importPayroll(file) {
 }
 
 function renderPayroll() {
-  const box = $("payrollSummary");
-  if (!box) return;
-
-  if (!payroll.length) {
-    box.innerHTML = `<p class="note">Nothing imported yet.</p>`;
-    return;
-  }
-
-  const next = payroll.find(p => p.payday && p.payday >= new Date().toISOString().slice(0, 10));
-  box.innerHTML =
-    `<span class="stat"><b>${payroll.length}</b>pay periods</span>` +
-    `<span class="stat"><b>${holidays.length}</b>paid holidays</span>` +
-    (next ? `<span class="stat"><b style="color:var(--red)">${
-      fmtDate(next.payday)}</b>next payday</span>` : "") +
-    `<div style="overflow-x:auto;margin-top:12px"><table>
+  const box = $("payrollSummary"), tiles = $("payrollTiles");
+  if (!box || !tiles) return;
+  const next = payroll.find(p => p.payday && p.payday >= todayISO());
+  const last = payroll.filter(p => p.payday).map(p => p.payday).sort().pop();
+  const left = payroll.filter(p => p.payday && p.payday >= todayISO()).length;
+  tiles.innerHTML = `<div class="sx-tiles" style="--n:3">
+    ${cabTile("Next payday", next ? esc(fmtDate(next.payday).replace(/, \d+$/, "")) : "None",
+      next ? `for ${esc(fmtDate(next.period_start))} – ${esc(fmtDate(next.period_end))}` : payroll.length ? "This calendar has run out" : "Nothing uploaded yet",
+      { colour: next ? "ember" : "amber", hot: !next })}
+    ${cabTile("Pay periods", sxNum(payroll.length), left && left <= 4 ? `${left} left, the last on ${esc(fmtDate(last))}` : last ? `to ${esc(fmtDate(last))}` : "on the calendar",
+      { colour: left && left <= 4 ? "amber" : "teal" })}
+    ${cabTile("Paid holidays", sxNum(holidays.length), "listed under the calendar", { colour: "green" })}
+  </div>`;
+  box.style.cssText = lit("ember");
+  box.innerHTML = `<header><h3>In the app now</h3><span>${payroll.length ? `${payroll.length} pay periods` : "Nothing yet"}</span></header>
+    ${!payroll.length ? `<p class="sx-empty">Nothing uploaded yet. HR's Payroll Calendar fills in as soon as you drop one above.</p>` : `
+    <div class="lc-scroll"><table class="lc-table">
       <thead><tr><th>#</th><th>Period</th><th>Payday</th><th>Holiday</th></tr></thead>
-      <tbody>${payroll.map(p => `<tr>
+      <tbody>${payroll.map(p => `<tr${p === next ? ` class="pyx-next"` : ""}>
         <td>${p.number}</td>
         <td>${fmtDate(p.period_start)} – ${fmtDate(p.period_end)}</td>
-        <td><b>${fmtDate(p.payday)}</b></td>
+        <td><b>${fmtDate(p.payday)}</b>${p === next ? ` <span class="badge b-current">Next</span>` : ""}</td>
         <td>${esc(p.holiday || "—")}</td>
-      </tr>`).join("")}</tbody></table></div>`;
+      </tr>`).join("")}</tbody></table></div>
+    ${holidays.length ? `<h4>Paid holidays</h4><p class="pyx-days">${holidays.map(h =>
+      `<span><b>${esc(h.name)}</b>${h.hours ? ` ${esc(h.hours)}` : ""}</span>`).join("")}</p>` : ""}`}`;
 }
+
+HOW_IT_WORKS.payroll = () => [
+  ["Where it shows", [
+    "Under HR, as the <b>Payroll Calendar</b>: every pay period with its payday, and the year's paid holidays. The home page counts down to the next payday.",
+    "Everyone at the company sees the same calendar. Nothing about what anyone earns is in Agri-Barn."]],
+  ["The spreadsheet", [
+    `Excel or CSV, with one row of headings: <b>${PAYROLL_COLUMNS.join("</b>, <b>")}</b>. Anything above that row is skipped.`,
+    "A pay period a row, until the first row whose payroll number is empty.",
+    "Paid holidays go under the calendar, on the same sheet, below a line that says <b>Paid Holidays</b>: each one's name with its date, like Memorial Day 5/25/2026, and its hours beside it.",
+    "<b>Download a blank sheet</b> has all of that set out with a few rows to copy."]],
+  ["Uploading", [
+    "<b>It's saved as soon as you drop it</b>, and it replaces the whole calendar, so upload the full year each time.",
+    "A file it can't read, or one with no pay periods, changes nothing: the calendar that's there stays.",
+    "Afterward it lists any payday that comes before its pay period ends, or more than 30 days after. That's nearly always the wrong year typed in that cell. Correct it in the spreadsheet and drop it again."]],
+  ["Correcting one date", [
+    "<b>Download what's in the app now</b> gives you the calendar in the same columns. Change the cell, save it, and drop it back.",
+    "Phones pick up the new calendar the next time the app is opened."]],
+  ["Next year", [
+    "The tiles turn amber when four paydays or fewer are left. Upload the new year's then: include the last few pay periods of this one if you still want them shown."]]
+];
 
 // ---------------------------------------------------------------- employee handbook
 //
@@ -320,16 +344,6 @@ function renderHandbook() {
         ${handbook ? `<button type="button" data-act="handbook-save-text" id="hbSaveBtn" disabled>Save the wording</button>` : ""}
         <span class="msg" id="handbookMsg" role="status"></span>
       </div>
-    </section>
-
-    <section class="sx-panel" style="${lit("slate")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>One handbook</dt><dd>There's one at a time. A new upload replaces it for everyone, and the old PDF is deleted.</dd></div>
-        <div><dt>Phones</dt><dd>The app keeps a copy to read offline, and fetches the new one the next time the handbook opens with signal.</dd></div>
-        <div><dt>Searching it</dt><dd>It opens as the PDF itself, so the phone's or the browser's own search finds a word in it.</dd></div>
-        <div><dt>The wording</dt><dd>The title and the line under it are what the card in HR says; changing them leaves the PDF as it is.</dd></div>
-      </dl>
     </section>
   </div>`;
 }
@@ -435,3 +449,18 @@ $("admin").addEventListener("click", async (event) => {
   hbSaid = { text: "Saved the wording. The card in HR says it now." };
   renderHandbook();
 });
+
+HOW_IT_WORKS.handbook = () => [
+  ["One handbook", [
+    "There's one at a time, for the whole company. Dropping a new PDF on the box replaces it for everyone straight away, and the old one is deleted.",
+    "Keep your own copy of each version, if you need to show what it said on a given day.",
+    "A PDF, up to 40 MB."]],
+  ["Where it shows", [
+    "A card in HR, in the app and on this page. With no handbook uploaded, there's nothing to open.",
+    "The title and the line under it are the card's words. <b>Save the wording</b> changes those and leaves the PDF alone. A line like \"Effective January 2027\" tells people it's the new one."]],
+  ["Reading it", [
+    "It opens as the PDF itself, so the phone's or the browser's own search finds a word in it.",
+    "The app keeps a copy to read without signal, and fetches the new one the next time the handbook opens with signal."]],
+  ["Who sees it", [
+    "Everyone with an account at your company, and nobody else. Agri-Barn doesn't ask anyone to sign for it."]]
+];

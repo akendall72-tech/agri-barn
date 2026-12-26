@@ -545,3 +545,24 @@ async function caSave(editor, row, { here, open, leaving, get }) {
   caCloseForm(id);
   renderCourseCredits();
 }
+
+HOW_IT_WORKS.courses = () => [
+  ["The catalog", [
+    "Every course your company offers, in the Training Center's Course Catalog. Classes, credit, reports and online courses all start from one of these.",
+    "The tiles filter the list. The order number arranges both the courses and their categories.",
+    "<b>Hide</b> keeps a course here and takes it out of the catalog. Delete is for good."]],
+  ["In person or online", [
+    `<b>In person</b> is anything taught as a class, a live one over video included. It goes on the ${cabGoto("classschedule", "Class Schedule")}, and people register for a seat.`,
+    "<b>Online</b> is taken any time, alone. Pick it and you build what people take, right in the form: a video and a test, a SCORM file, a curriculum of several courses, or nothing here because it's on another website.",
+    "A course with a class coming up can't be changed to Online until the class is over or gone."]],
+  ["What it's worth", [
+    `Training hours${companyHas("agco") ? ", and whether they count as AGCO credit," : ""} go on someone's record when they complete it. ${cabGoto("coursecredits", "Course Credits")} has every course's on one page.`,
+    companyHas("forklift_certification") && "<b>Finishing it opens the forklift driving test</b> is for your forklift course. It opens the test for 30 days.",
+    companyHas("crane_qualification") && "<b>Counts for the crane &amp; rigging qualification</b> makes everyone who passes it qualified, for as long as you say. Taking that tick away says how many people it affects first."]],
+  ["Online courses to finish first", [
+    "An in-person course can ask for online ones first. Nobody can register for its classes until they've passed them. The Training Manager can still register anyone."]],
+  ["Tries", [
+    "A test made here can allow a set number of tries. Anyone who has used them all is listed at the top of this page, with a button to give them more."]],
+  ["Who can change what", [
+    "Any owner can edit a course's words. Only the Training Manager changes the hours and the boxes that count for something."]]
+];

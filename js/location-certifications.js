@@ -250,3 +250,21 @@ $("admin").addEventListener("click", async (event) => {
     if (tab) tab.location = data.signedUrl; else window.location.href = data.signedUrl;
   }
 });
+
+HOW_IT_WORKS.locationcerts = () => [
+  ["What's here", [
+    `Who at this location holds what, and when it runs out: ${[companyHas("forklift_certification") && "forklift", companyHas("crane_qualification") && "crane and rigging", "EPA 609", "DOT medical card", "welding", "CPR", "first aid"].filter(Boolean).join(", ")}.`,
+    "It's everyone here on the People list, whether or not they have an account."]],
+  ["Finding who to chase", [
+    "<b>Expiring or expired</b> lists only those. Picking one certification shows the people who hold it, the soonest to run out first.",
+    "Each tile says how many hold it, and how many are running out or have."]],
+  ["Where each comes from", [
+    companyHas("forklift_certification") && "<b>Forklift</b> is a driving test recorded in the Forklift Center, or a card the Safety Manager added.",
+    companyHas("crane_qualification") && "<b>Crane and rigging</b> is passing the course your company chose for it.",
+    "<b>EPA 609</b> is ticked off by the Training Manager, or sent in by the person and approved.",
+    "<b>The rest</b> people add themselves under HR, My Certifications. They're optional, so a blank doesn't always mean they haven't got one: ask."]],
+  ["Looking at the card", [
+    "<b>Card</b> opens the picture someone added. Anything else they keep under My Certifications is private, and isn't here."]],
+  ["Taking it with you", [
+    "<b>Download spreadsheet</b> saves the table, and <b>Export PDF</b> prints it."]]
+];

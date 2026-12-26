@@ -85,3 +85,22 @@ $("auth").addEventListener("keydown", (e) => {
   if (e.target.id === "joinCode") $("joinLook") && $("joinLook").click();
   if (e.target.id === "joinAgain") $("joinUse") && $("joinUse").click();
 });
+
+HOW_IT_WORKS.locationslips = () => [
+  ["What a slip is", [
+    "A code on paper that lets someone make their account, or pick a new password. You hand it to them, and nothing is emailed.",
+    "It lasts 14 days and works once. Giving a new one cancels the last."]],
+  ["Join slips", [
+    "For someone on the People list with no account yet. They open Agri-Barn, choose the join code, and type it in.",
+    plMicrosoftSignIn() && "Your company signs in with Microsoft, so most people don't need one. The page marks who does, and gives you the words to send everyone else.",
+    "Someone with no work email signs in with their number and the company's short name. The slip shows it."]],
+  ["Password slips", [
+    "For someone who signs in with an Agri-Barn password and has forgotten it. It works the same way.",
+    plMicrosoftSignIn() && "Someone who signs in with Microsoft goes to your IT for that.",
+    "A location's admin gives them to employees. One for an admin or an owner comes from an owner."]],
+  ["Print them before you leave the page", [
+    "The codes show only once, and nobody can look one up later. If one is lost, give another."]],
+  ["If someone isn't here", [
+    "They have to be on the People list, at this location. An owner adds them, or moves them here.",
+    "An account that's been switched off can't be given a slip."]]
+];

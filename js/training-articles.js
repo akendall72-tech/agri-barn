@@ -191,20 +191,28 @@ function renderArticlesAdmin() {
       : esc(articlesError)}</p>`;
     return;
   }
-  list.innerHTML = trainingArticles.length ? trainingArticles.map(a => `
-    <div class="role" style="padding:12px 16px${a.is_active ? "" : ";opacity:.6"}" data-article-row="${esc(a.id)}">
-      <div class="row" style="align-items:flex-start">
-        <div style="flex:1;min-width:220px">
-          <div class="note" style="text-transform:uppercase;letter-spacing:.06em;font-weight:600;
-               color:${a.accent === "green" ? "var(--green)" : "var(--red)"}">${esc(a.kicker)}</div>
-          <b>${esc(a.title)}</b>${a.is_active ? "" : ` <span class="badge b-none">Not showing</span>`}
-          <div class="note">Order ${esc(a.sort_order)}${a.updated_at
-            ? " · changed " + esc(new Date(a.updated_at).toLocaleDateString()) : ""}</div>
-        </div>
-        <button class="pdf" data-act="edit-article">Edit</button>
-      </div>
-    </div>`).join("") : `<p class="note">No articles yet.</p>`;
+  const showing = trainingArticles.filter(a => a.is_active).length;
+  $("articleCount").textContent = trainingArticles.length ? `${showing} showing${trainingArticles.length > showing ? `, ${trainingArticles.length - showing} hidden` : ""}` : "";
+  list.innerHTML = trainingArticles.length ? `<div class="lc-scroll grows"><table class="lc-table cab-list">
+    <thead><tr><th>#</th><th>Article</th><th>Showing</th><th>Changed</th><th></th></tr></thead>
+    <tbody>${trainingArticles.map((a, n) => `<tr class="${a.is_active ? "" : "off"}" data-article-row="${esc(a.id)}">
+      <td>${n + 1}</td>
+      <td><b>${esc(a.title)}</b><small>${esc([a.kicker, a.summary].filter(Boolean).join(" · "))}</small></td>
+      <td>${a.is_active ? `<span class="badge b-current">Showing</span>` : `<span class="badge">Hidden</span>`}</td>
+      <td class="when">${a.updated_at ? esc(new Date(a.updated_at).toLocaleDateString()) : ""}</td>
+      <td class="pl-do"><span class="cab-actions">${cabArrows("data-ar-move", a.title, n === 0, n === trainingArticles.length - 1)}
+        <button type="button" class="pdf" data-act="edit-article">Edit</button></span></td>
+    </tr>`).join("")}</tbody></table></div><p class="msg" id="articleMsg" role="status"></p>` : `<p class="sx-empty">No articles yet.</p>`;
 }
+
+$("admin").addEventListener("click", async (event) => {
+  const move = event.target.closest("[data-ar-move]");
+  if (!move) return;
+  const error = await moveInOrder("training_articles", trainingArticles, move.closest("[data-article-row]").dataset.articleRow, move.dataset.arMove);
+  if (!error) await loadArticles();
+  renderArticlesAdmin();
+  if (error) speak($("articleList"), error.message, true);
+});
 
 function articleEditorFields() {
   const editor = $("articleEditor");
@@ -212,7 +220,6 @@ function articleEditorFields() {
   return {
     kicker: get("kicker"), title: get("title"), summary: get("summary"),
     accent: get("accent") === "green" ? "green" : "red",
-    sort_order: parseInt(get("sort_order"), 10) || 0,
     is_active: get("is_active") === "yes"
   };
 }
@@ -246,8 +253,6 @@ function openArticleEditor(article) {
   set("title", article ? article.title : "");
   set("summary", article ? article.summary : "");
   set("accent", article ? article.accent : "red");
-  set("sort_order", article ? article.sort_order
-    : trainingArticles.reduce((m, a) => Math.max(m, a.sort_order || 0), 0) + 10);
   set("is_active", !article || article.is_active ? "yes" : "no");
 
   setArticleHtmlMode(false);
@@ -361,7 +366,7 @@ $("admin").addEventListener("click", async (event) => {
     if (!article || !confirm(`Delete "${article.title}"? It comes off the Training Center everywhere.`)) return;
     const { data, error } = await db.from("training_articles").delete().eq("id", article.id).select();
     if (error) return speak(editor, error.message, true);
-    if (!data || !data.length) return speak(editor, "Nothing deleted — only an owner can remove articles.", true);
+    if (!data || !data.length) return speak(editor, "Nothing deleted: only an owner can remove articles.", true);
     articleDirty = false;
     editor.classList.add("hidden");
     await loadArticles();
@@ -379,10 +384,10 @@ $("admin").addEventListener("click", async (event) => {
   speak(editor, "Saving…", false);
   const query = editingArticleId
     ? db.from("training_articles").update(row).eq("id", editingArticleId).select()
-    : db.from("training_articles").insert({ id: articleSlug(fields.title), ...row }).select();
+    : db.from("training_articles").insert({ id: articleSlug(fields.title), sort_order: trainingArticles.reduce((m, a) => Math.max(m, a.sort_order || 0), 0) + 10, ...row }).select();
   const { data, error } = await query;
   if (error) return speak(editor, error.message, true);
-  if (!data || !data.length) return speak(editor, "Nothing saved — only an owner can change articles.", true);
+  if (!data || !data.length) return speak(editor, "Nothing saved: only an owner can change articles.", true);
 
   editingArticleId = data[0].id;
   articleDirty = false;
@@ -395,7 +400,7 @@ $("admin").addEventListener("click", async (event) => {
   else loadArticleEditorFrame(body);
   speak(editor, fields.is_active
     ? "Saved. Phones show it the next time the Training Center is opened."
-    : "Saved — hidden, so it isn't showing anywhere.", false);
+    : "Saved, and hidden, so it isn't showing anywhere.", false);
 });
 
 // The Training Center's mission (0147), kept on the company: here beside the
@@ -406,7 +411,7 @@ document.addEventListener("input", (event) => {
 document.addEventListener("click", async (event) => {
   const button = event.target.closest('[data-act="save-mission"]');
   if (!button) return;
-  const card = button.closest(".card"), box = $("tcMission");
+  const card = $("missionCard"), box = $("tcMission");
   const mission = box.value.trim();
   if (mission.length > 600) return speak(card, "The mission is up to 600 characters.", true);
   button.disabled = true;
@@ -414,9 +419,26 @@ document.addEventListener("click", async (event) => {
   const { data, error } = await db.from("companies").update({ training_mission: mission || null }).eq("id", company.id).select("id");
   button.disabled = false;
   if (error) return speak(card, /training_mission/.test(error.message) ? "Run migration 0147 first." : error.message, true);
-  if (!data || !data.length) return speak(card, "Nothing was saved — only an owner can change the mission.", true);
+  if (!data || !data.length) return speak(card, "Nothing was saved: only an owner can change the mission.", true);
   setCompany(await db.rpc("my_company"));
   delete box.dataset.dirty;
   box.value = company.training_mission || "";
   speak(card, mission ? "Saved. Phones show it the next time their home page opens." : "Saved: no mission card.", false);
 });
+
+HOW_IT_WORKS.articles = () => [
+  ["The mission", [
+    "The first card in the app's Training Center, in your company's own words: what your training is for, in a sentence or two, up to 600 characters.",
+    "Leave it empty and there's no card. Phones pick up a change the next time their home page opens."]],
+  ["Articles", [
+    "They're listed under <b>Read up</b> in the Training Center, in the app and on this page, in the order here. The arrows move one.",
+    "Each has a card with a small line above the title, the title and a summary, in red or green. The rest is the page people read.",
+    "<b>Hidden</b> takes one off the Training Center and keeps it here, for something seasonal or not finished. Delete is for good."]],
+  ["Writing one", [
+    "Type in the page itself: it looks as it will on a phone. The buttons over it make headings, bold, lists and links.",
+    "A link can be a web address, an email address or a phone number.",
+    "<b>HTML</b> shows the code behind it, for pasting in a layout of your own. Scripts, forms and embedded pages are taken out when it's saved, so an article is only ever words and pictures.",
+    "Nothing is saved until you press <b>Save article</b>. Leaving one with changes asks first."]],
+  ["Who sees them", [
+    "Everyone at the company, once they're showing. Phones pick up a change the next time the Training Center opens with signal, and keep the last copy to read without."]]
+];

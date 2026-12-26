@@ -414,27 +414,13 @@ function removalLine(removal) {
   return `Removed by ${removal.changed_by_name}, ${when}: “${removal.reason}”`;
 }
 
+// What the tiles narrow the list to: a standing, or every card on file.
+let certShow = "all";
+const CERT_SHOWS = { all: "Every card", current: "Certified", expiring: "Expiring in 60 days", expired: "Expired", removed: "Removed", none: "Not certified" };
+
 function renderCerts() {
-  const q = $("certSearch").value.trim().toLowerCase();
-  const rows = certs.filter(r => !q ||
-    (r.operator_name || "").toLowerCase().includes(q) ||
-    (r.email || "").toLowerCase().includes(q));
-
-  const counts = { current: 0, expiring: 0, expired: 0, none: 0, removed: 0 };
-  certs.forEach(r => {
-    const [label, cls] = certStatusNow(r);
-    counts[label === "Removed" ? "removed" : cls === "b-current" ? "current" : cls === "b-expiring" ? "expiring"
-      : cls === "b-expired" ? "expired" : "none"]++;
-  });
-  $("certStats").innerHTML =
-    `<span class="stat"><b>${certs.length}</b>total</span>` +
-    `<span class="stat"><b style="color:#178A2A">${counts.current}</b>certified</span>` +
-    `<span class="stat"><b style="color:#8a5e00">${counts.expiring}</b>expiring</span>` +
-    `<span class="stat"><b style="color:var(--red-dark)">${counts.expired}</b>expired</span>` +
-    (counts.removed ? `<span class="stat"><b style="color:var(--red-dark)">${counts.removed}</b>removed</span>` : "");
-
-  // Which row the app would show for each person, so a superseded record is
-  // obviously superseded rather than looking like a second live certification.
+  // Which card the app would show for each person, so an older one is
+  // obviously older rather than looking like a second live certification.
   // One turned down before 0202 supersedes nothing.
   const byPerson = {};
   countedCerts().forEach(r => {
@@ -443,21 +429,39 @@ function renderCerts() {
   });
   const current = new Set(Object.values(byPerson));
   const superseded = (r) => r.approval !== "rejected" && !current.has(r);
+  const standing = (r) => {
+    const [label, cls] = certStatusNow(r);
+    return label === "Removed" ? "removed" : cls === "b-current" ? "current" : cls === "b-expiring" ? "expiring"
+      : cls === "b-expired" ? "expired" : "none";
+  };
+  // The tiles count people, by their newest card.
+  const counts = { current: 0, expiring: 0, expired: 0, none: 0, removed: 0 };
+  current.forEach(r => { counts[standing(r)]++; });
+  if (["removed", "none"].includes(certShow) && !counts[certShow]) certShow = "all";
+  const tile = (show, sub, colour) => cabTile(CERT_SHOWS[show], sxNum(counts[show]), sub, { colour, data: `data-cert-show="${show}"`, on: certShow === show });
+  $("certStats").style.setProperty("--n", 3 + !!counts.removed + !!counts.none);
+  $("certStats").innerHTML = tile("current", "with a card that's good", "green") + tile("expiring", "time for the course again", "amber")
+    + tile("expired", "can't drive one until they renew", "red") + (counts.none ? tile("none", "last test wasn't passed", "steel") : "")
+    + (counts.removed ? tile("removed", "taken away by an owner", "steel") : "");
 
+  const q = $("certSearch").value.trim().toLowerCase();
+  const rows = certs.filter(r => (certShow === "all" || (current.has(r) && standing(r) === certShow))
+    && (!q || (r.operator_name || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q)));
+  $("certTitle").textContent = CERT_SHOWS[certShow];
+  $("certCount").textContent = `${rows.length} ${rows.length === 1 ? "card" : "cards"}`;
   $("certTable").querySelector("tbody").innerHTML = rows.map(r => {
     const [label, cls] = certStatusNow(r);
-    return `<tr${superseded(r) ? ' style="opacity:.55"' : ""}>
-      <td><b>${esc(r.operator_name)}</b>${superseded(r) ? ` <span class="note">· superseded</span>` : ""}</td>
-      <td>${esc(r.email || "—")}</td>
-      <td>${esc((r.truck_classes || []).join(", ") || "—")}</td>
+    return `<tr${superseded(r) ? ` class="cc-off"` : ""}>
+      <td><b>${esc(r.operator_name)}</b><small>${superseded(r) ? "An older card, replaced by a newer one" : esc(r.email || "No email")}</small></td>
+      <td>${esc((r.truck_classes || []).join(", ").replace(/, Class /g, ", ") || "—")}</td>
       <td>${fmtDate(r.evaluation_date)}</td>
       <td>${esc(r.evaluator_name || "—")}</td>
       <td>${fmtDate(r.expiration_date)}</td>
       <td><span class="badge ${cls}">${label}</span></td>
-      <td><button class="pdf" data-eval-pdf="${esc(r.id)}">PDF</button></td>
+      <td><button type="button" class="pdf" data-eval-pdf="${esc(r.id)}">PDF</button></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="8" class="note">No certifications yet. A company new to Agri-Barn uploads its starting list above;
-    after that, every card comes from a driving test.</td></tr>`;
+  }).join("") || `<tr><td colspan="7">${certs.length ? "Nobody here." : `No cards yet. A company new to Agri-Barn uploads its starting
+    list below; after that, every card comes from a driving test.`}</td></tr>`;
   renderCertStart();
 }
 
@@ -480,8 +484,8 @@ function renderFkWaiting() {
   const box = $("fkWaiting");
   if (!box) return;
   if (fkWaitingError) {
-    box.innerHTML = `<h2>Driving tests due</h2><p class="error">${/Could not find|does not exist|schema cache/i.test(fkWaitingError)
-      ? "Run migration 0093_forklift_waiting_report.sql in the SQL editor, then reload this page." : esc(fkWaitingError)}</p>`;
+    box.innerHTML = `<div class="card"><p class="error">${/Could not find|does not exist|schema cache/i.test(fkWaitingError)
+      ? "Run migration 0093_forklift_waiting_report.sql in the SQL editor, then reload this page." : esc(fkWaitingError)}</p></div>`;
     return;
   }
   const lower = (e) => (e || "").trim().toLowerCase();
@@ -516,7 +520,7 @@ function renderFkWaiting() {
   const day = (text) => fkDay(text).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   const passed = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const left = (d) => d <= 0 ? "Last day" : d === 1 ? "1 day" : `${d} days`;
-  const leftCell = (d, hot) => `<td${d <= hot ? ' style="color:var(--red);font-weight:600"' : ""}>${esc(left(d))}</td>`;
+  const leftCell = (d, hot) => `<td><span class="badge ${d <= hot ? "b-expired" : ""}">${esc(left(d))}</span></td>`;
   const n = (k, one, many) => `<b>${k}</b> ${k === 1 ? one : many}`;
 
   const sum = view === "ranout"
@@ -533,31 +537,41 @@ function renderFkWaiting() {
   const cells = (r) => view === "expiring" ? `<td>${esc(day(r.expires))}</td>${leftCell(until(r.expires), 7)}`
     : `<td>${esc(passed(r.passed_at))}</td><td>${esc(day(r.last_day))}</td>${view === "ranout" ? "" : leftCell(until(r.last_day), 3)}`;
 
-  box.innerHTML = `<h2>Driving tests due</h2>
-    <p class="note" style="margin:0 0 12px">Getting certified or renewing is the forklift course (the online course, or a class that
-      counts for the driving test in the Course Catalog), then a driving test within 30 days of it. These are the people part-way, or
-      due to start.</p>
-    <div class="row" style="margin-bottom:10px">
-      <select id="fkWaitingStore" style="max-width:260px;margin:0" aria-label="Location">
-        <option value="all">All locations</option>${stores.map(x => `<option${x === fkWaitingStore ? " selected" : ""}>${esc(x)}</option>`).join("")}
-      </select>
+  const tile = (id, label, list, sub, colour) => cabTile(label, sxNum(list.length), sub,
+    { colour, data: `data-fk-view="${id}"`, on: view === id, hot: id === "waiting" && list.length > 0 });
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("amber")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Forklift certification · Driving Tests Due</span>
+      <h2>Who's part-way to a forklift card</h2>
+      <p>Getting certified, or renewing, is the forklift course and then a driving test within 30 days of it. These are the people in
+        between, and the ones who are due to start again.</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:3">
+      ${tile("waiting", "Waiting for a test", waiting, "passed the course", "amber")}
+      ${tile("ranout", "30 days ran out", ranOut, "need the course again", "red")}
+      ${tile("expiring", "Card expiring", expiring, "in 60 days, not renewing yet", "steel")}
     </div>
-    <div class="chips sd-missing-toggle">
-      <button type="button" class="chip${view === "waiting" ? " on" : ""}" data-fk-view="waiting">Waiting for a test · ${waiting.length}</button>
-      <button type="button" class="chip${view === "ranout" ? " on" : ""}" data-fk-view="ranout">30 days ran out · ${ranOut.length}</button>
-      <button type="button" class="chip${view === "expiring" ? " on" : ""}" data-fk-view="expiring">Card expiring · ${expiring.length}</button></div>
-    <p class="sd-missing-sum">${sum}</p>
-    ${shown.length ? `<div class="row sd-mail-row">${buttons}
-        ${emails.length ? `<button type="button" class="ghost" data-sd-copy="${esc(emails.join("; "))}">Copy the addresses</button>` : ""}
-        <span class="msg"></span></div>
-      <p class="note" style="margin:6px 0 12px">Opens a new email in your mail app with everyone in <b>BCC</b>, so nobody sees the
-        others; write the subject and message yourself.${split ? " The list is long, so it's split into a few emails." : ""}${
-        noEmail ? ` ${noEmail} ${noEmail === 1 ? "person has" : "people have"} no email on file and ${noEmail === 1 ? "isn't" : "aren't"} included.` : ""}</p>
-      <div style="overflow-x:auto"><table class="sd-missing">
-        <thead><tr><th>Name</th><th>Location</th><th>Email</th>${head}</tr></thead>
-        <tbody>${shown.map(r => `<tr><td><b>${esc(r.name || "No name yet")}</b></td><td>${esc(where(r))}</td>
-          <td>${esc(r.email || "—")}</td>${cells(r)}</tr>`).join("")}</tbody>
-      </table></div>` : ""}`;
+    <section class="sx-panel" style="${lit(view === "ranout" ? "red" : view === "expiring" ? "steel" : "amber")}">
+      <header><h3>${view === "ranout" ? "30 days ran out" : view === "expiring" ? "Card expiring" : "Waiting for a test"}</h3><span>${shown.length}</span></header>
+      <div class="cab-filters">
+        <select id="fkWaitingStore" aria-label="Location">
+          <option value="all">All locations</option>${stores.map(x => `<option${x === fkWaitingStore ? " selected" : ""}>${esc(x)}</option>`).join("")}
+        </select>
+        ${shown.length ? `<span class="row sd-mail-row">${buttons}
+          ${emails.length ? `<button type="button" class="ghost" data-sd-copy="${esc(emails.join("; "))}">Copy the addresses</button>` : ""}
+          <span class="msg" role="status"></span></span>` : ""}
+      </div>
+      <p class="note">${sum}</p>
+      ${shown.length ? `<div class="lc-scroll grows"><table class="lc-table">
+        <thead><tr><th>Name</th><th>Location</th>${head}</tr></thead>
+        <tbody>${shown.map(r => `<tr><td><b>${esc(r.name || "No name yet")}</b><small>${esc(r.email || "No email")}</small></td>
+          <td>${esc(where(r))}</td>${cells(r)}</tr>`).join("")}</tbody>
+      </table></div>
+      <p class="note">Email opens your mail app with everyone here in <b>BCC</b>, so nobody sees the others. Write the subject and
+        message yourself.${split ? " The list is long, so it's split into a few emails." : ""}${
+        noEmail ? ` ${noEmail} ${noEmail === 1 ? "person has" : "people have"} no email on file and ${noEmail === 1 ? "isn't" : "aren't"} included.` : ""}</p>` : ""}
+    </section>
+  </div>`;
 }
 
 $("admin").addEventListener("click", (event) => {
@@ -682,12 +696,12 @@ function renderCertStart() {
   const ok = certStart.list.filter(x => !x.problems.length), skip = certStart.list.filter(x => x.problems.length);
   const people = new Set(ok.map(x => x.found ? x.found.e.id : (x.record.email || x.name.toLowerCase()))).size;
   const noted = ok.filter(x => x.notes.some(n => !/^expires three|^work email from/.test(n))).length;
-  box.innerHTML = `${was}<div class="cs-preview">
+  box.innerHTML = `${was}<div class="tool-preview cs-preview">
     <h3>${esc(certStart.fileName || "The sheet")}</h3>
     <p class="cs-sum"><span class="badge b-current">${ok.length} ready</span>${noted ? ` <span class="badge b-expiring">${noted} with a note</span>` : ""}${
       skip.length ? ` <span class="badge b-expired">${skip.length} can't go in</span>` : ""}
       <span class="note">${ok.length} ${ok.length === 1 ? "card" : "cards"} for ${people} ${people === 1 ? "person" : "people"}. Nothing is saved until you upload.</span></p>
-    <div style="overflow-x:auto"><table class="cs-table">
+    <div class="lc-scroll grows"><table class="lc-table cs-table">
       <thead><tr><th>Row</th><th>Name</th><th>On the People list</th><th>Classes</th><th>Evaluated</th><th>Expires</th><th>Notes</th></tr></thead>
       <tbody>${certStart.list.map(x => `<tr class="${x.problems.length ? "bad" : ""}">
         <td class="num">${x.line}</td><td><b>${esc(x.name || "—")}</b>${x.record.email ? `<small>${esc(x.record.email)}</small>` : ""}</td>
@@ -697,7 +711,7 @@ function renderCertStart() {
         <td>${x.record.expiration_date ? esc(usDate(x.record.expiration_date)) : "—"}</td>
         <td>${x.problems.length ? `<span class="error">Can't go in: ${esc(x.problems.join("; "))}</span>` : esc(x.notes.join("; "))}</td></tr>`).join("")}</tbody>
     </table></div>
-    <div class="row" style="margin-top:12px">
+    <div class="row cab-add">
       <button type="button" data-cs-upload ${ok.length ? "" : "disabled"}>Upload ${ok.length} ${ok.length === 1 ? "card" : "cards"}</button>
       <button type="button" class="ghost" data-cs-cancel>Cancel</button>
       ${skip.length ? `<span class="note">Rows that can't go in are left out: fix them in the sheet and upload it again to add them.</span>` : ""}
@@ -728,3 +742,41 @@ $("admin").addEventListener("click", (event) => {
 });
 
 $("certSearch").addEventListener("input", renderCerts);
+$("certStats").addEventListener("click", (event) => {
+  const tile = event.target.closest("[data-cert-show]");
+  if (tile) { certShow = certShow === tile.dataset.certShow ? "all" : tile.dataset.certShow; renderCerts(); }
+});
+
+HOW_IT_WORKS.certs = () => [
+  ["Where a card comes from", [
+    "A driving test. When someone passes one, their card is here at once, good for three years. There's nothing to approve.",
+    `First they pass the forklift course, online or in a class. ${cabGoto("fkwaiting", "Driving Tests Due")} is who's done that and still needs the test.`]],
+  ["Reading the list", [
+    "The tiles count people, by their newest card. Click one to see only those, and again for every card on file.",
+    "An older card stays here, faded, once a newer one replaces it.",
+    "<b>PDF</b> is the driving test itself, with who gave it: what OSHA asks you to keep."]],
+  ["Renewing", [
+    "A card is <b>Expiring</b> for its last 60 days. The person takes the course again, then the driving test. The new card replaces the old one."]],
+  ["Taking a card away", [
+    "That's done in the Forklift Center's Certification Report, with a reason. It shows here as <b>Removed</b>, and a new driving test puts it right."]],
+  ["Starting certifications", [
+    "For a company's first day on Agri-Barn, so nobody has to be tested again just to be on the list.",
+    "Uploading again replaces the starting list and nothing else. Cards from driving tests recorded here are never touched. Owners only."]],
+  ["Who has to have one", [
+    `This list is only people who hold a card, or have held one. Who's <i>supposed</i> to is ${cabGoto("fkrequired", "Required Forklift Operators")}.`]]
+];
+
+HOW_IT_WORKS.fkwaiting = () => [
+  ["The 30 days", [
+    "Passing the forklift course opens the driving test for 30 days, counting from the day they passed. After that they take the course again.",
+    "The course is the online one, or a class that counts for the driving test in the Course Catalog."]],
+  ["The three lists", [
+    "<b>Waiting for a test</b>: the soonest deadline first. The last three days are in red.",
+    "<b>30 days ran out</b>: who missed it, the most recent first.",
+    "<b>Card expiring</b>: a card that runs out in the next 60 days, held by someone who hasn't started renewing."]],
+  ["Getting it done", [
+    "Pick a location, then email everyone on the list at once, or copy their addresses. Nobody sees who else it went to.",
+    `The test is given in the Forklift Center by someone from ${cabGoto("drivingtesters", "Driving Testers")}. The person comes off this list as soon as they pass.`]],
+  ["Not passing", [
+    "Someone who doesn't pass stays on the list, and can be tested again within the same 30 days."]]
+];

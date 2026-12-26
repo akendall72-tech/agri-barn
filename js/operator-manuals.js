@@ -170,19 +170,6 @@ function omHomeHtml() {
         </span></header>
       <div class="cs-flash cab-said" id="omListMsg">${omSaidHtml()}</div>
       <div id="omAdminList">${omAdminListHtml()}</div>
-    </section>
-
-    <section class="sx-panel" style="${lit("slate")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Where it shows</dt><dd>A manual is for <b>every location</b> or for the ones you pick. The Support Center opens on
-          someone's own location's, and they can pick another for a day working somewhere else.</dd></div>
-        <div><dt>Makes</dt><dd>Manuals are listed under their make, so spell it the same each time: the box offers the ones already used.</dd></div>
-        <div><dt>Replacing a PDF</dt><dd><b>Edit</b>, then drop the new one on the box. The old one is deleted once the new one is saved.</dd></div>
-        <div><dt>Opening one</dt><dd>It opens in a new tab, where it can be searched, printed or saved.</dd></div>
-        <div><dt>Remove</dt><dd>Deletes the PDF for good; nobody can open it any more.</dd></div>
-        <div><dt>Size</dt><dd>Up to ${MANUAL_MAX_MB} MB each, and 1 GB for every file together, on the current Supabase plan.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -496,3 +483,20 @@ $("admin").addEventListener("change", (event) => {
   drop.classList.remove("over");
   if (type === "drop") { event.preventDefault(); omTake(event.dataTransfer.files[0]); }
 }));
+
+HOW_IT_WORKS.manuals = () => [
+  ["Adding one", [
+    "Drop the PDF on the box, and what it is fills itself in from the file's name. Check it, then give the make and the model.",
+    "Manuals are listed under their make, so spell it the same each time: the box offers the ones already used."]],
+  ["Where it shows", [
+    "In the Support Center, for <b>every location</b> or just the ones you pick.",
+    "It opens on someone's own location's manuals, and they can pick another, for a day working somewhere else."]],
+  ["Replacing and removing", [
+    "To put in a newer one, <b>Edit</b> it and drop the new PDF on the box. The old one is deleted once the new one is saved.",
+    "<b>Remove</b> deletes the manual and its PDF for good."]],
+  ["Opening one", [
+    "It opens in a new tab, where it can be searched, printed or saved. It needs signal: the app doesn't keep a copy."]],
+  ["Room", [
+    `Up to ${MANUAL_MAX_MB} MB each. All the company's files share 1 GB, with online courses and everyone's photos, and the tile says how much is used.`,
+    "A manual that's too big is usually a scan. Saving it at a lower quality makes it much smaller."]]
+];

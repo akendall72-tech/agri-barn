@@ -447,17 +447,6 @@ function progListHtml() {
       </table></div>` : `<p class="sx-empty">${progShowArchived ? "Nothing archived."
         : "No programs yet. <b>New program</b> makes the first: PTx training, near misses, anything you want to track."}</p>`}
       <span class="msg" role="status"></span>
-    </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Six choices</dt><dd>What it counts and what that's narrowed to, how it's measured, when something counts,
-          the goal, and how often it's tracked over which year. Change any of them at any time; the dashboard redraws.</dd></div>
-        <div><dt>The records</dt><dd>A program reads what's already in Agri-Barn, so it's always current and nothing is
-          kept twice. “Numbers by hand” are typed in each period.</dd></div>
-        <div><dt>The fiscal year</dt><dd>Starts in the month set on Admin → Company.</dd></div>
-        <div><dt>Archive</dt><dd>Takes a finished program off the list, dashboard and all, and Bring back puts it back.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -2137,3 +2126,41 @@ $("admin").addEventListener("input", (event) => {
   if (sentence) sentence.textContent = progSentence(progDraft);
   if (t.dataset.pgSetting === "unit" && $("pgGoalUnit")) $("pgGoalUnit").textContent = t.value.trim() || "in total";
 });
+
+HOW_IT_WORKS.programs = () => [
+  ["What a program is", [
+    "Anything the company is working toward, counted against a goal: a class everyone should take, near misses sent in, weekly fleet checks done, dollars of parts sold.",
+    "You make one from six choices: what it counts and who for, how it's measured, when something counts, the goal, how often it's tracked, and which year."]],
+  ["Where the figures come from", [
+    "From the records already in Agri-Barn, read each time the page opens. Nothing is copied, so nothing goes out of date.",
+    "<b>Numbers by hand</b> is for anything Agri-Barn doesn't know. Type one in for each period, and for each location if you like.",
+    "People count as they were at the time, by when they joined and left the People list. Someone who leaves doesn't change the months they were here."]],
+  ["Its dashboard", [
+    "Click a program's name to open it: where it stands, what it takes to get there, whether it's on pace, the year in a chart, and the records behind every figure.",
+    "Still to do lists who's left, by location, to download or chase. PDF prints what's showing."]],
+  ["Done out of due", [
+    "For things that come around, like a weekly check: what was done, out of what was done or missed.",
+    "One still in time isn't held against anyone until its time is up."]],
+  ["Who sees them", [
+    `Owners, here. A location's admins see each program with their own location's figures on the ${cabGoto("locationprograms", "Location Dashboard")}, and can type its numbers there.`,
+    "A program that counts who sent Safety Reports shows its figures to the Safety Manager only."]],
+  ["Changing and finishing", [
+    "Change any of the choices at any time and the dashboard works itself out again.",
+    `The fiscal year starts in the month set on ${cabGoto("company", "Company")}.`,
+    "<b>Archive</b> puts a finished one away, and <b>Bring back</b> returns it. Delete is for good, hand-typed numbers included."]]
+];
+
+HOW_IT_WORKS.locationprograms = () => [
+  ["What's here", [
+    "Every program the company is running that this location is part of, with this location's own figure against the goal.",
+    "A program that's only for other locations isn't shown."]],
+  ["Opening one", [
+    "Click it for its dashboard, with every figure this location's: where it stands, what it takes, the year so far, who has done it and who hasn't.",
+    "<b>Still to do</b> is your list to work from. Download it, or print the page with PDF."]],
+  ["Numbers by hand", [
+    "Some programs are kept by typing a number for each week or month. Type this location's in its box and it saves when you leave the box. Empty the box to take it away.",
+    "A number for the whole company is an owner's to type."]],
+  ["What you can't change", [
+    `The goal, what counts and which year are an owner's, on ${cabGoto("programs", "Admin, Programs")}. Everything else is read from records already kept, so to change a figure, change the record.`,
+    "A program that counts who sent Safety Reports shows its figures to the Safety Manager only."]]
+];

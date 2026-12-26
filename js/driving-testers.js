@@ -78,8 +78,8 @@ function renderDrivingTesters() {
   const box = $("drivingTesters");
   if (!box) return;
   if (dtTestersError) {
-    box.innerHTML = `<h2>Who can give a driving test</h2><p class="error">${/forklift_testers|does not exist|schema cache/i.test(dtTestersError)
-      ? "Run migration 0191_forklift_testers.sql in the SQL editor, then reload this page." : esc(dtTestersError)}</p>`;
+    box.innerHTML = `<div class="card"><p class="error">${/forklift_testers|does not exist|schema cache/i.test(dtTestersError)
+      ? "Run migration 0191_forklift_testers.sql in the SQL editor, then reload this page." : esc(dtTestersError)}</p></div>`;
     return;
   }
   const certified = dtTesters.find(t => t.kind === "certified");
@@ -92,39 +92,49 @@ function renderDrivingTesters() {
     .sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "")).slice(0, 12) : [];
   const added = (t) => `${t.added_by_name ? ` by ${esc(t.added_by_name)}` : ""}${t.added_at ? `, ${esc(fmtDate(String(t.added_at).slice(0, 10)))}` : ""}`;
 
-  box.innerHTML = `<h2>Who can give a driving test</h2>
-    <p class="note" style="margin:0 0 12px">OSHA asks for someone with the knowledge, training and experience to evaluate a forklift operator
-      (1910.178(l)(2)(iii)); who that is, is your company's call. Tick the box, add people by name, or both: either is enough. With nothing
-      chosen, anyone can give one.</p>
-    ${dtSummary(rows)}
-    <div class="reqjobs dt-testers">
-      <label class="reqjob${certified ? " on" : ""}">
-        <input type="checkbox" id="dtCertified"${certified ? " checked" : ""}>
-        <span><b>Anyone who's forklift certified</b>
-          <small>${holders === 1 ? "1 person holds a card that's" : `${holders} people hold a card that's`} good today. It follows the cards: someone new counts
-            once their card is approved, and someone whose card runs out or is removed stops until they have a good one.</small>
-          ${certified ? `<small>Ticked${added(certified)}</small>` : ""}</span>
-      </label>
-    </div>
-    <div class="fkreq-add">
-      <label for="dtTesterSearch">Add someone by name</label>
-      <div class="reqsearch">${icon("search", 17)}
-        <input id="dtTesterSearch" type="search" placeholder="Search everyone with an account by name, email or location" autocomplete="off" value="${esc(dtTesterQuery)}"></div>
-      ${words.length ? (matches.length ? `<div class="fkreq-matches">${matches.map(p => `<button type="button" data-dt-tester-add="${esc(p.id)}">
-          <b>${esc(p.full_name || p.email)}</b><span>${esc([dtPlace(p), dtHoldsCard(p) ? "Forklift certified" : "No forklift card"].join(" · "))}</span>
-          <em>Add</em></button>`).join("")}</div>`
-        : `<p class="note">Nobody with an account by that name who isn't added already. Someone who hasn't signed up yet needs an account first.</p>`) : ""}
-    </div>
-    ${rows.length ? `<div style="overflow-x:auto;margin-top:18px"><table class="sd-missing fkreq-table">
-      <thead><tr><th>Name</th><th>Location</th><th>Forklift card</th><th></th></tr></thead>
-      <tbody>${rows.map(x => `<tr>
-        <td><b>${esc(x.name)}</b>${x.t ? `<div class="note" style="font-size:12px">Added${added(x.t)}</div>` : ""}</td>
-        <td>${x.p ? esc(dtPlace(x.p)) : "—"}</td>
-        <td><span class="badge ${!x.on ? "b-expired" : x.card ? "b-current" : "b-none"}">${!x.p ? "Account deleted" : !x.on ? "Account switched off"
-          : x.card ? "Certified" : "Not certified"}</span></td>
-        <td style="text-align:right">${x.t ? `<button type="button" class="ghost" data-dt-tester-remove="${esc(x.t.id)}">Remove</button>`
-          : `<span class="reqjob-tag" title="Can give one because their forklift card is good today.">By card</span>`}</td>
-      </tr>`).join("")}</tbody></table></div>` : ""}`;
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("amber")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Forklift certification · Driving Testers</span>
+      <h2>Who can give a driving test</h2>
+      <p>OSHA asks for someone with the knowledge, training and experience to evaluate a forklift operator. Who that is, is your
+        company's call. Choose them here, or leave it open to anyone.</p>
+    </div></section>
+    <section class="sx-panel" style="${lit("amber")}">
+      ${dtSummary(rows)}
+      <h4 class="sub">By their card</h4>
+      <div class="reqjobs-boxes dt-testers">
+        <label class="reqjob${certified ? " on" : ""}">
+          <input type="checkbox" id="dtCertified"${certified ? " checked" : ""}>
+          <span><b>Anyone who's forklift certified</b>
+            <small>${holders === 1 ? "1 person holds a card that's" : `${holders} people hold a card that's`} good today. It follows the cards: someone
+              new counts as soon as they pass their driving test, and someone whose card runs out or is removed stops until they have a good one.</small>
+            ${certified ? `<small>Ticked${added(certified)}</small>` : ""}</span>
+        </label>
+      </div>
+      <h4 class="sub"><label for="dtTesterSearch">By name</label></h4>
+      <div class="fkreq-add">
+        <div class="reqsearch">${icon("search", 17)}
+          <input id="dtTesterSearch" type="search" placeholder="Search everyone with an account by name, email or location" autocomplete="off" value="${esc(dtTesterQuery)}"></div>
+        ${words.length ? (matches.length ? `<div class="fkreq-matches">${matches.map(p => `<button type="button" data-dt-tester-add="${esc(p.id)}">
+            <b>${esc(p.full_name || p.email)}</b><span>${esc([dtPlace(p), dtHoldsCard(p) ? "Forklift certified" : "No forklift card"].join(" · "))}</span>
+            <em>Add</em></button>`).join("")}</div>`
+          : `<p class="note">Nobody with an account by that name who isn't added already. Someone who hasn't signed up yet needs an account first.</p>`) : ""}
+      </div>
+    </section>
+    ${rows.length ? `<section class="sx-panel" style="${lit("steel")}">
+      <header><h3>Who can give one</h3><span>${rows.filter(x => x.on).length}</span></header>
+      <div class="lc-scroll grows"><table class="lc-table fkreq-table">
+        <thead><tr><th>Name</th><th>Location</th><th>Forklift card</th><th></th></tr></thead>
+        <tbody>${rows.map(x => `<tr${x.on ? "" : ` class="cc-off"`}>
+          <td><b>${esc(x.name)}</b>${x.t ? `<small>Added${added(x.t)}</small>` : ""}</td>
+          <td>${x.p ? esc(dtPlace(x.p)) : "—"}</td>
+          <td><span class="badge ${!x.on ? "b-expired" : x.card ? "b-current" : "b-none"}">${!x.p ? "Account deleted" : !x.on ? "Account switched off"
+            : x.card ? "Certified" : "Not certified"}</span></td>
+          <td>${x.t ? `<button type="button" class="pdf" data-dt-tester-remove="${esc(x.t.id)}">Remove</button>`
+            : `<span class="reqjob-tag" title="Can give one because their forklift card is good today.">By card</span>`}</td>
+        </tr>`).join("")}</tbody></table></div>
+    </section>` : ""}
+  </div>`;
 }
 
 // Read again after a change: who can give one, and whether you still can.
@@ -187,3 +197,22 @@ $("admin").addEventListener("click", async (event) => {
   if (error) { remove.disabled = false; return alert(`Not removed: ${dtRefused(error.message)}`); }
   await dtChanged();
 });
+
+HOW_IT_WORKS.drivingtesters = () => [
+  ["Choosing", [
+    "With nothing chosen, anyone who signs in can give a driving test.",
+    "Tick <b>Anyone who's forklift certified</b>, add people by name, or both. Either is enough: someone added by name doesn't need a card.",
+    "The rule is OSHA's 1910.178(l)(2)(iii): the knowledge, training and experience to train operators and judge how they do."]],
+  ["What it changes", [
+    "Everyone else loses the driving test from their Forklift Center, in the app and on this page, owners included. It's refused if they try anyway.",
+    "The app picks up a change the next time the Forklift Center opens."]],
+  ["Always have two", [
+    "Nobody can give their own test. With only one tester, there's nobody to renew that person's card.",
+    "The line at the top turns red when nobody can give one at all."]],
+  ["When someone leaves", [
+    "Someone added by name whose account is switched off stays on the list, faded, and can't give a test. That way the test never opens to everyone by accident.",
+    "Taking off the last one yourself does open it to everyone, and it says so first."]],
+  ["What it doesn't change", [
+    `Tests already given count, whoever gave them. What a test asks is on ${cabGoto("drivingtest", "Driving Test")}.`,
+    "Only the Safety Manager changes this."]]
+];

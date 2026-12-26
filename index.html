@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-26.ec77946">
+<meta name="app-version" content="2026-12-26.5af3943">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and Apple's maps, and the page talks only to this site and Supabase, so a script that got in
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=ab581e82f1">
+<link rel="stylesheet" href="css/app.css?v=04a43b3930">
 </head>
 <body>
 
@@ -282,69 +282,59 @@
 
     <!-- Certifications -->
     <section id="tab-certs" class="hidden">
-      <div class="card">
-        <h2>Starting certifications</h2>
-        <p class="note">For a company new to Agri-Barn: the forklift certifications people already hold, so the
-          Forklift Center starts from them. From then on, everything is done here: new cards and renewals come from the
-          online course or a forklift class, then a driving test.</p>
-        <ol class="cs-steps">
-          <li><b>Download the sheet</b>, or the starting list already uploaded, to correct it.
-            <span class="row" style="margin-top:6px">
-              <button class="pdf" data-template="certs">Download the sheet</button>
-              <button class="pdf" data-export="certs">Download the starting list</button>
-            </span></li>
-          <li><b>Fill in a row for each card</b> someone holds: their name, employee number or work email (either finds them on
-            the People list), the truck classes as numbers, 1 to 7, with commas between (like <em>4, 5</em>), the day they were evaluated, when it expires
-            (left empty, three years after the evaluation) and who evaluated them.</li>
-          <li><b>Upload it.</b> Each row is checked first, and nothing is saved until you upload what it found.
-            <div class="drop" id="drop" style="margin-top:8px">
-              Drop the sheet here, or
-              <label for="file" style="display:inline;color:var(--red);cursor:pointer;text-decoration:underline">choose a file</label>
-              <input id="file" type="file" accept=".csv,.xlsx,.xls,text/csv" class="hidden">
-            </div></li>
-        </ol>
-        <p class="note">Uploading again replaces the starting list and nothing else: cards from driving tests recorded here are
-          never touched. Owners only.</p>
-        <div id="importResult"></div>
-      </div>
-
-      <div class="card">
-        <h2>Record a driving test</h2>
-        <p class="note">Driving tests are recorded in the Forklift Center, the same as in the app, by anyone or by the
-          people chosen on Driving Testers. They land in the list below straight away, and an
-          import won't remove them.</p>
-        <div class="row" style="margin-top:8px" id="certsGiveTest">
-          <button class="pdf" data-view="evaltest">Open the driving test</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Certifications</h2>
-        <div class="row" style="margin-bottom:14px">
-          <div id="certStats"></div>
-          <input class="search" id="certSearch" placeholder="Search name or email…"
-                 style="margin-left:auto">
-        </div>
-        <div style="overflow-x:auto">
-          <table id="certTable">
-            <thead><tr>
-              <th data-sort="operator_name">Operator</th>
-              <th data-sort="email">Email</th>
-              <th data-sort="truck_classes">Classes</th>
-              <th data-sort="evaluation_date">Evaluated</th>
-              <th data-sort="evaluator_name">Evaluator</th>
-              <th data-sort="expiration_date">Expires</th>
-              <th data-sort="status">Status</th>
-              <th></th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
+      <div class="sx cab-admin" style="--accent:var(--lit-amber)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Forklift certification · Certifications</span>
+            <h2>Who's certified to drive a forklift</h2>
+            <p>Every card on file and when it runs out. A card comes from a driving test, which is recorded in the Forklift Center, here
+              or in the app, and lands in this list straight away.</p>
+          </div>
+          <button type="button" class="pg-new" id="certsGiveTest" data-view="evaltest">Open the driving test</button>
+        </section>
+        <div class="sx-tiles" id="certStats" style="--n:4"></div>
+        <section class="sx-panel" style="--accent:var(--lit-amber)">
+          <header><h3 id="certTitle">Every card</h3><span id="certCount"></span>
+            <input type="search" class="cab-search" id="certSearch" placeholder="Search a name or email" aria-label="Search the cards"></header>
+          <div class="lc-scroll grows">
+            <table class="lc-table" id="certTable">
+              <thead><tr>
+                <th data-sort="operator_name">Operator</th>
+                <th data-sort="truck_classes">Classes</th>
+                <th data-sort="evaluation_date">Evaluated</th>
+                <th data-sort="evaluator_name">Evaluator</th>
+                <th data-sort="expiration_date">Expires</th>
+                <th data-sort="status">Status</th>
+                <th></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="sx-panel" style="--accent:var(--lit-steel)">
+          <header><h3>Starting certifications</h3></header>
+          <p class="note">For a company new to Agri-Barn: the forklift cards people already hold, brought in once from a sheet.</p>
+          <ol class="cs-steps">
+            <li><b>Download the sheet</b>, or the starting list already uploaded, to correct it.
+              <span class="row">
+                <button type="button" class="pdf" data-template="certs">Download the sheet</button>
+                <button type="button" class="pdf" data-export="certs">Download the starting list</button>
+              </span></li>
+            <li><b>Fill in a row for each card</b> someone holds: their name, employee number or work email (either finds them on
+              the People list), the truck classes as numbers, 1 to 7, with commas between (like <em>4, 5</em>), the day they were
+              evaluated, when it expires (left empty, three years after the evaluation) and who evaluated them.</li>
+            <li><b>Upload it.</b> Each row is checked first, and nothing is saved until you upload what it found.
+              <div class="drop" id="drop">Drop the sheet here, or <label for="file" class="drop-pick">choose a file</label>
+                <input id="file" type="file" accept=".csv,.xlsx,.xls,text/csv" class="hidden">
+              </div></li>
+          </ol>
+          <div id="importResult"></div>
+        </section>
       </div>
     </section>
-    <section id="tab-fkwaiting" class="hidden"><div class="card" id="fkWaiting"></div></section>
-    <section id="tab-fkrequired" class="hidden"><div class="card" id="fkRequired" data-req-kind="forklift"></div></section>
-    <section id="tab-crrequired" class="hidden"><div class="card" id="crRequired" data-req-kind="crane"></div></section>
+    <section id="tab-fkwaiting" class="hidden"><div id="fkWaiting"></div></section>
+    <section id="tab-fkrequired" class="hidden"><div id="fkRequired" data-req-kind="forklift"></div></section>
+    <section id="tab-crrequired" class="hidden"><div id="crRequired" data-req-kind="crane"></div></section>
     <section id="tab-cranequals" class="hidden"><div id="craneQuals"></div></section>
     <section id="tab-craneinspection" class="hidden"><div id="craneInspectionAdmin"></div></section>
     <!-- The daily forklift inspection's checklist (0171), drawn by forklift-inspections.js -->
@@ -352,34 +342,40 @@
     <!-- The forklift driving test's questions (0172), drawn by driving-test.js -->
     <section id="tab-drivingtest" class="hidden"><div id="drivingTestAdmin"></div></section>
     <!-- Who can give it (0191), drawn by driving-testers.js -->
-    <section id="tab-drivingtesters" class="hidden"><div class="card" id="drivingTesters"></div></section>
+    <section id="tab-drivingtesters" class="hidden"><div id="drivingTesters"></div></section>
 
     <!-- Lift plans -->
     <section id="tab-plans" class="hidden">
-      <div class="card">
-        <h2>Lift plans</h2>
-        <div class="row" style="margin-bottom:14px">
-          <div id="planStats"></div>
-          <input class="search" id="planSearch" placeholder="Search job, site or name…"
-                 style="margin-left:auto">
-        </div>
-        <div style="overflow-x:auto">
-          <table id="planTable">
-            <thead><tr>
-              <th data-sort="submitted_at">Submitted</th>
-              <th data-sort="created_by_name">By</th>
-              <th data-sort="job_description">Job</th>
-              <th data-sort="location">Site</th>
-              <th data-sort="location_id">Location</th>
-              <th data-sort="total_weight">Total weight</th>
-              <th data-sort="percent_capacity">% cap</th>
-              <th data-sort="status">Status</th>
-              <th></th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <div id="planOlder"></div>
+      <div class="sx cab-admin" style="--accent:var(--lit-ember)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Cranes and rigging · Lift Plans</span>
+            <h2>Every lift plan</h2>
+            <p>What's been sent in, from every location. Open one to read it in full and approve it, send it back for changes, or make a
+              standard plan from it.</p>
+          </div>
+        </section>
+        <div class="sx-tiles" id="planStats" style="--n:3"></div>
+        <section class="sx-panel" style="--accent:var(--lit-ember)">
+          <header><h3 id="planTitle">Every plan</h3><span id="planCount"></span>
+            <input type="search" class="cab-search" id="planSearch" placeholder="Search a job, site or name" aria-label="Search the lift plans"></header>
+          <div class="lc-scroll grows">
+            <table class="lc-table" id="planTable">
+              <thead><tr>
+                <th data-sort="submitted_at">Sent</th>
+                <th data-sort="job_description">Job</th>
+                <th data-sort="location">Site</th>
+                <th data-sort="location_id">Location</th>
+                <th data-sort="total_weight">Weight</th>
+                <th data-sort="percent_capacity">Capacity</th>
+                <th data-sort="status">Status</th>
+                <th></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="planOlder"></div>
+        </section>
       </div>
     </section>
 
@@ -413,29 +409,6 @@
               <tbody></tbody>
             </table>
           </div>
-        </section>
-        <section class="sx-panel" style="--accent:var(--lit-steel)">
-          <header><h3>How it works</h3></header>
-          <dl class="cab-rules">
-            <div><dt>Roles</dt><dd>An employee sees their own records, a location admin everyone at their locations, an owner
-              everyone. Nobody changes their own role, and the last owner can't be made anything else, so one wrong tap
-              never leaves nobody able to undo it.</dd></div>
-            <div><dt>Name and location</dt><dd>Chosen by the person at their first sign-in in the app, then locked: only an
-              owner changes them, here. Someone who only uses the web page arrives with neither: type the name, pick the
-              location.</dd></div>
-            <div><dt>Designations</dt><dd><b>Training Manager</b> opens the Training dashboard and <b>Safety Manager</b> the
-              Safety dashboard. Owners only: tick to give, untick to take away, your own row too. An owner made an admin or
-              an employee loses theirs.</dd></div>
-            <div><dt>Also covers</dt><dd>For an admin filling in at another location that has lost its admin: they become its
-              admin too, with its lift plans, inspections, sign-offs, training, tools and join slips. Their own location
-              doesn't change. Take it away with &times;.</dd></div>
-            <div><dt>Employee #</dt><dd>What finds someone's training records. It fills itself in from the People list by work
-              email; type it only for someone who signs in with a different email. Nobody changes their own, and no two
-              accounts share one.</dd></div>
-            <div><dt>Switching off</dt><dd><b>Deactivate</b> signs them out of the app and this page, stops their
-              notifications and ends any access. Everything they did stays, with their name on it. <b>Reactivate</b> lets
-              them back in. Never delete an account in Supabase.</dd></div>
-          </dl>
         </section>
       </div>
     </section>
@@ -526,28 +499,33 @@
     </section>
 
     <!-- Payroll -->
+    <!-- The tiles and the calendar: drawn by renderPayroll (hr.js). The upload stays
+         here, so its drop zone keeps working. -->
     <section id="tab-payroll" class="hidden">
-      <div class="card">
-        <h2>Payroll calendar</h2>
-        <div class="drop" id="payrollDrop">
-          Drop <b>2026 Payroll Calendar.xlsx</b> here, or
-          <label for="payrollFile" style="display:inline;color:var(--red);
-                 cursor:pointer;text-decoration:underline">choose a file</label>
-          <input id="payrollFile" type="file" class="hidden"
-                 accept=".xlsx,.xls,.csv,text/csv">
-        </div>
-        <p class="note" style="margin-top:12px">Excel or CSV. The sheet needs a
-          row with <b>Payroll #</b>, <b>Pay Period Start</b>, <b>Pay Period End</b>,
-          <b>Paid Holiday</b> and <b>Payday</b> across it — the 2026 workbook
-          already does. An import replaces the whole calendar rather than merging,
-          so upload the full year each time. The buttons below give you a blank
-          sheet with those columns, or this year's calendar to edit and send back.</p>
-        <div class="row" style="margin-top:12px">
-          <button class="pdf" data-template="payroll">Download a blank sheet</button>
-          <button class="pdf" data-export="payroll">Download what's in the app now</button>
-        </div>
-        <div id="payrollResult"></div>
-        <div id="payrollSummary" style="margin-top:14px"></div>
+      <div class="sx cab-admin pyx" style="--accent:var(--lit-ember)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Uploads · Payroll</span>
+            <h2>The payroll calendar</h2>
+            <p>The pay periods, paydays and paid holidays under HR, in the app and on this page. It comes from one spreadsheet,
+              a full year at a time.</p>
+          </div>
+        </section>
+        <div id="payrollTiles"></div>
+        <section class="sx-panel" style="--accent:var(--lit-teal)">
+          <header><h3>Upload a year</h3><span>Excel or CSV</span></header>
+          <div class="drop" id="payrollDrop">
+            Drop the payroll calendar here, or
+            <label for="payrollFile" class="drop-pick">choose a file</label>
+            <input id="payrollFile" type="file" class="hidden" accept=".xlsx,.xls,.csv,text/csv">
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="pdf" data-template="payroll">Download a blank sheet</button>
+            <button class="pdf" data-export="payroll">Download what's in the app now</button>
+          </div>
+          <div id="payrollResult"></div>
+        </section>
+        <section class="sx-panel" id="payrollSummary"></section>
       </div>
     </section>
 
@@ -556,91 +534,75 @@
 
     <!-- Special tools -->
     <section id="tab-tools" class="hidden">
-      <div class="card">
-        <h2>Special tools</h2>
-        <p class="note">The list in the Support Center, in the app and on this page. Tools are
-          added, changed and checked out there, one at a time; this is for the whole list at
-          once — a copy to look over, or a big change made in a spreadsheet.</p>
+      <div class="sx cab-admin tlx" style="--accent:var(--lit-steel)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Uploads · Special Tools</span>
+            <h2>The whole tool list at once</h2>
+            <p>One tool at a time is added, changed and checked out in the Support Center. This page is for the whole list: a copy
+              to look over, a big change made in a spreadsheet, and the fields the tool form asks for.</p>
+          </div>
+          <button type="button" class="pdf" data-view="tools">Open the list</button>
+        </section>
         <div id="toolsSummary"></div>
-        <div class="drop" id="toolsDrop">
-          Drop the special tools list here, or
-          <label for="toolsFile" style="display:inline;color:var(--red);
-                 cursor:pointer;text-decoration:underline">choose a file</label>
-          <input id="toolsFile" type="file" class="hidden"
-                 accept=".csv,.xlsx,.xls,text/csv">
-        </div>
-        <p class="note" style="margin-top:12px">Columns are found by their headings:
-          <b>Part Number</b>, <b>Name</b>, <b>Description</b>, <b>Home Location</b> and
-          <b>Quantity</b>, then one column for each field below, headed with its name.
-          <b>Checked Out</b> and <b>Where</b> in the download are there to read, and are
-          ignored on the way back in.</p>
-        <p class="note"><b>The file is the whole list.</b> Tools in it are added or updated by
-          part number; tools not in it are removed. You see exactly what will change before
-          anything is saved, and a tool that's checked out can't be removed or moved until it's
-          checked back in.</p>
-        <div class="row" style="margin-top:12px">
-          <button class="pdf" data-template="tools">Download a blank sheet</button>
-          <button class="pdf" data-export="tools">Download what's in the app now</button>
-        </div>
-        <div id="toolsResult"></div>
-      </div>
-
-      <div class="card">
-        <h2>Fields on the tool form</h2>
-        <p class="note">Anything beyond the name, part number, description, home location and
-          quantity. A field added here is on the app's form, and on every tool, straight away
-          — no app update. Answers are kept by field rather than by name, so renaming a field
-          keeps them. Set <b>Showing</b> to No to stop asking without losing what's recorded.</p>
-        <div id="toolFieldList"></div>
-        <div class="row" style="margin-top:10px">
-          <input type="text" id="newToolFieldLabel" placeholder="New field name" maxlength="60"
-                 style="max-width:240px;margin-bottom:0">
-          <select id="newToolFieldType" style="max-width:190px;margin-bottom:0"></select>
-          <button data-act="tool-field-add">Add field</button>
-          <span class="msg"></span>
-        </div>
+        <section class="sx-panel" style="--accent:var(--lit-teal)">
+          <header><h3>Download it, change it, upload it</h3><span>Excel or CSV</span></header>
+          <div class="drop" id="toolsDrop">
+            Drop the special tools list here, or
+            <label for="toolsFile" class="drop-pick">choose a file</label>
+            <input id="toolsFile" type="file" class="hidden" accept=".csv,.xlsx,.xls,text/csv">
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="pdf" data-template="tools">Download a blank sheet</button>
+            <button class="pdf" data-export="tools">Download what's in the app now</button>
+          </div>
+          <p class="note" style="margin:10px 0 0"><b>The file is the whole list.</b> A tool that isn't in it is removed. You see
+            what will change before anything is saved.</p>
+          <div id="toolsResult"></div>
+        </section>
+        <section class="sx-panel" style="--accent:var(--lit-amber)">
+          <header><h3>Fields on the tool form</h3><span id="toolFieldCount"></span></header>
+          <div id="toolFieldList"></div>
+          <div class="row cab-add">
+            <input type="text" id="newToolFieldLabel" placeholder="New field name" aria-label="New field name" maxlength="60">
+            <select id="newToolFieldType" aria-label="Its type"></select>
+            <button data-act="tool-field-add">Add the field</button>
+            <span class="msg"></span>
+          </div>
+        </section>
       </div>
     </section>
 
     <!-- Shared logins -->
-    <section id="tab-logins" class="hidden">
-      <div class="card">
-        <h2>Shared logins</h2>
-        <p class="note">The sites the app signs into on everyone's behalf, like
-          the Apparel tab's store. Change a password here and every phone picks it
-          up the next time that screen is opened — no new app build, nothing to
-          reinstall. A store set up here shows once the Apparel tab is switched on
-          (Admin → Company).</p>
-        <p class="note"><b>Everyone in the company can see this password</b>: the
-          app has to read it to type it. So use one that opens the store and
-          nothing else, never one used anywhere else, and change it when it
-          has got about.</p>
-        <div id="loginList"></div>
-      </div>
-    </section>
+    <section id="tab-logins" class="hidden"><div id="loginList"></div></section>
 
     <!-- Safety data sheets -->
     <section id="tab-sds" class="hidden">
-      <div class="card">
-        <h2>Upload safety data sheets</h2>
-        <div class="drop" id="sdsDrop">
-          Drop PDFs here — as many as you like — or
-          <label for="sdsFile" style="display:inline;color:var(--red);cursor:pointer;text-decoration:underline">choose files</label>
-          <input id="sdsFile" type="file" class="hidden" multiple accept=".pdf,application/pdf">
-        </div>
-        <p class="note" style="margin-top:12px">Each sheet is named from its file name, which is
-          what people search for in the app — check and tidy the names before uploading.
-          A name that's already in the library <b>replaces</b> that sheet with the new file,
-          so newer revisions can be uploaded the same way. PDFs only, up to 25 MB each.</p>
-        <div id="sdsPending"></div>
-      </div>
-      <div class="card">
-        <h2>Library</h2>
-        <div class="row" style="margin-bottom:12px">
-          <div id="sdsStats"></div>
-          <input class="search" id="sdsSearch" placeholder="Search sheets…" style="margin-left:auto">
-        </div>
-        <div id="sdsList"></div>
+      <div class="sx cab-admin" style="--accent:var(--lit-teal)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Reference · Safety Data Sheets</span>
+            <h2>The sheet for every product</h2>
+            <p>What's in it, what it does to you, and what to do about it. Everyone finds them in the Safety Center by the product's name,
+              in the app and on this page.</p>
+          </div>
+        </section>
+        <div class="sx-tiles" id="sdsStats" style="--n:3"></div>
+        <section class="sx-panel" style="--accent:var(--lit-amber)">
+          <header><h3>Add sheets</h3></header>
+          <div class="drop" id="sdsDrop">Drop PDFs here, as many as you like, or <label for="sdsFile" class="drop-pick">choose files</label>
+            <input id="sdsFile" type="file" class="hidden" multiple accept=".pdf,application/pdf">
+          </div>
+          <p class="note">Each is named from its file, and you can tidy the names before anything is uploaded. A name that's already here
+            <b>replaces</b> that sheet, so a newer revision goes in the same way. Up to 25 MB each.</p>
+          <div id="sdsPending"></div>
+        </section>
+        <section class="sx-panel" style="--accent:var(--lit-teal)">
+          <header><h3>The sheets</h3><span id="sdsCount"></span>
+            <input type="search" class="cab-search" id="sdsSearch" placeholder="Search a product or maker" aria-label="Search the sheets"></header>
+          <div class="row cs-flash"><span class="msg" id="sdsListMsg" role="status"></span></div>
+          <div id="sdsList"></div>
+        </section>
       </div>
     </section>
 
@@ -651,36 +613,39 @@
 
     <!-- Training articles -->
     <section id="tab-articles" class="hidden">
+      <div class="sx cab-admin arx" style="--accent:var(--lit-teal)">
+      <section class="sx-hero">
+        <div class="sx-hero-text">
+          <span class="sx-kicker">Content · Training Articles</span>
+          <h2>What to read in the Training Center</h2>
+          <p>Your own pages, under <b>Read up</b> in the Training Center: a syllabus, what a certification needs, how to sign up.
+            Write them right here, with headings, lists and links.</p>
+        </div>
+        <button type="button" class="pg-new" data-act="new-article"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New article</button>
+      </section>
       <!-- The Training Center's mission (0147): filled in by renderArticlesAdmin -->
-      <div class="card" id="missionCard">
-        <h2>Training Center mission</h2>
-        <p class="note">The first card in the Training Center, in the app, in your company's own words: what your training
-          is for, in a sentence or two. Leave it empty and there's no card. Phones pick up a change the next time their home
-          page opens.</p>
+      <section class="sx-panel" id="missionCard" style="--accent:var(--lit-amber)">
+        <header><h3>Training Center mission</h3><span>The first card, in the app</span></header>
         <textarea id="tcMission" rows="3" maxlength="600" aria-label="Training Center mission"
           placeholder="We help everyone here learn the job, do it safely and keep getting better at it."></textarea>
         <div class="row" style="margin-top:10px">
           <button data-act="save-mission">Save the mission</button>
           <span class="msg" role="status"></span>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <h2>Training articles</h2>
-        <p class="note">The articles under <b>Read up</b> in the Training Center, in the app and on
-          this page. Phones pick up a change the next time the Training Center is opened with signal.</p>
+      <section class="sx-panel" style="--accent:var(--lit-teal)">
+        <header><h3>Articles</h3><span id="articleCount"></span></header>
         <div id="articleList"></div>
-        <div class="row" style="margin-top:12px">
-          <button data-act="new-article">New article</button>
-        </div>
-      </div>
+      </section>
 
-      <div class="card hidden" id="articleEditor">
-        <h2 id="articleEditorTitle">Edit article</h2>
+      <section class="sx-panel hidden" id="articleEditor" style="--accent:var(--lit-slate)">
+        <header><h3 id="articleEditorTitle">Edit article</h3></header>
         <div class="fields">
           <div><label>Line above the title</label>
             <input type="text" data-a="kicker" placeholder="AGCO Training Pathway · 2026"></div>
-          <div><label>Colour</label>
+          <div><label>Color</label>
             <select data-a="accent">
               <option value="red">Red</option>
               <option value="green">Green</option>
@@ -689,19 +654,16 @@
             <input type="text" data-a="title"></div>
           <div class="wide"><label>Summary on the Training Center card</label>
             <textarea data-a="summary" rows="2"></textarea></div>
-          <div><label>Order</label>
-            <input type="text" data-a="sort_order"></div>
-          <div><label>Showing in the Training Center</label>
+          <div><label>In the Training Center</label>
             <select data-a="is_active">
-              <option value="yes">Yes</option>
-              <option value="no">No — hidden</option>
+              <option value="yes">Showing</option>
+              <option value="no">Hidden</option>
             </select></div>
         </div>
 
         <label style="margin-top:6px">The article</label>
-        <p class="note" style="margin:0 0 4px">Click into the page below and type — it's laid out the way
-          phones show it. Select words to make them bold or a link. <b>HTML</b> shows the page's code, for
-          changes the buttons can't make, like the level cards.</p>
+        <p class="note" style="margin:0 0 4px">Click into the page below and type: it's laid out the way phones show it. Select words to
+          make them bold or a link.</p>
         <div class="article-tools" id="articleTools">
           <button type="button" class="pdf" data-fmt="h2" title="Section heading">Heading</button>
           <button type="button" class="pdf" data-fmt="h3" title="Smaller heading">Subheading</button>
@@ -729,6 +691,7 @@
           <button class="ghost" data-act="delete-article">Delete</button>
           <span class="msg"></span>
         </div>
+      </section>
       </div>
     </section>
 
@@ -736,10 +699,18 @@
     <section id="tab-givecredit" class="hidden"><div id="giveCredit"></div></section>
     <section id="tab-classschedule" class="hidden"><div id="classSchedule"></div></section>
     <section id="tab-trainingsettings" class="hidden">
-      <div class="card" id="tsGoalCard" data-feature="agco">
-        <h2>Dealer metric</h2>
-        <p class="note">AGCO sets both numbers. Change them here when they do, and the app and this page use the new
-          figures straight away: the hours decide who has met the requirement, for everyone.</p>
+      <div class="sx cab-admin" style="--accent:var(--lit-steel)" data-feature="agco">
+      <section class="sx-hero">
+        <div class="sx-hero-text">
+          <span class="sx-kicker">Setup · Settings</span>
+          <h2>AGCO's dealer metric</h2>
+          <p>The two numbers AGCO sets for its dealers. Change them here when AGCO does, and the app and this page use the new
+            figures straight away.</p>
+        </div>
+      </section>
+      <div class="sx-tiles" style="--n:3" id="tsGoalTiles"></div>
+      <section class="sx-panel" id="tsGoalCard" style="--accent:var(--lit-steel)">
+        <header><h3>The metric</h3><span>For everyone</span></header>
         <div class="row">
           <input type="number" id="tsGoalInput" min="1" max="100" step="1" value="65"
                  style="width:88px;margin:0" aria-label="Goal percent">
@@ -750,6 +721,7 @@
           <button data-act="ts-goal">Save</button>
           <span class="msg"></span>
         </div>
+      </section>
       </div>
     </section>
     <section id="tab-epa609" class="hidden"><div id="epa609"></div></section>
@@ -951,39 +923,53 @@
     <!-- AGCO's Technical Training Catalog: one upload for its sessions and its
          courses, drawn and wired by agco-catalog.js -->
     <section id="tab-agcocatalog" class="hidden">
-      <div class="card">
-        <h2>AGCO Technical Training Catalog</h2>
+      <div class="sx cab-admin" style="--accent:var(--lit-teal)">
+      <section class="sx-hero">
+        <div class="sx-hero-text">
+          <span class="sx-kicker">Uploads · AGCO Training Catalog</span>
+          <h2>AGCO's catalog, in one upload</h2>
+          <p>The workbook AGCO sends its dealers. It fills in AGCO Academy's sessions on the Open Seat Report, and the courses at
+            each level on AGCO Development.</p>
+        </div>
+      </section>
+      <div class="sx-tiles" style="--n:4" id="agcoTiles"></div>
+      <section class="sx-panel" style="--accent:var(--lit-teal)">
+        <header><h3>Upload a new copy</h3><span>Excel</span></header>
         <div class="drop" id="agcoDrop">
           Drop AGCO's Technical Training Catalog here, or
-          <label for="agcoFile" style="display:inline;color:var(--red);
-                 cursor:pointer;text-decoration:underline">choose the file</label>
+          <label for="agcoFile" class="drop-pick">choose the file</label>
           <input id="agcoFile" type="file" class="hidden" accept=".xlsx,.xls">
         </div>
-        <p class="note" style="margin-top:12px">The workbook AGCO sends its dealers. One upload publishes both of its parts:</p>
-        <ul class="note">
-          <li>its <b>Open Seat Report</b> sheet: AGCO Academy's sessions and their open seats, on the Open Seat Report's
-            AGCO tab;</li>
-          <li>its <b>LEVEL 1 to LEVEL 6</b> tabs: the courses you tick for each technician on AGCO Development, with any
-            added there.</li>
-        </ul>
-        <p class="note">Upload each new copy AGCO sends: the seats change week to week. Nothing changes until you press
-          <b>Publish</b>. The ticks, and the courses added on AGCO Development, are kept.</p>
+        <p class="note" style="margin-top:12px">You see what it read first. Nothing changes until you press <b>Publish</b>.</p>
         <div id="agcoResult"></div>
-      </div>
-      <div class="card">
-        <h2>Published now</h2>
+      </section>
+      <section class="sx-panel" style="--accent:var(--lit-slate)">
+        <header><h3>Published now</h3></header>
         <div id="agcoLive"></div>
+      </section>
       </div>
     </section>
 
     <section id="tab-agco" class="hidden">
-      <div class="card" id="agcoAddedCard">
-        <h2>Courses added here</h2>
-        <p class="note">Courses that count toward a level but aren't on AGCO's catalog — the Level 3 online test-out,
-          or a new class before AGCO lists it. They're ticked like any other. A course added to Level 1 or 2 is one
-          more that everyone needs to complete that level.</p>
+      <div class="sx cab-admin agx" style="--accent:var(--lit-green)">
+      <section class="sx-hero">
+        <div class="sx-hero-text">
+          <span class="sx-kicker">Development · AGCO Development</span>
+          <h2>How far everyone has got</h2>
+          <p>The ticks behind every technician's AGCO development map, Level 1 to Level 6. Tick a course and their map changes with
+            it, in the app and on this page.</p>
+        </div>
+      </section>
+      <div class="sx-tiles" style="--n:7" id="agcoReach"></div>
+      <section class="sx-panel" id="agcoTechCard" style="--accent:var(--lit-green)">
+        <header><h3>Technicians</h3><span id="agcoTechCount"></span></header>
+        <div id="agcoTechs"></div>
+      </section>
+      <section class="sx-panel" id="agcoAddedCard" style="--accent:var(--lit-teal)">
+        <header><h3>Courses added here</h3><span>Not in AGCO's catalog</span></header>
         <div id="agcoAdded"></div>
-        <div class="fields" style="margin-top:12px">
+        <h4 class="sub">Add one</h4>
+        <div class="fields">
           <div><label for="agcoAddLevel">Level</label>
             <select id="agcoAddLevel">
               <option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option>
@@ -995,31 +981,20 @@
             <input id="agcoAddTitle" type="text" maxlength="200" placeholder="As AGCO names it" autocomplete="off"></div>
         </div>
         <div class="row"><button data-act="agco-add-course">Add course</button><span class="msg"></span></div>
-      </div>
-      <div class="card" id="agcoTechCard">
-        <h2>Technicians</h2>
-        <p class="note">Everyone the Training Status roster calls a technician. The Training Manager opens one and
-          ticks the courses they've completed; each tick saves, and their map changes with it. Other owners can look
-          but not tick.</p>
-        <div id="agcoTechs"></div>
-      </div>
-      <div class="card" id="agcoRulesCard">
-        <h2>Level rules</h2>
-        <p class="note">What completes a level, where AGCO is likely to change it. Saving rebuilds every map straight
-          away from the ticks.</p>
+      </section>
+      <section class="sx-panel" id="agcoRulesCard" style="--accent:var(--lit-amber)">
+        <header><h3>Level rules</h3><span>Where AGCO is likely to change its mind</span></header>
         <div class="fields">
           <div><label for="agcoLevel5Need">Level 5 is complete after</label>
             <select id="agcoLevel5Need"></select></div>
         </div>
         <div class="row"><button data-act="agco-rules">Save</button><span class="msg"></span></div>
-      </div>
-      <div class="card" id="agcoBalesCard">
-        <h2>Haystack labels</h2>
-        <p class="note">Everyone who reaches the flag gets a haystack under it, a bale for each Level 6 course they've
-          completed. These are the words on the bales — a machine in a word or two. Leave one blank for the automatic
-          label; a new Level 6 course gets one of those until you change it.</p>
+      </section>
+      <section class="sx-panel" id="agcoBalesCard" style="--accent:var(--lit-amber)">
+        <header><h3>Haystack labels</h3><span>A word or two each</span></header>
         <div class="fields" id="agcoBaleLabels"></div>
         <div class="row"><button data-act="agco-bales">Save labels</button><span class="msg"></span></div>
+      </section>
       </div>
     </section>
 
@@ -1028,53 +1003,63 @@
 
     <!-- Groups & locations -->
     <section id="tab-org" class="hidden">
-      <div class="card">
-        <h2>Groups</h2>
-        <p class="note">The departments people put themselves in, and that support
-          requests are aimed at. Renaming is safe — everyone in a group stays in
-          it. <b>Showing: No</b> stops people choosing it but leaves everyone
-          already in it where they are. <b>Delete</b> takes it out of everyone's
-          groups for good.</p>
-        <div id="groupList"></div>
-        <div class="row" style="margin-top:10px">
-          <input type="text" id="newGroupName" placeholder="New group name"
-                 style="max-width:280px;margin-bottom:0">
-          <button data-act="add-group">Add group</button>
-          <span class="msg"></span>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Locations</h2>
-        <p class="note">The locations people choose when they first sign in. A location
-          decides which admin reviews someone's lift plans, and its time zone is
-          what the Events tab uses when it hosts something.</p>
-        <p class="note">A new location shows up for people signing in for the first
-          time. Moving someone who already has a location is still done in Supabase,
-          because the app locks it. A location with people, lift plans or events
-          can't be deleted — set <b>Showing: No</b> if it closes.</p>
-        <div id="shopList"></div>
-        <div class="row" style="margin-top:10px">
-          <input type="text" id="newShopName" placeholder="New location name"
-                 style="max-width:220px;margin-bottom:0">
-          <select id="newShopZone" style="max-width:240px;margin-bottom:0"></select>
-          <button data-act="add-shop">Add location</button>
-          <span class="msg"></span>
-        </div>
+      <div class="sx cab-admin ogx" style="--accent:var(--lit-slate)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Setup · Groups &amp; Locations</span>
+            <h2>Where people work, and with whom</h2>
+            <p>Locations decide whose records an admin sees. Groups are the departments people put themselves in, and who a support
+              request can be sent to.</p>
+          </div>
+        </section>
+        <div id="orgTiles"></div>
+        <section class="sx-panel" style="--accent:var(--lit-slate)">
+          <header><h3>Locations</h3><span id="shopCount"></span></header>
+          <div id="shopList"></div>
+          <div class="row cab-add">
+            <input type="text" id="newShopName" placeholder="New location name" aria-label="New location name">
+            <select id="newShopZone" aria-label="Its time zone"></select>
+            <button data-act="add-shop">Add the location</button>
+            <span class="msg"></span>
+          </div>
+        </section>
+        <section class="sx-panel" style="--accent:var(--lit-teal)">
+          <header><h3>Groups</h3><span id="groupCount"></span></header>
+          <div id="groupList"></div>
+          <div class="row cab-add">
+            <input type="text" id="newGroupName" placeholder="New group name" aria-label="New group name">
+            <button data-act="add-group">Add the group</button>
+            <span class="msg"></span>
+          </div>
+        </section>
       </div>
     </section>
 
     <!-- The Safety Desk's briefs: drawn by renderSafetyAdmin -->
     <section id="tab-safetydesk" class="hidden">
-      <div class="card" id="sdMissing"></div>
-      <div class="card" id="sdAdminList"></div>
-      <div class="card hidden" id="sdEditor"></div>
+      <div class="sx cab-admin" style="--accent:var(--lit-ember)">
+        <section class="sx-hero">
+          <div class="sx-hero-text">
+            <span class="sx-kicker">Training · Safety Desk</span>
+            <h2>A Safety Brief a month</h2>
+            <p>Something to read or listen to, then a few questions about it. Everyone sees a published brief from the 1st of its month,
+              so next month's can be written ahead.</p>
+          </div>
+          <button type="button" class="pg-new" data-sd-act="new"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New Safety Brief</button>
+        </section>
+        <section class="sx-panel hidden" id="sdEditor" style="--accent:var(--lit-amber)"></section>
+        <div class="sx-tiles" id="sdTiles" style="--n:3"></div>
+        <section class="sx-panel" id="sdMissing" style="--accent:var(--lit-ember)"></section>
+        <section class="sx-panel" id="sdAdminList" style="--accent:var(--lit-teal)"></section>
+        <section class="sx-panel sd-reminder" id="sdReminderBox" style="--accent:var(--lit-steel)"></section>
+      </div>
     </section>
 
     <!-- Approving Safety Reports: drawn by renderSafetyReportsAdmin -->
     <section id="tab-safetyreports" class="hidden">
-      <div id="sxReportStats"></div>
       <div id="srrAdmin"></div>
+      <div id="sxReportStats"></div>
     </section>
 
     <!-- The Safety Report form's questions: drawn by renderSafetyReportAdmin -->
@@ -1201,80 +1186,81 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=dba289abc7"></script>
-<script src="js/shell.js?v=0662707c72"></script>
-<script src="js/location-dashboard.js?v=9f9e832ef3"></script>
-<script src="js/location-certifications.js?v=157c706305"></script>
+<script src="js/core.js?v=92e444ba05"></script>
+<script src="js/checklists.js?v=52b4431711"></script>
+<script src="js/shell.js?v=0e09e8247b"></script>
+<script src="js/location-dashboard.js?v=20c75f3a1e"></script>
+<script src="js/location-certifications.js?v=45db5d8b80"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
-<script src="js/operator-manuals.js?v=00476ca3e2"></script>
-<script src="js/crane-qualifications.js?v=5b6c7f470c"></script>
-<script src="js/training-status.js?v=718b3d7837"></script>
-<script src="js/forklift.js?v=f9f4dc337e"></script>
+<script src="js/operator-manuals.js?v=1824279427"></script>
+<script src="js/crane-qualifications.js?v=5fdf2ac384"></script>
+<script src="js/training-status.js?v=a266dc5cd3"></script>
+<script src="js/forklift.js?v=9a52755f35"></script>
 <script src="js/crane.js?v=745f10c137"></script>
-<script src="js/lift-plans.js?v=1bf7c29cd3"></script>
+<script src="js/lift-plans.js?v=4bd9ab6cb5"></script>
 <script src="js/lift-plan-standards.js?v=d07416c87f"></script>
 <script src="js/rigging-calculators.js?v=eb9bbbd84e"></script>
-<script src="js/crane-inspections.js?v=844f94a974"></script>
+<script src="js/crane-inspections.js?v=b796c3ada0"></script>
 <script src="js/crane-yearly.js?v=e1cd189ef9"></script>
-<script src="js/forklift-inspections.js?v=babd273e55"></script>
-<script src="js/driving-test.js?v=f32a95be84"></script>
-<script src="js/driving-testers.js?v=a8b78c5c1e"></script>
+<script src="js/forklift-inspections.js?v=e29ad2c557"></script>
+<script src="js/driving-test.js?v=8676bd52c8"></script>
+<script src="js/driving-testers.js?v=48bfa0bbde"></script>
 <script src="js/load-center.js?v=c1d5b743a8"></script>
-<script src="js/support.js?v=c7e18d84a5"></script>
-<script src="js/special-tools.js?v=fbaac4f097"></script>
-<script src="js/reminders.js?v=a8bab795d2"></script>
-<script src="js/people.js?v=d965c5ac66"></script>
-<script src="js/events.js?v=2cc7af2ae3"></script>
+<script src="js/support.js?v=7edd678e8a"></script>
+<script src="js/special-tools.js?v=eb1c6f0331"></script>
+<script src="js/reminders.js?v=2bfa0094b9"></script>
+<script src="js/people.js?v=8c3cde739b"></script>
+<script src="js/events.js?v=8f2e6cece7"></script>
 <script src="js/community.js?v=889cddb9fd"></script>
-<script src="js/fitness.js?v=cf1517c52c"></script>
-<script src="js/trivia.js?v=db43e21de2"></script>
-<script src="js/fleet.js?v=1dfe259516"></script>
-<script src="js/fleet-map.js?v=32dba9aef7"></script>
-<script src="js/safety-reports.js?v=9560c42ca3"></script>
-<script src="js/training-dashboard.js?v=f8eaa73200"></script>
-<script src="js/safety-dashboard.js?v=561246d664"></script>
-<script src="js/safety-desk.js?v=b731cdcf03"></script>
-<script src="js/safety-records.js?v=cfda0c1863"></script>
-<script src="js/mock-schedule.js?v=06aee617eb"></script>
-<script src="js/groups-and-locations.js?v=7e4c140a30"></script>
+<script src="js/fitness.js?v=f872d64c1d"></script>
+<script src="js/trivia.js?v=3f915dda5a"></script>
+<script src="js/fleet.js?v=64f420e56a"></script>
+<script src="js/fleet-map.js?v=ea11d7ade2"></script>
+<script src="js/safety-reports.js?v=05444fb20e"></script>
+<script src="js/training-dashboard.js?v=7fbe9407a7"></script>
+<script src="js/safety-dashboard.js?v=d53548dae7"></script>
+<script src="js/safety-desk.js?v=c14c233aec"></script>
+<script src="js/safety-records.js?v=929883bd2e"></script>
+<script src="js/mock-schedule.js?v=8dc7616df6"></script>
+<script src="js/groups-and-locations.js?v=71625e876a"></script>
 <script src="js/open-seat-report.js?v=ee977e263a"></script>
-<script src="js/inspections.js?v=5cd9bdd420"></script>
-<script src="js/hr.js?v=be09101fd3"></script>
+<script src="js/inspections.js?v=cf6529745a"></script>
+<script src="js/hr.js?v=d1f4419b96"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=8a36297ca6"></script>
-<script src="js/course-catalog.js?v=3b1d27ce92"></script>
-<script src="js/training-credits.js?v=155f9fed46"></script>
-<script src="js/class-schedule.js?v=db1e81643c"></script>
+<script src="js/course-catalog.js?v=d969ed044a"></script>
+<script src="js/training-credits.js?v=0f95de8d7e"></script>
+<script src="js/class-schedule.js?v=55c763b455"></script>
 <script src="js/class-registration.js?v=34bacc4d14"></script>
-<script src="js/class-grades.js?v=fe97463e12"></script>
-<script src="js/epa-609.js?v=a75742f593"></script>
-<script src="js/safety-data-sheets.js?v=2d8ed6ca78"></script>
-<script src="js/shared-logins.js?v=176bd52187"></script>
-<script src="js/skills.js?v=70ef36b134"></script>
-<script src="js/training-articles.js?v=2eb9234aaf"></script>
-<script src="js/news.js?v=fc03dc6e46"></script>
-<script src="js/agco-map.js?v=2ce094afe1"></script>
-<script src="js/agco-catalog.js?v=bba7e7a6c2"></script>
+<script src="js/class-grades.js?v=cdd30ad21d"></script>
+<script src="js/epa-609.js?v=f11ac53f96"></script>
+<script src="js/safety-data-sheets.js?v=04a4c6b85d"></script>
+<script src="js/shared-logins.js?v=54447e5fc6"></script>
+<script src="js/skills.js?v=44b5cfc3b7"></script>
+<script src="js/training-articles.js?v=07ee3e58a6"></script>
+<script src="js/news.js?v=18dd4e943d"></script>
+<script src="js/agco-map.js?v=b3dbb5fc18"></script>
+<script src="js/agco-catalog.js?v=60cd81e1da"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=67714939a0"></script>
 <script src="js/curriculums.js?v=4e297e8a20"></script>
 <script src="js/course-prerequisites.js?v=1233205ec2"></script>
 <script src="js/catalog-online.js?v=f0f9de6605"></script>
-<script src="js/training-reports.js?v=b8737674ce"></script>
+<script src="js/training-reports.js?v=9771e0288f"></script>
 <script src="js/imports.js?v=d93101f310"></script>
-<script src="js/company.js?v=385b4ea5a8"></script>
-<script src="js/people-list.js?v=a89cb46530"></script>
+<script src="js/company.js?v=cc2745299a"></script>
+<script src="js/people-list.js?v=3a7eb9d908"></script>
 <script src="js/people-upload.js?v=d80d7a82b2"></script>
 <script src="js/people-picker.js?v=2497b14410"></script>
-<script src="js/jobs.js?v=151da468ba"></script>
-<script src="js/join.js?v=9500ee286f"></script>
-<script src="js/platform.js?v=a31fc65c03"></script>
-<script src="js/two-step.js?v=8708392787"></script>
+<script src="js/jobs.js?v=9acd61a3ed"></script>
+<script src="js/join.js?v=f5b019d979"></script>
+<script src="js/platform.js?v=607f48c46d"></script>
+<script src="js/two-step.js?v=ccc8772467"></script>
 <script src="js/usage-agreement.js?v=b505fabe34"></script>
-<script src="js/programs.js?v=15d1df2c9f"></script>
-<script src="js/features.js?v=e15abe4855"></script>
-<script src="js/onboarding.js?v=74a68d4fb8"></script>
-<script src="js/who-does-what.js?v=c1a13e458e"></script>
+<script src="js/programs.js?v=9c13bb7d9d"></script>
+<script src="js/features.js?v=4c7ce292be"></script>
+<script src="js/onboarding.js?v=449effa1e9"></script>
+<script src="js/who-does-what.js?v=477a5629de"></script>
 <script src="js/help.js?v=e06804e53c"></script>
 <script src="js/boot.js?v=a6a254fead"></script>
 </body>

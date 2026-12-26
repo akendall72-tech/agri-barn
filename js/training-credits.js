@@ -78,14 +78,28 @@ function renderGiveCredit() {
   const box = $("giveCredit");
   if (!box) return;
   if (tcNotSetUp) {
-    box.innerHTML = `<div class="card"><p class="error">Run migration 0121_give_credit.sql in the SQL editor, then reload this page.</p></div>`;
+    box.innerHTML = `<div class="sx cab-admin"><section class="sx-panel"><p class="error">Run migration 0121_give_credit.sql in the SQL editor, then reload this page.</p></section></div>`;
     return;
   }
   const typed = ($("tcCourse") || {}).value || "";
-  box.innerHTML = `<div class="card tc-form" id="tcForm">
-      <h2>Give credit</h2>
-      <p class="note">For a course someone completed that isn't on their record: a class run on paper, one taken somewhere else, or an
-        online course. It goes on their training record straight away and counts everywhere a class does.</p>
+  const byHand = tcCredits.filter(c => c.source !== "class" && !c.removed_at), month = sinceDay(30);
+  const recent = byHand.filter(c => String(c.given_at) >= month);
+  box.innerHTML = `<div class="sx cab-admin gcx" style="${lit("green")}">
+    <section class="sx-hero">
+      <div class="sx-hero-text">
+        <span class="sx-kicker">Records · Give Credit</span>
+        <h2>A course that isn't on their record</h2>
+        <p>A class kept on paper, one taken somewhere else, or anything done outside Agri-Barn. It goes on their training record
+          straight away and counts everywhere a class does.</p>
+      </div>
+    </section>
+    <div class="sx-tiles" style="--n:3">
+      ${cabTile("Last 30 days", sxNum(recent.length), recent.length === 1 ? "credit given" : "credits given", { colour: "green" })}
+      ${cabTile("Hours given", tcHours(recent.reduce((n, c) => n + Number(c.hours || 0), 0)), "in the last 30 days", { colour: "teal" })}
+      ${cabTile("From online courses", sxNum(byHand.filter(c => c.source === "online").length), "given by a course itself, in the last year", { colour: "slate" })}
+    </div>
+    <section class="sx-panel tc-form" id="tcForm" style="${lit("green")}">
+      <header><h3>Give credit</h3></header>
       <div class="fields">
         <div class="wide"><label for="tcCourse">Course</label>
           <input id="tcCourse" list="tcCourses" maxlength="200" autocomplete="off" value="${esc(typed)}"
@@ -103,8 +117,9 @@ function renderGiveCredit() {
         <div><label for="tcNote">Note (optional)</label><input id="tcNote" maxlength="500" placeholder="Paper roster on file"></div>
       </div>
       <div class="row"><button type="button" data-tc-act="give">Give credit</button><span class="msg"></span></div>
-    </div>
-    ${tcListHtml()}`;
+    </section>
+    ${tcListHtml()}
+  </div>`;
   tcFillFromCourse(false);
   tcDrawPicked();
 }
@@ -149,7 +164,7 @@ function tcDrawMatches() {
 }
 
 function tcListHtml() {
-  if (tcError && !tcNotSetUp) return `<div class="card"><p class="error">${esc(tcError)}</p></div>`;
+  if (tcError && !tcNotSetUp) return `<section class="sx-panel" id="tcList"><p class="error">${esc(tcError)}</p></section>`;
   const q = tcSearch.toLowerCase();
   // Credits from a completed class (0124) follow its grades, so they're there,
   // not here. One an online course gave (0197) is, so it can be taken off.
@@ -157,13 +172,11 @@ function tcListHtml() {
   const removed = byHand.filter(c => c.removed_at).length;
   const shown = byHand.filter(c => (tcShowRemoved || !c.removed_at)
     && (!q || `${c.person_name} ${c.course} ${c.note} ${c.given_by_name}`.toLowerCase().includes(q)));
-  return `<div class="card">
-      <h2>Given by hand, and from online courses</h2>
-      <div class="row" style="margin-bottom:10px">
-        <input id="tcSearch" type="text" enterkeyhint="search" autocomplete="off" placeholder="Search people, courses or notes" value="${esc(tcSearch)}" style="max-width:320px">
-        ${removed ? `<label class="tc-check" for="tcRemoved"><input id="tcRemoved" type="checkbox"${tcShowRemoved ? " checked" : ""}> Show removed (${removed})</label>` : ""}
-      </div>
-      ${shown.length ? `<div style="overflow-x:auto"><table class="ts-table tc-table">
+  return `<section class="sx-panel" id="tcList" style="${lit("teal")}">
+      <header><h3>Given by hand, and by online courses</h3><span>${shown.length} shown</span>
+        <input id="tcSearch" type="search" class="cab-search" autocomplete="off" placeholder="Search people, courses or notes" value="${esc(tcSearch)}"></header>
+      ${removed ? `<div class="cab-filters"><label class="tc-check" for="tcRemoved"><input id="tcRemoved" type="checkbox"${tcShowRemoved ? " checked" : ""}> Show removed (${removed})</label></div>` : ""}
+      ${shown.length ? `<div class="lc-scroll"><table class="lc-table tc-table">
         <thead><tr><th>Completed</th><th>Person</th><th>Course</th><th class="num">Hours</th><th data-feature="agco">AGCO</th><th>Given</th><th></th></tr></thead>
         <tbody>${shown.map(c => `<tr class="${c.removed_at ? "tc-removed" : ""}">
           <td>${esc(newsDate(c.completed_on))}</td>
@@ -175,9 +188,9 @@ function tcListHtml() {
             ? `<small>Removed by ${esc(c.removed_by_name || "someone")}, ${esc(newsDate(String(c.removed_at).slice(0, 10)))}</small>` : ""}</td>
           <td>${c.removed_at || !isTrainingManager() ? "" : `<button type="button" class="pdf" data-tc-remove="${esc(c.id)}">Remove</button>`}</td>
         </tr>`).join("")}</tbody></table></div>`
-        : `<p class="note">${tcCredits.length ? "Nothing matches." : "No credit given yet."}</p>`}
+        : `<p class="sx-empty">${tcCredits.length ? "Nothing matches." : "No credit given yet."}</p>`}
       ${tcOlderLoaded ? "" : showOlderHtml("credits", "Show older credits", `Showing credits given in the last ${TC_DAYS} days.`)}
-    </div>`;
+    </section>`;
 }
 
 async function tcGive(button) {
@@ -226,8 +239,8 @@ document.addEventListener("input", (event) => {
   if (event.target.id === "tcFind") tcDrawMatches();
   if (event.target.id === "tcSearch") {
     tcSearch = event.target.value;
-    const card = event.target.closest(".card"), at = event.target.selectionStart;
-    card.outerHTML = tcListHtml();
+    const at = event.target.selectionStart;
+    $("tcList").outerHTML = tcListHtml();
     const again = $("tcSearch");
     again.focus();
     again.setSelectionRange(at, at);
@@ -278,21 +291,33 @@ document.addEventListener("click", async (event) => {
 function renderCourseCredits() {
   const box = $("courseCredits");
   if (!box) return;
-  if (coursesError) { box.innerHTML = `<div class="card"><p class="error">${esc(coursesError)}</p></div>`; return; }
+  const problem = (html) => { box.innerHTML = `<div class="sx cab-admin"><section class="sx-panel"><p class="error">${html}</p></section></div>`; };
+  if (coursesError) return problem(esc(coursesError));
   if (allCourses.length && !("training_hours" in allCourses[0])) {
-    box.innerHTML = `<div class="card"><p class="error">Run migration 0121_give_credit.sql in the SQL editor, then reload this page.</p></div>`;
-    return;
+    return problem("Run migration 0121_give_credit.sql in the SQL editor, then reload this page.");
   }
   const value = (c, f) => (ccDirty[c.id] && f in ccDirty[c.id]) ? ccDirty[c.id][f] : c[f];
   const changed = Object.keys(ccDirty).length;
-  box.innerHTML = `<div class="card">
-      <h2>Course credits</h2>
-      <p class="note">${companyHas("agco") ? `Each course's training hours, and whether they count toward AGCO's hours. When AGCO changes which courses count, change
-        them here. Credit already given keeps the hours and AGCO setting it was given with; a change applies to credit given from now on.`
-        : "Each course's training hours. Credit already given keeps the hours it was given with; a change applies to credit given from now on."}</p>
-      ${allCourses.length ? `<div style="overflow-x:auto"><table class="ts-table cc-table">
+  const agco = companyHas("agco"), noHours = allCourses.filter(c => c.is_active && c.training_hours == null).length;
+  box.innerHTML = `<div class="sx cab-admin ccx" style="${lit("teal")}">
+    <section class="sx-hero">
+      <div class="sx-hero-text">
+        <span class="sx-kicker">Content · Course Credits</span>
+        <h2>What each course is worth</h2>
+        <p>${agco ? "Every course's training hours, and whether they count toward AGCO's hours, on one page. Go through it when AGCO changes which courses count."
+          : "Every course's training hours, on one page."}</p>
+      </div>
+    </section>
+    <div class="sx-tiles" style="--n:${agco ? 3 : 2}">
+      ${cabTile("Courses", sxNum(allCourses.length), `${allCourses.filter(c => c.is_active).length} showing in the catalog`, { colour: "teal" })}
+      ${agco ? cabTile("AGCO credit", sxNum(allCourses.filter(c => c.counts_for_agco).length), "count toward AGCO's hours", { colour: "slate" }) : ""}
+      ${cabTile("No hours", sxNum(noHours), noHours ? "add nothing to anyone's hours" : "Every course has its hours", { colour: noHours ? "amber" : "green" })}
+    </div>
+    <section class="sx-panel" id="ccPanel" style="${lit("teal")}">
+      <header><h3>Every course</h3><span>${changed ? `${changed} not saved yet` : "By category"}</span></header>
+      ${allCourses.length ? `<div class="lc-scroll grows"><table class="lc-table cc-table">
         <thead><tr><th>Course</th><th class="num">Training hours</th><th data-feature="agco">AGCO credit</th><th>Last changed</th></tr></thead>
-        <tbody>${groupCourses(allCourses).map(([cat, courses]) => `<tr class="ts-group"><td colspan="4">${esc(cat)}</td></tr>
+        <tbody>${groupCourses(allCourses).map(([cat, courses]) => `<tr class="cab-group"><td colspan="4">${esc(cat)}</td></tr>
           ${courses.map(c => `<tr data-cc-course="${esc(c.id)}" class="${ccDirty[c.id] ? "cc-dirty" : ""}${c.is_active ? "" : " cc-off"}">
             <td><b>${esc(c.title)}</b>${c.is_active ? "" : ` <span class="badge b-none">Not showing</span>`}
               ${tcCounts(c).map(t => `<small>${esc(t)}</small>`).join("")}</td>
@@ -300,11 +325,12 @@ function renderCourseCredits() {
               aria-label="Training hours for ${esc(c.title)}" value="${esc(value(c, "training_hours") ?? "")}"></td>
             <td data-feature="agco"><input type="checkbox" data-cc="counts_for_agco" aria-label="${esc(c.title)} counts as AGCO credit"${value(c, "counts_for_agco") ? " checked" : ""}></td>
             <td><small>${c.credits_changed_at ? `${esc(newsDate(String(c.credits_changed_at).slice(0, 10)))} · ${esc(c.credits_changed_by_name || "")}` : "Not changed yet"}</small></td>
-          </tr>`).join("")}`).join("")}</tbody></table></div>` : `<p class="note">No courses in the catalog yet.</p>`}
+          </tr>`).join("")}`).join("")}</tbody></table></div>` : `<p class="sx-empty">No courses in the catalog yet.</p>`}
       <div class="row cc-bar"><button type="button" data-cc-act="save"${changed ? "" : " disabled"}>${changed
         ? `Save ${changed} ${changed === 1 ? "change" : "changes"}` : "No changes to save"}</button>
         ${changed ? `<button type="button" class="ghost" data-cc-act="undo">Undo changes</button>` : ""}<span class="msg"></span></div>
-    </div>`;
+    </section>
+  </div>`;
 }
 
 // A row edited: kept until saved, and the button counts it.
@@ -323,7 +349,7 @@ function ccMark(row) {
 }
 
 async function ccSave(button) {
-  const card = button.closest(".card");
+  const card = $("ccPanel");
   const bad = Object.entries(ccDirty).find(([, v]) => v.training_hours != null && !(v.training_hours >= 0 && v.training_hours <= 1000));
   if (bad) return speak(card, "Training hours are a number from 0 to 1000.", true);
   button.disabled = true;
@@ -340,5 +366,46 @@ async function ccSave(button) {
   await loadCourses();
   renderCourseCredits();
   renderCoursesAdmin();
-  speak(document.querySelector("#courseCredits .card"), `Saved ${saved} ${saved === 1 ? "course" : "courses"}.`, false);
+  speak($("ccPanel"), `Saved ${saved} ${saved === 1 ? "course" : "courses"}.`, false);
 }
+
+HOW_IT_WORKS.givecredit = () => [
+  ["What to use it for", [
+    `Anything someone completed that Agri-Barn doesn't already know about: a class kept on paper, a manufacturer's class, one they took at their last job.`,
+    `Don't use it for a class on the Class Schedule. Finishing that one on ${cabGoto("grades", "Grade Classes")} gives everyone who passed their credit, and giving it here too would count it twice.`,
+    "An online course gives its own credit when someone passes, if its catalog course says so. Those are in the list below, marked <b>Online course</b>."]],
+  ["The course", [
+    "Pick it from the catalog when you can. Its hours fill themselves in, and only a course from the catalog can do more than add hours.",
+    (companyHas("crane_qualification") || companyHas("forklift_certification"))
+      && `Under the name it says what else it does: ${[companyHas("crane_qualification") && "<b>Qualifies for crane work</b>", companyHas("forklift_certification") && "<b>Opens the forklift driving test</b>"].filter(Boolean).join(", or ")}. That happens as soon as you give it.`,
+    "Any other name can be typed. It goes on their record with the hours you give it, and counts for nothing else."]],
+  ["The people", [
+    "Search by name, employee number or location, and pick as many as you like: they all get the same course, date and hours.",
+    "Someone who doesn't come up isn't on the People list. An owner adds them there first."]],
+  ["The date and the hours", [
+    `The date is the day they finished it, not today's. It decides which year the hours count in${companyHas("crane_qualification") ? ", and when a crane qualification runs out" : ""}.`,
+    "Changing the hours here changes them for this credit only. The course keeps its own.",
+    companyHas("agco") && "<b>Counts as AGCO credit</b> puts the hours toward AGCO's yearly requirement. It starts as the catalog has it.",
+    "It warns you if someone already has the same course on the same day."]],
+  ["Taking one back", [
+    "<b>Remove</b> takes the course off their record, and the hours with it. The list keeps a line saying who gave it and who removed it: tick <b>Show removed</b> to see those.",
+    companyHas("crane_qualification") && "If it was what qualified them for crane work, they aren't qualified any more, unless they have another.",
+    "Only the Training Manager gives or removes credit."]]
+];
+
+HOW_IT_WORKS.coursecredits = () => [
+  ["What the numbers do", [
+    "<b>Training hours</b> are what a course adds to someone's record when they complete it, whether they're graded in a class, pass it online or are given credit by hand.",
+    companyHas("agco") && "<b>AGCO credit</b> puts those hours toward AGCO's yearly requirement, so they count in the dealer metric, on Training Status and in the AGCO Training Hours report.",
+    "A course with no hours can still be completed. It just adds nothing to anyone's hours."]],
+  ["Changing them", [
+    "Change as many as you like: each changed line lights up, and nothing is saved until you press <b>Save</b>. <b>Undo changes</b> puts them all back.",
+    "Last changed says who changed a course's numbers, and when.",
+    `The same boxes are on each course's form in the ${cabGoto("courses", "Course Catalog")}. It's the same number in both places.`]],
+  ["What a change doesn't touch", [
+    "<b>Credit already given</b> keeps the hours it was given with. A change is for credit given from now on, so nobody's record moves under them.",
+    "To correct one that was given wrong, remove it and give it again.",
+    "A class already on the Class Schedule keeps the hours it was scheduled with, which can be changed on the class itself."]],
+  ["Who can change them", [
+    "Only the Training Manager. A course marked <b>Not showing</b> is hidden from the catalog, but can still be given as credit."]]
+];

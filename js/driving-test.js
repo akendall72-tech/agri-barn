@@ -620,30 +620,27 @@ function dtaMissedHtml() {
   const passed = tests.filter(t => t.passed_driving).length;
   const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
   const places = allLocations.filter(l => !l.archived_at);
-  return `<div class="card dta-missed">
-    <h2>Missed most</h2>
-    <p class="note">Which questions people don't meet, from every driving test recorded against these questions and not turned down.
-      Where a question is missed often, the training or the demonstration before the test may need work.</p>
-    <div class="row dta-missed-picks">
+  return `<section class="sx-panel" style="${lit("amber")}">
+    <header><h3>Missed most</h3>${tests.length ? `<span>${tests.length} ${tests.length === 1 ? "test" : "tests"}, ${passed} passed (${pct(passed, tests.length)}%)</span>` : ""}</header>
+    <div class="cab-filters">
       <select id="dtaMissedWhere" aria-label="Location"><option value="all">Every location</option>${places.map(l =>
         `<option value="${esc(l.id)}"${dtaMissedWhere === l.id ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select>
       <select id="dtaMissedSpan" aria-label="Period"><option value="year"${dtaMissedSpan === "year" ? " selected" : ""}>The last 12 months</option>
         <option value="ever"${dtaMissedSpan === "ever" ? " selected" : ""}>Every test</option></select>
     </div>
-    ${tests.length ? `<p class="dta-missed-sum"><b>${tests.length}</b> ${tests.length === 1 ? "test" : "tests"} ·
-        <b>${passed}</b> passed (${pct(passed, tests.length)}%) · <b>${missedAny.length}</b> of ${rows.length} questions missed at least once</p>
-      ${shown.length ? `<div class="dta-missed-wrap"><table class="dta-missed-table">
+    ${tests.length ? `<p class="note">${missedAny.length} of ${rows.length} questions missed at least once.</p>
+      ${shown.length ? `<div class="lc-scroll grows"><table class="lc-table">
         <thead><tr><th>Question</th><th class="num">Asked</th><th class="num">Not met</th><th>How often</th></tr></thead>
         <tbody>${shown.map(r => `<tr>
           <td><b>${esc(r.label)}</b><small>${esc(r.section || "")}</small></td>
           <td class="num">${r.asked}</td><td class="num">${r.missed}</td>
           <td><span class="dta-bar${r.missed ? "" : " none"}"><i style="width:${pct(r.missed, r.asked)}%"></i></span><span class="dta-pct">${pct(r.missed, r.asked)}%</span></td>
-        </tr>`).join("")}</tbody></table></div>` : `<p class="note">Every question was met on every one of them.</p>`}
-      ${rows.length > shown.length || dtaMissedAll ? `<button type="button" class="ghost" data-dta-missed-all>${dtaMissedAll
-        ? "Show only the ones missed" : `Show every question (${rows.length})`}</button>` : ""}`
-      : `<p class="note">No driving tests recorded against these questions ${dtaMissedSpan === "year" ? "in the last 12 months" : "yet"}${
+        </tr>`).join("")}</tbody></table></div>` : `<p class="sx-empty">Every question was met on every one of them.</p>`}
+      ${rows.length > shown.length || dtaMissedAll ? `<div class="row cab-add"><button type="button" class="ghost" data-dta-missed-all>${dtaMissedAll
+        ? "Show only the ones missed" : `Show every question (${rows.length})`}</button></div>` : ""}`
+      : `<p class="sx-empty">No driving tests recorded against these questions ${dtaMissedSpan === "year" ? "in the last 12 months" : "yet"}${
         dtaMissedWhere === "all" ? "" : ` at ${esc(locations[dtaMissedWhere] || "this location")}`}.</p>`}
-  </div>`;
+  </section>`;
 }
 
 $("admin").addEventListener("change", (event) => {
@@ -654,11 +651,19 @@ $("admin").addEventListener("click", (event) => {
   if (event.target.closest("[data-dta-missed-all]")) { dtaMissedAll = !dtaMissedAll; renderDrivingTestAdmin(); }
 });
 
+CHECKLISTS.drivingtest = {
+  table: "forklift_evaluation_items", items: () => evalItems || [], keep: (rows) => { evalItems = rows; }, draw: () => renderDrivingTestAdmin(),
+  forKey: "classes", options: Object.entries(FI_CLASSES).map(([k, [name, kind]]) => [k, name, kind]), everyone: "Every class",
+  item: "question", fresh: "New question", detail: "What to look for", room: 240, parts: true,
+  none: "No questions yet: the driving test can't be recorded until there are some.",
+  refused: "Only the Safety Manager can change the driving test.", kept: "Tests already recorded keep it."
+};
+
 function renderDrivingTestAdmin() {
   const box = $("drivingTestAdmin");
   if (!box) return;
   if (evalItems === null) {
-    box.innerHTML = `<div class="card"><p class="note">Loading the driving test…</p></div>`;
+    box.innerHTML = `<div class="sx cab-admin"><section class="sx-panel"><p class="sx-empty">Loading the driving test…</p></section></div>`;
     loadEvalItems().then(renderDrivingTestAdmin);
     return;
   }
@@ -667,96 +672,36 @@ function renderDrivingTestAdmin() {
       ? "Run migration 0172_forklift_driving_test.sql in the SQL editor, then reload this page." : esc(evalItemsError)}</p></div>`;
     return;
   }
-  const classes = (i) => Object.entries(FI_CLASSES).map(([k, [c, t]]) => `<label class="fva-kind" title="${esc(t)}"><input type="checkbox" data-dta-class="${k}"${
-    (i.classes || []).includes(k) ? " checked" : ""}> ${esc(c)}</label>`).join("");
-  const count = (k) => evalAsked([k]).length;
-  const parts = [...new Set(evalItems.map(i => i.section))];
-  box.innerHTML = dtaMissedHtml() + `<div class="card">
-    <h2>Forklift driving test</h2>
-    <p class="note">The questions the driving test asks, in the Forklift Center on the app and this page. Whoever gives the test marks
-      each one <b>Met</b> or <b>Not met</b>, with what to work on; a test is passed only with every one met. Who can give it is on <b>Driving Testers</b>. Each question sits under a
-      part of the test, shown in the order the parts first come. Tick the classes a question is for, or none for every class: a test
-      asks the questions for the classes it's for. Changes reach the app and this page straight away.</p>
-    <p class="note">Right now each class is asked: ${Object.entries(FI_CLASSES).map(([k, [c, t]]) =>
-      `<span title="${esc(t)}">${esc(c)} <b>${count(k)}</b></span>`).join(" · ")}. OSHA asks for an evaluation of the operator's
-      performance in the workplace, on the type of truck they'll drive (1910.178(l)(2)(ii)).</p>
-    <p class="note"><b>Showing: No</b> takes a question off the test and can be switched back. Rewording or deleting one never
-      changes a test already recorded.</p>
-    <datalist id="dtaParts">${parts.map(p => `<option value="${esc(p)}"></option>`).join("")}</datalist>
-    ${evalItems.length ? evalItems.map((i, n) => `${n === 0 || evalItems[n - 1].section !== i.section
-        ? `<h3 class="dta-part">${esc(i.section)}</h3>` : ""}<div class="role${i.is_active ? "" : " off"}" style="padding:16px${i.is_active ? "" : ";opacity:.6"}" data-dta-item="${esc(i.id)}">
-      <div class="fields">
-        <div><label>Part of the test</label><input type="text" data-dta="section" maxlength="40" list="dtaParts" value="${esc(i.section)}"></div>
-        <div><label>Question</label><input type="text" data-dta="label" maxlength="80" value="${esc(i.label)}"></div>
-        <div class="wide"><label>What to look for (optional, shown under it)</label><input type="text" data-dta="detail" maxlength="240" value="${esc(i.detail || "")}"></div>
-        <div class="wide"><label>For</label><div class="fva-kinds">${classes(i)}</div></div>
-        <div><label>Showing</label><select data-dta="is_active">
-          <option value="yes"${i.is_active ? " selected" : ""}>Yes</option><option value="no"${i.is_active ? "" : " selected"}>No</option></select></div>
-      </div>
-      <div class="row">
-        <button data-dta-act="save">Save</button>
-        <button class="ghost" data-dta-act="up"${n === 0 ? " disabled" : ""} aria-label="Move up">&uarr;</button>
-        <button class="ghost" data-dta-act="down"${n === evalItems.length - 1 ? " disabled" : ""} aria-label="Move down">&darr;</button>
-        <button class="ghost" data-dta-act="delete">Delete</button>
-        <span class="msg"></span>
-      </div>
-    </div>`).join("") : `<p class="note">No questions yet: the driving test can't be recorded until there are some.</p>`}
-    <div class="row" style="margin-top:10px"><button data-dta-act="add">Add a question</button><span class="msg" id="dtaMsg"></span></div>
+  box.innerHTML = `<div class="sx cab-admin fva" style="${lit("amber")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Forklift certification · Driving Test</span>
+      <h2>The forklift driving test</h2>
+      <p>What the test asks, in the Forklift Center. Whoever gives it marks each question <b>Met</b> or <b>Not met</b>, and it's passed
+        only with every one met. Who can give it is on ${cabGoto("drivingtesters", "Driving Testers")}.</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:7">${Object.entries(FI_CLASSES).map(([k, [c, t]]) =>
+      cabTile(c, sxNum(evalAsked([k]).length), esc(t), { colour: "amber" })).join("")}</div>
+    ${dtaMissedHtml()}
+    ${checklistPanel("drivingtest")}
   </div>`;
 }
 
-async function dtaReload() {
-  const { data, error } = await db.from("forklift_evaluation_items").select("*").order("sort_order").order("label");
-  if (!error) evalItems = data || [];
-  renderDrivingTestAdmin();
-}
-
-$("admin").addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-dta-act]");
-  if (!button) return;
-  const act = button.dataset.dtaAct;
-  const refused = "Only the Safety Manager can change the driving test.";
-  if (act === "add") {
-    const last = evalItems[evalItems.length - 1];
-    const { error } = await db.from("forklift_evaluation_items").insert({ label: "New question", is_active: false,
-      section: last ? last.section : "The driving test",
-      sort_order: (Math.max(0, ...evalItems.map(i => i.sort_order || 0)) + 10) });
-    if (error) return speak(button.closest(".row"), error.message.includes("row-level") ? refused : error.message, true);
-    await dtaReload();
-    return speak($("dtaMsg").closest(".row"), "Added at the end, not showing yet. Word it, set Showing to Yes, and save.", false);
-  }
-  const box = button.closest("[data-dta-item]"), id = box.dataset.dtaItem, item = evalItems.find(i => i.id === id);
-  if (act === "delete") {
-    if (!confirm(`Delete "${item.label}" from the driving test? Tests already recorded keep it. "Showing: No" can be undone; this can't.`)) return;
-    const { data, error } = await db.from("forklift_evaluation_items").delete().eq("id", id).select("id");
-    if (error || !(data || []).length) return speak(box, error ? error.message : `Not deleted. ${refused}`, true);
-    return dtaReload();
-  }
-  if (act === "up" || act === "down") {
-    const at = evalItems.findIndex(i => i.id === id), other = evalItems[act === "up" ? at - 1 : at + 1];
-    if (!other) return;
-    // Spaced out first, so two questions never share a place.
-    const order = evalItems.map((i, n) => ({ id: i.id, sort_order: (n + 1) * 10 }));
-    const a = order[at], b = order[act === "up" ? at - 1 : at + 1];
-    [a.sort_order, b.sort_order] = [b.sort_order, a.sort_order];
-    for (const row of order) {
-      if (evalItems.find(i => i.id === row.id).sort_order === row.sort_order) continue;
-      const { error } = await db.from("forklift_evaluation_items").update({ sort_order: row.sort_order }).eq("id", row.id);
-      if (error) return speak(box, error.message, true);
-    }
-    return dtaReload();
-  }
-  const label = box.querySelector('[data-dta="label"]').value.trim();
-  if (!label) return speak(box, "A question needs some words.", true);
-  speak(box, "Saving…", false);
-  const { data, error } = await db.from("forklift_evaluation_items").update({
-    section: box.querySelector('[data-dta="section"]').value.trim() || "The driving test",
-    label, detail: box.querySelector('[data-dta="detail"]').value.trim(),
-    classes: [...box.querySelectorAll("[data-dta-class]:checked")].map(c => c.dataset.dtaClass),
-    is_active: box.querySelector('[data-dta="is_active"]').value === "yes"
-  }).eq("id", id).select("id");
-  if (error) return speak(box, error.message, true);
-  if (!(data || []).length) return speak(box, `Not saved. ${refused}`, true);
-  await dtaReload();
-  speak(document.querySelector(`[data-dta-item="${CSS.escape(id)}"]`), "Saved.", false);
-});
+HOW_IT_WORKS.drivingtest = () => [
+  ["The test", [
+    "Someone who has passed the forklift course has 30 days to take it. It asks the questions for every class of truck they're being tested on.",
+    "Each is <b>Met</b> or <b>Not met</b>, with a note on what to work on. One not met and the test isn't passed. They can be tested again within their 30 days.",
+    "A passed test is their forklift card, good for three years. It counts as soon as it's recorded, with nothing to approve."]],
+  ["Questions", [
+    "Each sits under a part of the test: Before driving, Controls, Traveling. Type a new part's name on a question to start one. The parts come in the order of their first question.",
+    "Tick the classes a question is for, or none for every class. The tiles say how many each class is asked.",
+    "<b>Hidden</b> stops one being asked, and it can be asked again. Deleting it can't be undone."]],
+  ["What OSHA asks for", [
+    "An evaluation of the operator's performance in the workplace, on the type of truck they'll drive. That's 1910.178(l)(2)(ii)."]],
+  ["Missed most", [
+    "Which questions people don't meet, for the location and the time you pick. One missed often usually means the training before the test needs work, not the people.",
+    "A test counts at the location of whoever took it."]],
+  ["Tests already recorded", [
+    "They keep the questions as they were asked, and their result. Rewording or deleting a question never changes one."]],
+  ["Who gives it", [
+    `Whoever you choose on ${cabGoto("drivingtesters", "Driving Testers")}. Nobody gives their own.`]]
+];

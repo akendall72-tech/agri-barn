@@ -20,9 +20,9 @@ async function loadCompanyLog() {
 }
 
 const COMPANY_LOGOS = [
-  { field: "logo_path", file: "logo", title: "Logo, in colour",
+  { field: "logo_path", file: "logo", title: "Logo, in color",
     where: "On the app's sign-in screens, on white. A PNG; a clear background looks best." },
-  { field: "logo_mono_path", file: "mark", title: "Logo, one colour",
+  { field: "logo_mono_path", file: "mark", title: "Logo, one color",
     where: "On the app's red headers and certificates, drawn in white. A PNG with a clear background: everything that isn't clear turns white." },
   { field: "home_photo_path", file: "home", title: "Home photo", photo: true,
     where: "Behind the home page, in the app and on this page. A JPEG or PNG, taller than it's wide works best on phones, up to 3 MB." }
@@ -32,16 +32,31 @@ function renderCompanyAdmin() {
   const box = $("companyAdmin");
   if (!box) return;
   if (companyMissing) {
-    box.innerHTML = `<div class="card"><p class="error">Run migration 0133_companies.sql in the SQL editor, then reload this page.</p></div>`;
+    box.innerHTML = `<div class="sx cab-admin"><section class="sx-panel"><p class="error">Run migration 0133_companies.sql in the SQL editor, then reload this page.</p></section></div>`;
     return;
   }
   const changed = company.updated_at
     ? `Last changed ${esc(new Date(company.updated_at).toLocaleDateString())}${company.updated_by_name ? ` by ${esc(company.updated_by_name)}` : ""}.`
     : "";
-  box.innerHTML = `<div class="card">
-      <h2>Name</h2>
-      <p class="note">The name everyone sees across the app and this page: headings, the Social page, certificates, reports.
-        The legal name goes at the foot of PDFs and in the forklift evaluation's wording.</p>
+  const has = COMPANY_LOGOS.filter(slot => company[slot.field]).length, connected = (on) => on ? "Connected" : "Not yet";
+  box.innerHTML = `<div class="sx cab-admin cox" style="${lit("slate")}">
+    <section class="sx-hero">
+      <div class="sx-hero-text">
+        <span class="sx-kicker">Setup · Company</span>
+        <h2>${esc(company.name)}</h2>
+        <p>What the app and this page call your company, how it looks, and the other services it's connected to. Phones pick up a
+          change the next time the app's home page opens.</p>
+      </div>
+    </section>
+    <div class="sx-tiles" style="--n:${"motive_company" in company ? 4 : 3}">
+      ${cabTile("Pictures", `${has} of ${COMPANY_LOGOS.length}`, has === COMPANY_LOGOS.length ? "Both logos and the home photo" : "Logos and the home photo", { colour: has === COMPANY_LOGOS.length ? "green" : "amber" })}
+      ${cabTile("IT tickets", itTicketEmail() ? "On" : "Off", itTicketEmail() ? esc(itTicketEmail()) : "No IT mailbox, so no card", { colour: itTicketEmail() ? "green" : "steel" })}
+      ${cabTile("Microsoft 365", connected(company.microsoft_tenant), company.microsoft_tenant ? company.sign_in_microsoft ? "Sign-in with Microsoft is on" : "Sign-in with Microsoft is off" : "People use a password",
+        { colour: company.microsoft_tenant ? "green" : "steel" })}
+      ${"motive_company" in company ? cabTile("Motive", connected(company.motive_company), company.motive_company ? "Vehicles, mileage and the map" : "No vehicle locations", { colour: company.motive_company ? "green" : "steel" }) : ""}
+    </div>
+    <section class="sx-panel" style="${lit("slate")}">
+      <header><h3>Name</h3><span>${changed}</span></header>
       <div class="co-fields">
         <div><label for="coName">Name</label>
           <input type="text" id="coName" maxlength="40" value="${esc(company.name)}"></div>
@@ -50,30 +65,26 @@ function renderCompanyAdmin() {
       </div>
       <div class="co-actions">
         <button type="button" id="coSave" ${coBusy ? "disabled" : ""}>Save</button>
-        <span class="note">${changed}</span>
       </div>
       ${coMessage ? `<p class="co-ok">${esc(coMessage)}</p>` : ""}
       ${coError ? `<p class="error">${esc(coError)}</p>` : ""}
-    </div>
-    <div class="card">
-      <h2>Logos and home photo</h2>
-      <p class="note">Your company's own, for the app and this page. Until a logo is added, your name shows in its place;
-        until a home photo is, Agri-Barn's evening sky.</p>
+    </section>
+    <section class="sx-panel" style="${lit("amber")}">
+      <header><h3>Logos and home photo</h3><span>${has} of ${COMPANY_LOGOS.length} added</span></header>
       <div class="co-logos">${COMPANY_LOGOS.map(coLogoSlot).join("")}</div>
-    </div>
+    </section>
     ${coItCard()}
     ${coFiscalCard()}
     ${coCraneCard()}
     ${coMicrosoftCard()}
     ${coMotiveCard()}
-    <div class="card">
-      <h2>What Agri-Barn's platform did here</h2>
-      <p class="note">Anything done to this company from the Platform page: accounts placed in it, and each visit by the platform
-        owner, with why they came and every change they made while here.</p>
+    <section class="sx-panel" style="${lit("steel")}">
+      <header><h3>What Agri-Barn's platform did here</h3><span>The last 60</span></header>
       ${coLog === null ? `<p class="note">Loading…</p>` : !coLog.length ? `<p class="note">Nothing yet.</p>` : `
       <ul class="pf-log">${coLog.map(l => `<li><span>${esc(pfWhat(l))}</span>
         <small>${esc(new Date(l.at).toLocaleString())}${l.by_name ? ` · ${esc(l.by_name)}` : ""}</small></li>`).join("")}</ul>`}
-    </div>`;
+    </section>
+  </div>`;
   if (coLog === null) loadCompanyLog().then(renderCompanyAdmin);
 }
 
@@ -100,8 +111,8 @@ function coLogoSlot(slot) {
 // Where Submit an IT Ticket sends its email (0144), in the app and on this page.
 let coItBusy = false, coItMessage = "", coItError = "";
 function coItCard() {
-  return `<div class="card">
-      <h2>IT tickets</h2>
+  return `<section class="sx-panel" style="${lit("teal")}">
+      <header><h3>IT tickets</h3></header>
       <p class="note">The Support Center's <b>Submit an IT Ticket</b> opens an email to this address, filled in with who's asking and
         their location. Leave it empty if ${esc(company.name)} has no IT mailbox, and the card isn't shown.</p>
       <div class="co-fields co-fields-one">
@@ -111,7 +122,7 @@ function coItCard() {
       <div class="co-actions"><button type="button" id="coItSave" ${coItBusy ? "disabled" : ""}>Save</button></div>
       ${coItMessage ? `<p class="co-ok">${esc(coItMessage)}</p>` : ""}
       ${coItError ? `<p class="error">${esc(coItError)}</p>` : ""}
-    </div>`;
+    </section>`;
 }
 
 async function coItSave() {
@@ -138,18 +149,15 @@ function coFiscalCard() {
   if (company.fiscal_year_starts === undefined) return "";
   const start = company.fiscal_year_starts || 1;
   const end = MONTH_NAMES[(start + 10) % 12];
-  return `<div class="card">
-      <h2>Fiscal year</h2>
-      <p class="note">For programs that follow ${esc(company.name)}'s fiscal year rather than the calendar year. Starting in
-        January, it's the calendar year.</p>
+  return `<section class="sx-panel" style="${lit("green")}">
+      <header><h3>Fiscal year</h3><span>${start === 1 ? "The calendar year" : `${MONTH_NAMES[start - 1]} to ${end}`}</span></header>
       <div class="co-fields co-fields-one">
         <div><label for="coFiscal">Starts in</label>
           <select id="coFiscal">${MONTH_NAMES.map((m, i) => `<option value="${i + 1}"${i + 1 === start ? " selected" : ""}>${m}</option>`).join("")}</select></div>
       </div>
-      <p class="note">${start === 1 ? "January to December." : `${MONTH_NAMES[start - 1]} to ${end}.`}</p>
       ${coFiscalMessage ? `<p class="co-ok">${esc(coFiscalMessage)}</p>` : ""}
       ${coFiscalError ? `<p class="error">${esc(coFiscalError)}</p>` : ""}
-    </div>`;
+    </section>`;
 }
 
 // Whether one yearly crane inspection report covers several things (0204).
@@ -159,16 +167,15 @@ const CRANE_REPORTS = {
   each: ["A report for each", "Every crane has its own report, and so does the rigging hardware."] };
 function coCraneCard() {
   if (company.crane_reports === undefined) return "";
-  return `<div class="card">
-      <h2>Yearly crane inspections</h2>
-      <p class="note">How ${esc(company.name)}'s outside inspection company gives you its reports, for adding them in the Crane Center.
-        Changing this leaves the reports already added as they are.</p>
+  return `<section class="sx-panel" style="${lit("ember")}">
+      <header><h3>Yearly crane inspections</h3></header>
+      <p class="note">How your outside inspection company gives you its reports, for adding them in the Crane Center.</p>
       <div class="co-picks" role="radiogroup" aria-label="Yearly crane inspection reports">${Object.entries(CRANE_REPORTS).map(([id, [title, text]]) =>
         `<label class="co-pick"><input type="radio" name="coCraneReports" value="${id}"${company.crane_reports === id ? " checked" : ""}>
           <span><b>${title}</b><small>${text}</small></span></label>`).join("")}</div>
       ${coCraneMessage ? `<p class="co-ok">${esc(coCraneMessage)}</p>` : ""}
       ${coCraneError ? `<p class="error">${esc(coCraneError)}</p>` : ""}
-    </div>`;
+    </section>`;
 }
 
 // Microsoft 365 (0142): connecting it, and Microsoft sign-in on or off.
@@ -178,8 +185,8 @@ if (window.microsoftResult) ({ ok: coMsMessage, no: coMsError } = window.microso
 function coMicrosoftCard() {
   const on = !!company.sign_in_microsoft, tenant = company.microsoft_tenant;
   const said = `${coMsMessage ? `<p class="co-ok">${esc(coMsMessage)}</p>` : ""}${coMsError ? `<p class="error">${esc(coMsError)}</p>` : ""}`;
-  return `<div class="card" id="coMicrosoft">
-      <h2>Microsoft 365</h2>
+  return `<section class="sx-panel" id="coMicrosoft" style="${lit("slate")}">
+      <header><h3>Microsoft 365</h3><span>${tenant ? "Connected" : "Not connected"}</span></header>
       ${tenant ? `
         <p class="note">Connected${company.microsoft_connected_at ? ` ${esc(new Date(company.microsoft_connected_at).toLocaleDateString())}` : ""}${
           company.microsoft_connected_by ? ` by ${esc(company.microsoft_connected_by)}` : ""}. People whose work email is at
@@ -203,7 +210,7 @@ function coMicrosoftCard() {
           <p class="note">Good for a week, once. It needs a Global Administrator or Privileged Role Administrator of your Microsoft 365;
             if that's you, open it yourself. When it's approved, this page says so.</p>` : ""}
         ${said}`}
-    </div>`;
+    </section>`;
 }
 
 // Motive (0164): the company's vehicles, mileage and locations come into the
@@ -214,8 +221,8 @@ if (window.motiveResult) ({ ok: coMoMessage, no: coMoError } = window.motiveResu
 function coMotiveCard() {
   if (!("motive_company" in company)) return "";
   const said = `${coMoMessage ? `<p class="co-ok">${esc(coMoMessage)}</p>` : ""}${coMoError ? `<p class="error">${esc(coMoError)}</p>` : ""}`;
-  return `<div class="card" id="coMotive">
-      <h2>Motive</h2>
+  return `<section class="sx-panel" id="coMotive" style="${lit("teal")}">
+      <header><h3>Motive</h3><span>${company.motive_company ? "Connected" : "Not connected"}</span></header>
       ${company.motive_company ? `
         <p class="note">Connected to <b>${esc(company.motive_company_name || "your Motive account")}</b>${
           company.motive_connected_at ? ` ${esc(new Date(company.motive_connected_at).toLocaleDateString())}` : ""}${
@@ -234,7 +241,7 @@ function coMotiveCard() {
           <p class="note">Good for a day, once. Open it if you manage your Motive account; otherwise copy it to whoever does.
             When it's approved, this page says so.</p>` : ""}
         ${said}`}
-    </div>`;
+    </section>`;
 }
 
 function coConsentLink(state) {
@@ -383,3 +390,33 @@ document.addEventListener("change", async (e) => {
   const input = e.target.closest("[data-co-logo]");
   if (input) coSetLogo(input.dataset.coLogo, input.files && input.files[0]);
 });
+
+HOW_IT_WORKS.company = () => [
+  ["The name", [
+    "<b>Name</b> is what everyone sees: headings, certificates and reports, in the app and on this page. <b>Legal name</b> goes at the foot of PDFs.",
+    "Changing either changes it everywhere from then on. A PDF somebody has already downloaded keeps the old one."]],
+  ["Logos and the home photo", [
+    "The <b>color logo</b> sits on white, on the app's sign-in screens. The <b>one-color logo</b> is drawn in white on the app's red headers and certificates: everything in it that isn't clear turns white, so it needs a clear background.",
+    "A logo is a PNG of up to 1 MB. Without one, your company's name shows in type.",
+    "The <b>home photo</b> is behind the home page, in the app and here: a JPEG or PNG of up to 3 MB. Without one, it's Agri-Barn's evening sky."]],
+  ["IT tickets", [
+    "<b>Submit an IT Ticket</b> in the Support Center opens an email to this address, with who's asking and their location filled in.",
+    "Leave it empty and the card isn't shown, in the app or on this page."]],
+  company.fiscal_year_starts !== undefined && ["Fiscal year", [
+    `The month it starts, for any ${cabGoto("programs", "program")} set to follow the fiscal year. Starting in January, it's the calendar year. It's saved as you pick it.`]],
+  company.crane_reports !== undefined && ["Yearly crane inspections", [
+    "<b>One report can cover several:</b> whoever adds it ticks each crane it covers, and the rigging hardware if that's in it. <b>A report for each:</b> every crane gets its own, and so does the rigging hardware.",
+    "Pick whichever is how your inspection company sends them. Changing it leaves the reports already added as they are."]],
+  ["Microsoft 365", [
+    "Connecting it lets people sign in with their work Microsoft account, so there's no password to hand out. Make the link, send it to your Microsoft 365 administrator, and they approve it once. The link works for a week.",
+    "Only someone on the People list, with an email at one of your company's domains, can get in that way. Anyone who already has an account here signs in to the same one.",
+    `It can also keep the ${cabGoto("peoplelist", "People list")} up to date every night. That's switched on there, not here.`,
+    "<b>Disconnect</b> stops both. Accounts made with Microsoft stay, and those people need a password slip to sign in."]],
+  "motive_company" in company && ["Motive", [
+    "Connecting it brings your vehicles' mileage and locations into the Fleet Center. Someone who manages your Motive account signs in and approves it. The link works for a day.",
+    "Agri-Barn only reads from Motive. Owners see every vehicle on the map, and location admins see their locations'.",
+    "<b>Disconnect</b> stops the updates and deletes every location Agri-Barn has. The vehicles and their mileage stay."]],
+  ["What Agri-Barn's platform did here", [
+    "Prime Theory Labs, who make Agri-Barn, can open your company to help, for two hours at a time. Each visit is listed with why they came and every change they made, and so is any account they placed here.",
+    "It can't be edited or cleared. Only your company's owners can read it."]]
+];

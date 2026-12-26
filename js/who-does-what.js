@@ -121,17 +121,6 @@ function wdHomeHtml() {
       <div class="cs-flash cab-said" id="wdListMsg">${wdSaidHtml()}</div>
       <div id="wdRows">${wdRowsHtml()}</div>
     </section>
-    <section class="sx-panel" style="${lit("slate")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>A topic</dt><dd>What someone would search for, like Gas cards or Password reset, with one or two people to ask.</dd></div>
-        <div><dt>The people</dt><dd>Picked from the People list. Someone outside the company, or a shared mailbox, is typed instead.</dd></div>
-        <div><dt>What they can tap</dt><dd>A ten-digit number gets a <b>call</b> button, however it's typed. A mailbox gets an <b>email</b>
-          button. Anything else is shown to read.</dd></div>
-        <div><dt>Someone leaves</dt><dd>Their topics stay as they are, marked here <b>Has left</b>, until you give them to someone else.</dd></div>
-        <div><dt>The order</dt><dd>The app and this page list topics in this order. The arrows move one; opening it can put it anywhere.</dd></div>
-      </dl>
-    </section>
     ${wdSheetHtml()}`;
 }
 
@@ -474,3 +463,19 @@ $("admin").addEventListener("change", (event) => {
   zone.classList.toggle("over", type === "dragenter" || type === "dragover");
   if (type === "drop" && event.dataTransfer.files[0]) importDirectory(event.dataTransfer.files[0]);
 }));
+
+HOW_IT_WORKS.directory = () => [
+  ["A topic", [
+    "What someone would search for, in their words: Gas cards, Password reset, Warranty. Each has one or two people to ask.",
+    "It's the list under Who Does What, in HR."]],
+  ["The people", [
+    "Pick them from the People list. Someone outside the company, or a shared mailbox, is typed instead.",
+    "A ten-digit phone number gets a <b>call</b> button, however it's typed. A mailbox gets an <b>email</b> button. Anything else is just shown."]],
+  ["When someone leaves", [
+    "Their topics stay as they are, so nothing disappears, and are marked <b>Has left</b> here until you give them to someone else. The tile counts them.",
+    "Someone whose name changes keeps their old one on a topic until you edit it."]],
+  ["The order", [
+    "The app and this page list topics in this order. The arrows move one, and opening it can put it anywhere."]],
+  ["A whole list at once", [
+    "The sheet at the foot of the page replaces everything here with what's in the file, and asks first. It's for starting out, not for one change."]]
+];

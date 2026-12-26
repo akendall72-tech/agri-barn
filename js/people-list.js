@@ -949,3 +949,31 @@ document.addEventListener("input", (e) => {
 });
 
 window.addEventListener("afterprint", () => document.body.classList.remove("printing-slips"));
+
+HOW_IT_WORKS.peoplelist = () => [
+  ["What the list is", [
+    "Everyone who works here. Training records, on-boarding, the pickers, the reports and who can sign in all go by it, so it's the first thing to get right.",
+    "Someone on the list doesn't have an account yet, and an account isn't on the list by itself. <b>No account yet</b> is who still needs a way in.",
+    `Training Status's people are always this list's. Nothing else adds someone there or takes them off.`]],
+  plFromMicrosoft() ? ["Kept by Microsoft 365", [
+    "Your company's Microsoft directory fills it, every night. Change someone's name, email, job, department or location in Microsoft: what it has comes back the next night.",
+    "<b>Edit</b> here is for an employee number, and for anything Microsoft leaves blank. A blank there never wipes out what's here.",
+    "A new hire Microsoft doesn't have yet can be added by hand. Once IT has made their account, Microsoft takes them over.",
+    "<b>Check what it would do</b> reads Microsoft and changes nothing. A night that would take off more than a tenth of the list, or everyone at a location, stops and says so here."]]
+  : ["Kept here", [
+    "<b>Bulk upload</b> adds a lot of people at once, from a sheet you download and fill in. It adds and updates. It never takes anyone off, and a blank leaves what's here.",
+    "From then on, <b>Add someone</b>, <b>Edit</b> and <b>Remove</b> as people come and go.",
+    `A company on Microsoft 365 can have its directory keep the list instead: connect it on ${cabGoto("company", "Company")}.`]],
+  ["Getting someone in", [
+    "<b>Join slip</b> gives someone a code to make their account with. It's shown once, lasts 14 days and works once.",
+    "<b>Password slip</b> is the same for someone who has an account and has forgotten their password.",
+    "At a company that signs in with Microsoft, most people only need telling to use it. The page marks who needs a slip."]],
+  ["When someone leaves", [
+    "They're marked as left, by Remove or by Microsoft. Their records all stay, and <b>Put back</b>, under Left, returns them.",
+    `Whether their account is switched off by itself is the tick at the foot of the page. Otherwise switch it off on ${cabGoto("people", "Accounts")}.`,
+    "<b>Leave off</b> is for something that isn't a person, such as a test account or a shared mailbox. It's skipped from then on and counted nowhere."]],
+  ["Numbers and emails", [
+    "Someone's records are kept under their employee number, or their work email if they have none. Change either and you're asked whether the records come along.",
+    "Two people never share a number or an email here.",
+    "<b>Undo it</b>, beside the last upload or update, puts the list back as it was."]]
+];

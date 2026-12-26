@@ -502,6 +502,9 @@ async function srDownloadPdf(r, box = document.querySelector(".srd-acts")) {
 
 // ---- admin: the form, edited like the inspection forms ---------------------------
 
+// The question whose editor is open, by its id.
+let srFormOpen = "";
+
 function renderSafetyReportAdmin() {
   const box = $("srAdmin");
   if (!box) return;
@@ -514,41 +517,67 @@ function renderSafetyReportAdmin() {
   const fields = (srForm && srForm.fields) || [];
   const dis = can ? "" : " disabled";
   const linked = allSharedTasks.find(t => t.ticked_by === "safety_report");
-  box.innerHTML = `
-    <div class="card">
-      <h2>Safety Report form</h2>
-      <p class="note">${can ? "" : "<b>Only the Safety Manager can change this form.</b> "}What everyone fills in from the Safety Center, in the
-        app and on the web page. Changes are live as soon as they're saved. Past reports keep the questions they were answered with,
-        so renaming, changing or deleting a question never alters an old report. <b>Showing: No</b> stops asking it and can be undone.
-        Their name, email and location are added for them; a <b>Location</b> question starts at their own location, and a <b>People</b> question
-        picks from the People list.${srForm && srForm.updated_by_name ? ` Last saved by ${esc(srForm.updated_by_name)},
-        ${esc(new Date(srForm.updated_at).toLocaleDateString())}.` : ""}</p>
-      ${fields.map((q, i) => `<div class="role" style="padding:14px 16px${q.active === false ? ";opacity:.6" : ""}" data-srquestion="${i}">
-        <div class="fields">
-          <div class="wide"><label>Question</label><input type="text" data-srqe="label" value="${esc(q.label)}"${dis}></div>
-          <div><label>Answer type</label><select data-srqe="type"${dis}>${SR_TYPES.map(([v, l]) =>
-            `<option value="${v}"${q.type === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-          <div><label>Required</label><select data-srqe="required"${dis}>
-            <option value="yes"${q.required ? " selected" : ""}>Yes</option><option value="no"${q.required ? "" : " selected"}>No</option></select></div>
-          <div><label>Order</label><input type="text" data-srqe="order" value="${(i + 1) * 10}"${dis}></div>
-          <div><label>Showing</label><select data-srqe="active"${dis}>
-            <option value="yes"${q.active === false ? "" : " selected"}>Yes</option><option value="no"${q.active === false ? " selected" : ""}>No</option></select></div>
-          <div class="wide"><label>Hint under the question (optional)</label><input type="text" data-srqe="help" value="${esc(q.help || "")}"${dis}></div>
-          <div class="wide"${q.type === "choice" ? "" : " hidden"} data-srqe-options><label>Choices, one per line</label>
-            <textarea rows="5" data-srqe="options"${dis}>${esc((q.options || []).join("\n"))}</textarea></div>
-        </div>
-        ${can ? `<div class="row"><button data-sr-admin="save">Save</button><button class="ghost" data-sr-admin="delete">Delete</button><span class="msg"></span></div>` : ""}
-      </div>`).join("") || `<p class="note">No questions yet.</p>`}
-      ${can ? `<div class="row" style="margin-top:10px"><button data-sr-admin="add">Add a question</button><span class="msg" id="srAdminMsg"></span></div>` : ""}
+  const typeName = (q) => (SR_TYPES.find(([v]) => v === q.type) || ["", q.type])[1];
+  const asked = fields.filter(q => q.active !== false), hidden = fields.length - asked.length;
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("teal")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Safety Reports · Report Form</span>
+      <h2>What a Safety Report asks</h2>
+      <p>${can ? "" : "<b>Only the Safety Manager can change this form.</b> "}The questions everyone fills in from the Safety Center, in
+        the app and on this page. Saving one makes it live for everyone at once.</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:3">
+      ${cabTile("Asked", sxNum(asked.length), asked.length === 1 ? "question on the form" : "questions on the form", { colour: "teal" })}
+      ${cabTile("Required", sxNum(asked.filter(q => q.required).length), "have to be answered to send it", { colour: "amber" })}
+      ${cabTile("Last saved", srForm && srForm.updated_at ? esc(new Date(srForm.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })) : "Never",
+        srForm && srForm.updated_by_name ? `by ${esc(srForm.updated_by_name)}` : "the form it came with", { colour: "slate" })}
     </div>
-    <div class="card">
-      <h2>The reminder that ticks itself</h2>
-      <p class="note">A shared reminder that's ticked for each person when they send a Safety Report in its day, week or month.
-        Nobody can tick it by hand; tapping it opens the form.</p>
-      <div class="row"><select id="srReminder" style="max-width:360px;margin:0"${dis}><option value="">None</option>${allSharedTasks.map(t =>
-        `<option value="${esc(t.id)}"${linked && linked.id === t.id ? " selected" : ""}${t.ticked_by && t.ticked_by !== "safety_report" ? " disabled" : ""}>${esc(t.title)} (${esc(t.cadence || "weekly")})${t.ticked_by === "safety_brief" ? " — the Safety Brief's" : ""}</option>`).join("")}</select>
-        ${can ? `<button class="ghost" data-sr-admin="reminder">Save</button>` : ""}<span class="msg"></span></div>
-    </div>`;
+    <section class="sx-panel" style="${lit("teal")}">
+      <header><h3>The questions</h3><span>${asked.length} asked${hidden ? `, ${hidden} hidden` : ""}</span></header>
+      ${fields.length ? `<div class="lc-scroll grows"><table class="lc-table cab-list">
+        <thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Required</th><th>Asked</th><th></th></tr></thead>
+        <tbody>${fields.map((q, i) => {
+          const open = srFormOpen === q.id;
+          return `<tr class="${q.active === false ? "off" : ""}${open ? " open" : ""}" data-srquestion="${i}">
+            <td>${i + 1}</td>
+            <td><b>${esc(q.label)}</b>${q.help ? `<small>${esc(q.help)}</small>` : ""}</td>
+            <td>${esc(typeName(q))}${q.type === "choice" ? `<small>${(q.options || []).length} choices</small>` : ""}</td>
+            <td>${q.required ? "Yes" : "No"}</td>
+            <td>${q.active === false ? `<span class="badge">Hidden</span>` : `<span class="badge b-current">Asked</span>`}</td>
+            <td class="pl-do">${can ? `<span class="cab-actions">${cabArrows("data-sr-admin", q.label, i === 0, i === fields.length - 1)}
+              ${cabEdit(`data-sr-admin="edit"`, open)}</span>` : ""}</td>
+          </tr>${open && can ? `<tr class="editor"><td colspan="6">${srQuestionEditor(q, i)}</td></tr>` : ""}`; }).join("")}</tbody>
+      </table></div>` : `<p class="sx-empty">No questions yet.</p>`}
+      ${can ? `<div class="row cab-add"><button type="button" data-sr-admin="add">Add a question</button><span class="msg" id="srAdminMsg" role="status"></span></div>` : ""}
+    </section>
+    <section class="sx-panel" style="${lit("steel")}">
+      <header><h3>The reminder that ticks itself</h3></header>
+      <p class="note">A shared reminder that's ticked for each person when they send a Safety Report in its day, week or month. Nobody can
+        tick it by hand, and tapping it opens the form.</p>
+      <div class="row"><select id="srReminder" aria-label="The reminder that ticks itself"${dis}><option value="">None</option>${allSharedTasks.map(t =>
+        `<option value="${esc(t.id)}"${linked && linked.id === t.id ? " selected" : ""}${t.ticked_by && t.ticked_by !== "safety_report" ? " disabled" : ""}>${esc(t.title)} (${esc(t.cadence || "weekly")})${t.ticked_by === "safety_brief" ? ", the Safety Brief's" : ""}</option>`).join("")}</select>
+        ${can ? `<button type="button" data-sr-admin="reminder">Save</button>` : ""}<span class="msg" role="status"></span></div>
+    </section>
+  </div>`;
+}
+
+function srQuestionEditor(q, i) {
+  return `<div data-srquestion="${i}">
+    <div class="fields">
+      <div class="wide"><label for="srqLabel">Question</label><input type="text" id="srqLabel" data-srqe="label" value="${esc(q.label)}"></div>
+      <div class="wide"><label for="srqHelp">Hint under the question (optional)</label><input type="text" id="srqHelp" data-srqe="help" value="${esc(q.help || "")}"></div>
+      <div><label for="srqType">Answer</label><select id="srqType" data-srqe="type">${SR_TYPES.map(([v, l]) =>
+        `<option value="${v}"${q.type === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><label for="srqRequired">Required</label><select id="srqRequired" data-srqe="required">
+        <option value="yes"${q.required ? " selected" : ""}>Yes</option><option value="no"${q.required ? "" : " selected"}>No</option></select></div>
+      <div><label for="srqActive">Asked?</label><select id="srqActive" data-srqe="active">
+        <option value="yes"${q.active === false ? "" : " selected"}>Asked</option><option value="no"${q.active === false ? " selected" : ""}>Hidden</option></select></div>
+      <div class="wide"${q.type === "choice" ? "" : " hidden"} data-srqe-options><label for="srqOptions">Choices, one per line</label>
+        <textarea rows="5" id="srqOptions" data-srqe="options">${esc((q.options || []).join("\n"))}</textarea></div>
+    </div>
+    <div class="row"><button type="button" data-sr-admin="save">Save the question</button>
+      <button type="button" class="ghost" data-sr-admin="delete">Delete it</button><span class="msg" role="status"></span></div>
+  </div>`;
 }
 
 $("admin").addEventListener("change", (event) => {
@@ -575,8 +604,14 @@ $("admin").addEventListener("click", async (event) => {
   const act = button.dataset.srAdmin;
   const fields = JSON.parse(JSON.stringify((srForm && srForm.fields) || []));
   if (act === "add") {
-    fields.push({ id: "q" + Math.random().toString(36).slice(2, 8), label: "New question", type: "text", options: [], help: "", required: false, active: false });
-    return srSaveForm(fields, button.closest(".row"), "Added at the bottom, not showing yet. Fill it in, set Showing to Yes, and save.");
+    const id = "q" + Math.random().toString(36).slice(2, 8);
+    fields.push({ id, label: "New question", type: "text", options: [], help: "", required: false, active: false });
+    const was = srFormOpen;
+    srFormOpen = id;
+    if (!await srSaveForm(fields, button.closest(".row"), "Added at the bottom, hidden for now. Word it, set it to Asked, and save.")) srFormOpen = was;
+    const editor = document.querySelector("#srAdmin tr.editor");
+    if (editor) editor.scrollIntoView({ block: "center" });
+    return;
   }
   if (act === "reminder") {
     const row = button.closest(".row"), chosen = $("srReminder").value || null;
@@ -591,10 +626,17 @@ $("admin").addEventListener("click", async (event) => {
     return speak(row, chosen ? "Saved. It ticks itself when someone sends a report." : "Saved. No reminder ticks itself with reports.", false);
   }
   const card = button.closest("[data-srquestion]"), index = Number(card.dataset.srquestion);
+  if (act === "edit") { srFormOpen = srFormOpen === fields[index].id ? "" : fields[index].id; return renderSafetyReportAdmin(); }
+  if (act === "up" || act === "down") {
+    const to = act === "up" ? index - 1 : index + 1;
+    if (!fields[to]) return;
+    [fields[index], fields[to]] = [fields[to], fields[index]];
+    return srSaveForm(fields, $("srAdminMsg").closest(".row"));
+  }
   if (act === "delete") {
-    if (!confirm("Delete this question? Past reports keep their answers to it. Setting Showing to No instead can be undone.")) return;
-    fields.splice(index, 1);
-    return srSaveForm(fields, card);
+    if (!confirm("Delete this question? Past reports keep their answers to it. Hiding it instead can be undone.")) return;
+    const [gone] = fields.splice(index, 1);
+    return srSaveForm(fields, card, `Deleted "${gone.label}".`);
   }
   if (act === "save") {
     const get = (f) => card.querySelector(`[data-srqe="${f}"]`).value.trim();
@@ -602,15 +644,15 @@ $("admin").addEventListener("click", async (event) => {
     const options = uniqueText(get("options").split("\n").map(o => o.trim()).filter(Boolean));
     if (get("type") === "choice" && options.length < 2) return speak(card, "A pick-one question needs at least two choices, one per line.", true);
     if (get("type") === "location" && fields.some((f, i) => i !== index && f.type === "location" && f.active !== false) && get("active") === "yes") {
-      return speak(card, "There's already a Location question showing.", true);
+      return speak(card, "There's already a Location question being asked.", true);
     }
     fields[index] = { ...fields[index], label: get("label"), type: get("type"), options: get("type") === "choice" ? options : [],
       help: get("help"), required: get("required") === "yes", active: get("active") === "yes" };
-    // Order: the numbers typed, the rest where they were.
-    const order = fields.map((f, i) => ({ f, n: i === index ? (parseInt(get("order"), 10) || (i + 1) * 10) : (i + 1) * 10, i }));
-    order.sort((x, y) => x.n - y.n || x.i - y.i);
     speak(card, "Saving…", false);
-    return srSaveForm(order.map(o => o.f), card, "Saved. It's live in the app and on the web page.");
+    const was = srFormOpen;
+    srFormOpen = "";
+    if (!await srSaveForm(fields, card, "Saved. It's live in the app and on this page.")) srFormOpen = was;
+    return;
   }
 });
 
@@ -670,8 +712,8 @@ function renderSafetyReportsAdmin() {
     return;
   }
   if (!isSafetyManager()) {
-    box.innerHTML = `<div class="card"><h2>Safety Reports</h2><p class="note">Only a Safety Manager approves reports. Approved
-      ones are in the Safety Center for everyone, without who sent them.</p></div>`;
+    box.innerHTML = `<div class="sx cab-admin"><section class="sx-panel"><header><h3>Safety Reports</h3></header><p class="note">Only a Safety Manager
+      approves reports. Published ones are in the Safety Center for everyone, without who sent them.</p></section></div>`;
     return;
   }
   const r = srReports.find(x => x.id === srrOpenId);
@@ -683,17 +725,24 @@ function renderSafetyReportsAdmin() {
   }
   const waiting = srReports.filter(srPending), approved = srReports.filter(x => !srPending(x));
   const list = srrShowing === "approved" ? approved : waiting;
-  box.innerHTML = `<div class="card">
-    <h2>Safety Reports</h2>
-    <p class="note">Every report waits here for a Safety Manager. <b>Review</b> one to read it, tidy the wording if it needs it, choose
-      which photos to share, and approve it. <b>Approve and publish</b> puts it in the Safety Center for everyone to read, without the
-      sender's name, email or location. <b>Approve, don't publish</b> keeps it on record for the Safety Managers and the sender only;
-      it can be published later. Their own words are always kept.</p>
-    <div class="row srr-tabs">
-      <button class="${srrShowing === "waiting" ? "" : "ghost"}" data-srr-show="waiting">Waiting for approval (${waiting.length})</button>
-      <button class="${srrShowing === "approved" ? "" : "ghost"}" data-srr-show="approved">Approved (${approved.length})</button>
-      <span class="msg"></span>
+  const published = approved.filter(srPublished).length;
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("ember")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Safety Reports · Reports</span>
+      <h2>${waiting.length ? `${sxNum(waiting.length)} to read` : "Nothing waiting to be read"}</h2>
+      <p>Every report waits here for a Safety Manager. Read it, tidy the wording if it needs it, choose which photos to share, and approve
+        it, for everyone or just for the record.</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:3">
+      ${cabTile("Waiting for approval", sxNum(waiting.length), "nobody else has seen these", { colour: "amber", data: `data-srr-show="waiting"`,
+        on: srrShowing !== "approved", hot: waiting.length > 0 })}
+      ${cabTile("Approved", sxNum(approved.length), `${sxNum(published)} published for everyone`, { colour: "green", data: `data-srr-show="approved"`, on: srrShowing === "approved" })}
+      ${cabTile("Follow-ups asked", sxNum(srReports.filter(x => Date.now() - new Date(x.created_at) < 365 * SX_DAY && (x.answers || {}).follow_up === true).length),
+        "in the last 12 months", { colour: "red" })}
     </div>
+    <section class="sx-panel" style="${lit(srrShowing === "approved" ? "green" : "amber")}">
+    <header><h3>${srrShowing === "approved" ? "Approved" : "Waiting for approval"}</h3><span>${list.length}</span></header>
+    <div class="row cs-flash srr-tabs"><span class="msg" role="status"></span></div>
     ${list.length ? (() => {
       const cols = srrColumns(srrShowing === "approved");
       const col = cols.find(c => c.key === srrSort.key) || cols[0];
@@ -704,11 +753,10 @@ function renderSafetyReportsAdmin() {
         if (!x) return 1; if (!y) return -1;
         return (srrSort.asc ? 1 : -1) * (x < y ? -1 : 1);
       });
-      return `<p class="note" style="margin:0 0 8px">Click a heading to sort by it; click it again to reverse. Click a report to review it.</p>
-      <div class="srr-table-wrap"><table class="srr-table">
+      return `<div class="lc-scroll"><table class="lc-table srr-table">
         <thead><tr><th></th>${cols.map(c => {
           const on = c.key === col.key;
-          return `<th aria-sort="${on ? (srrSort.asc ? "ascending" : "descending") : "none"}"><button type="button" class="srr-sort${on ? " on" : ""}"
+          return `<th aria-sort="${on ? (srrSort.asc ? "ascending" : "descending") : "none"}"><button type="button" class="cab-sort${on ? " on" : ""}"
             data-srr-sort="${esc(c.key)}">${esc(c.label)}<i aria-hidden="true">${on ? (srrSort.asc ? "▲" : "▼") : "↕"}</i></button></th>`;
         }).join("")}</tr></thead>
         <tbody>${rows.map(x => `<tr data-srr-open="${esc(x.id)}" tabindex="0"><td class="srr-acts"><span><button class="pdf" data-srr-open="${esc(x.id)}">Review</button><button
@@ -719,7 +767,9 @@ function renderSafetyReportsAdmin() {
             : c.key === "published" && v === "No" ? `<span class="badge b-none">No</span>` : esc(v || "—")}</td>`;
         }).join("")}</tr>`).join("")}</tbody>
       </table></div>`;
-    })() : `<p class="note">${srrShowing === "approved" ? "Nothing approved yet." : "Nothing waiting. Every report has been approved."}</p>`}
+    })() : `<p class="sx-empty${srrShowing === "approved" ? "" : " sx-clear"}">${srrShowing === "approved" ? "Nothing approved yet."
+      : `${icon("checkCircle", 18)} Every report has been approved.`}</p>`}
+    </section>
   </div>`;
 }
 
@@ -749,21 +799,20 @@ function renderSrrEditor(box, r) {
   const original = r.original_answers;
   const sharedNow = new Set(r.shared_photos || []);
   const show = (answers, f) => srDisplay({ ...r, answers }, f);
-  box.innerHTML = `<div class="card srr-editor" data-srr-report="${esc(r.id)}">
-    <div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div><h2 style="margin:0">${esc(srTitle(r))}</h2>
-        <p class="note" style="margin:4px 0 0">${srPending(r) ? `<span class="badge b-expiring">Waiting for approval</span>`
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("amber")}">
+    <button type="button" class="cab-back" data-srr-act="back">${icon("chevronLeft", 16)}All reports</button>
+    <section class="sx-panel srr-editor" data-srr-report="${esc(r.id)}">
+      <header><h3>${esc(srTitle(r))}</h3></header>
+      <p class="note">${srPending(r) ? `<span class="badge b-expiring">Waiting for approval</span>`
           : `<span class="badge b-current">Approved</span> ${srPublished(r) ? `<span class="badge b-current">Published</span>`
             : `<span class="badge b-none">Not published</span>`} ${esc(new Date(r.approved_at).toLocaleDateString())}${r.approved_by_name ? ` by ${esc(r.approved_by_name)}` : ""}`}
           &nbsp;Sent by <b>${esc(r.reporter_name || "—")}</b>${r.reporter_email ? ` (${esc(r.reporter_email)})` : ""}${
           r.reporter_location ? `, ${esc(srShop(r.reporter_location))}` : ""}, ${esc(new Date(r.created_at).toLocaleString())}.
-          Only Safety Managers see who sent it.</p></div>
-      <button class="ghost" data-srr-act="back">Back to the list</button>
-    </div>
-    <div class="fields" style="margin-top:14px">${fields.map(f => `<div class="${["long_text", "people"].includes(f.type) ? "wide" : ""}">
+          Only Safety Managers see who sent it.</p>
+    <div class="fields">${fields.map(f => `<div class="${["long_text", "people"].includes(f.type) ? "wide" : ""}">
       <label>${esc(f.label)}</label>${srrInput(r, f)}</div>`).join("")}</div>
-    ${photos.length ? `<label style="display:block;margin-top:4px">Photos to share with everyone</label>
-      <p class="note" style="margin:2px 0 8px">Untick any that show a face, an injury, or anything else that shouldn't be shared. They're
+    ${photos.length ? `<h4 class="sub">Photos to share with everyone</h4>
+      <p class="note">Untick any that show a face, an injury, or anything else that shouldn't be shared. They're
         shared only while the report is published. The Safety Manager keeps every photo either way.</p>
       <div class="srr-photos">${photos.map((path, i) => `<label class="srr-photo">
         <img data-srr-img="${i}" alt="Photo ${i + 1}">
@@ -771,7 +820,7 @@ function renderSrrEditor(box, r) {
       </label>`).join("")}</div>` : ""}
     ${original ? `<details class="srr-original"><summary>Their own words, before ${esc(r.edited_by_name || "a Safety Manager")} edited it</summary>
       ${fields.map(f => `<p><b>${esc(f.label)}</b><br>${esc(show(original, f) || "—").replace(/\n/g, "<br>")}</p>`).join("")}</details>` : ""}
-    <div class="row" style="margin-top:14px">
+    <div class="row cab-add">
       ${srPending(r) ? `<button data-srr-act="approve">Approve and publish</button>
           <button class="ghost" data-srr-act="approve-private">Approve, don't publish</button>
           <button class="ghost" data-srr-act="save">Save changes</button>`
@@ -780,7 +829,7 @@ function renderSrrEditor(box, r) {
           <button class="ghost" data-srr-act="unapprove">Move back to waiting</button>`}
       <button class="ghost" data-srr-act="delete" style="margin-left:auto">Delete</button><span class="msg"></span>
     </div>
-  </div>`;
+  </section></div>`;
   setTimeout(async () => {
     for (const [i, path] of photos.entries()) {
       const { data } = await db.storage.from(SRR_BUCKET).createSignedUrl(path, 3600);
@@ -860,7 +909,7 @@ async function srrSave(button, act) {
     }
     const { data, error } = await db.from("safety_reports").update(change).eq("id", r.id).select("id");
     if (error) throw error;
-    if (!(data || []).length) throw new Error("Not saved — only a Safety Manager can change reports.");
+    if (!(data || []).length) throw new Error("Not saved: only a Safety Manager can change reports.");
   } catch (e) {
     row.querySelectorAll("button").forEach(b => b.disabled = false);
     return speak(row, e.message, true);
@@ -917,3 +966,41 @@ $("admin").addEventListener("click", async (event) => {
     renderSafetyReportsAdmin();
   }
 });
+
+HOW_IT_WORKS.safetyreportform = () => [
+  ["The form", [
+    "It's the one form for every Safety Report, in the app and on this page. The sender's name, email and location are added for them.",
+    "Saving a question makes it live for everyone at once. There's no draft of the whole form, so keep a new question <b>Hidden</b> until it's ready."]],
+  ["Kinds of answer", [
+    "<b>Short</b> or <b>long</b> words, a <b>date</b>, <b>yes or no</b>, and <b>pick one</b> from choices you type, one to a line.",
+    "<b>People</b> picks from the People list. <b>Location</b> starts at the sender's own, and there can be only one. <b>Photos</b> takes pictures or picks them."]],
+  ["Changing it", [
+    "The arrows set the order it's asked in. <b>Hidden</b> stops a question being asked, and it can be asked again. Deleting it can't be undone.",
+    "Reports already sent keep the questions they were answered with. Nothing you change here alters one."]],
+  ["Words that are counted", [
+    `Near misses are counted by the words \"near miss\" in the kind of report picked. Keep them if you reword that choice, or the ${cabGoto("safetyoverview", "Overview")} stops counting them.`,
+    "The shorter the form, the more reports you'll get. Require only what you can't do without."]],
+  ["The reminder", [
+    `Pick which shared reminder ticks itself when someone sends a report. The reminders themselves are on ${cabGoto("reminders", "Reminders")}.`]],
+  ["Who can change it", [
+    "Only the Safety Manager."]]
+];
+
+HOW_IT_WORKS.safetyreports = () => [
+  ["Approving a report", [
+    "<b>Review</b> one to read it. You can correct any answer first: a name that shouldn't be there, a word nobody will follow.",
+    "<b>Approve and publish</b> puts it in the Safety Center for everyone to learn from, without who sent it.",
+    "<b>Approve, don't publish</b> keeps it for the Safety Managers and whoever sent it. Use it for one about a single person, or anything private."]],
+  ["Who sent it", [
+    "Only Safety Managers see that. Everyone else sees the report with no name, email or location of the sender's.",
+    "If you edit it, their own words are kept as they wrote them, under the answers."]],
+  ["Photos", [
+    "Untick any with a face, an injury, or anything confidential. Only the ones ticked are shared, and only while the report is published. You keep every one."]],
+  ["Changing your mind", [
+    "Open an approved one to edit it, publish it, unpublish it, or move it back to waiting. Delete is for good, so unpublish instead if you only want it out of sight."]],
+  ["The list", [
+    "Click a heading to sort by it, and again to turn it round. <b>PDF</b> saves one report, with who sent it, so mind where it goes."]],
+  ["Who's sent a report", [
+    "Pick a month to see who has and hasn't, by location, and email everyone who hasn't. It's everyone who had an account by the end of that month.",
+    `The questions themselves are on ${cabGoto("safetyreportform", "Report Form")}. The month's figures as a PDF are on the ${cabGoto("safetyoverview", "Overview")}.`]]
+];

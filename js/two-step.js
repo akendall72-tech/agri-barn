@@ -166,16 +166,16 @@ async function mfaLoadList() {
 
 function mfaCard() {
   if (!mfaList) return "";
-  return `<div class="card">
-      <h2>Two-step sign-in</h2>
+  return `<section class="sx-panel" style="${lit("violet")}">
+      <header><h3>Two-step sign-in</h3></header>
       <p class="note">Signing in here takes your password and a code from one of these. Keep a second, on another phone or in a
         password manager, in case you lose the first.</p>
       <div class="mfa-list">${mfaList.map(f => `<div><b>Authenticator app</b>
           <span class="note">added ${esc(pfWhen(f.created_at))}</span>
-          ${mfaList.length > 1 ? `<button type="button" class="quiet" data-mfa="remove" data-id="${esc(f.id)}">Remove</button>` : ""}</div>`).join("")}</div>
+          ${mfaList.length > 1 ? `<button type="button" class="pdf" data-mfa="remove" data-id="${esc(f.id)}">Remove</button>` : ""}</div>`).join("")}</div>
       ${mfaSaid ? `<p class="note" role="status">${esc(mfaSaid)}</p>` : ""}
       ${mfaAdding ? `<div class="mfa-add">${mfaSetupHtml()}
-          <button type="button" class="btn-secondary" data-mfa="cancel">Cancel</button></div>`
-        : `<div class="pf-actions"><button type="button" class="btn-secondary" data-mfa="add">Add another</button></div>`}
-    </div>`;
+          <button type="button" class="ghost" data-mfa="cancel">Cancel</button></div>`
+        : `<div class="pf-actions"><button type="button" class="ghost" data-mfa="add">Add another</button></div>`}
+    </section>`;
 }

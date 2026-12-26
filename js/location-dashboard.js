@@ -860,3 +860,24 @@ $("admin").addEventListener("click", (event) => {
   catch (e) { speak(row, `Couldn't make it: ${e.message}`, true); }
   btn.disabled = false;
 });
+
+HOW_IT_WORKS.locationoverview = () => [
+  ["What's here", [
+    "One location's people and equipment: what needs doing, and how everything stands. It reads the same records as everything else, so it's always current.",
+    "Its admins and owners see it. If you look after more than one location, pick which at the top."]],
+  ["To do", [
+    "Start here. Each line is something waiting, with how many. Click one to see who or what.",
+    "<b>Equipment</b> is what's out of service, not inspected today, due an outside inspection, or waiting to be fixed. <b>People</b> is who needs a certification, or has one running out. <b>Paperwork</b> is what's waiting for you to approve or finish.",
+    "A line goes by itself once the thing is done. There's nothing to tick off here."]],
+  ["Fleet", [
+    "The four buttons list the vehicles that need this week's check, are overdue for service, have one coming up, or have worn tires. The bar under them opens every vehicle.",
+    "Click a vehicle for its page in the Fleet Center."]],
+  ["Training and certifications", [
+    "Everything starts as its counts, and a long list opens when you click it.",
+    (companyHas("safety_desk") || companyHas("safety_reports")) && "The Safety part is for one month at a time. <b>Missing something</b> is who still has to do theirs, with a button to email them all. A Safety Report is only ever a count here: what it says stays with the Safety Manager.",
+    companyHas("agco") && "The two dials are where the location is on AGCO's metric now, and where it lands with everyone who's planned."]],
+  ["Export PDF", [
+    "Everything here in the same order, with every list printed in full whatever's open on the page. The Safety part is for the month that's showing, so pick another first if you need it."]],
+  ["The other pages", [
+    "Certifications, Programs, On-boarding and Join slips are in the menu, for the same location."]]
+];

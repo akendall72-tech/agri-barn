@@ -40,7 +40,7 @@ function renderEpa609() {
   const box = $("epa609");
   if (!box) return;
   if (epaNotSetUp) {
-    box.innerHTML = `<div class="card"><p class="error">Run migration 0126_epa_609.sql in the SQL editor, then reload this page.</p></div>`;
+    box.innerHTML = `<div class="sx cab-admin"><section class="sx-panel"><p class="error">Run migration 0126_epa_609.sql in the SQL editor, then reload this page.</p></section></div>`;
     return;
   }
   const picked = tsPeople.filter(p => jobPicked(p, epaView.jobs));
@@ -52,41 +52,52 @@ function renderEpa609() {
     .filter(({ c }) => epaView.show === "all" || (epaView.show === "yes" ? c : epaView.show === "no" ? !c : c && !c.photo_path))
     .filter(({ p }) => words.every(w => `${epaName(p)} ${p.store || ""} ${p.job || ""} ${p.employee_number || ""}`.toLowerCase().includes(w)))
     .sort((a, b) => (a.p.store || "").localeCompare(b.p.store || "") || epaName(a.p).localeCompare(epaName(b.p)));
-  const chip = (group, value, label) => `<button type="button" class="chip${epaView[group] === value ? " on" : ""}" data-epa-${group}="${value}">${label}</button>`;
+  const tile = (show, label, value, sub, colour, hot) => cabTile(label, value, sub, { colour, data: `data-epa-show="${show}"`, on: epaView.show === show, hot });
   const manager = isTrainingManager();
   const count = document.querySelector("[data-epa-count]");
   if (count) count.textContent = epaUploads.length ? String(epaUploads.length) : "";
 
-  box.innerHTML = `${epaWaitingHtml(manager)}<div class="card">
-      <h2>EPA 609 certifications</h2>
-      <p class="note">Who's EPA 609 certified, ticked off here with a picture of their certificate. It goes on their training record at once,
-        for Training Status, the dashboard and the reports. ${manager ? "" : "Only the Training Manager ticks people off."}</p>
-      <p class="epa-sum"><b>${certifiedPicked} of ${picked.length} ${esc(jobPickNoun(epaView.jobs))}</b> certified${noPicture
-        ? ` · <button type="button" class="linkish" data-epa-show="nopic">${noPicture} without a picture yet</button>` : ""}</p>
-      <div class="row epa-filters">
-        ${jobPicksHtml("epa", epaView.jobs)}
-        <span class="epa-gap"></span>
-        ${chip("show", "all", "All")}${chip("show", "yes", "Certified")}${chip("show", "no", "Not yet")}${chip("show", "nopic", "No picture")}
-        <input id="epaSearch" type="text" enterkeyhint="search" autocomplete="off" placeholder="Search by name, location or job"
-          value="${esc(epaView.q)}" aria-label="Search people">
+  const share = picked.length ? `${Math.round(certifiedPicked / picked.length * 100)}% of ${esc(jobPickNoun(epaView.jobs))}` : "Nobody picked";
+  box.innerHTML = `<div class="sx cab-admin epx" style="${lit("green")}">
+    <section class="sx-hero">
+      <div class="sx-hero-text">
+        <span class="sx-kicker">Records · EPA 609</span>
+        <h2>Who can work on air conditioning</h2>
+        <p>Everyone's EPA 609 certification, with a picture of the certificate. Tick someone off here, or approve the one they sent
+          in, and it's on their training record at once.</p>
       </div>
+    </section>
+    <div class="sx-tiles" style="--n:4">
+      ${tile("all", "Showing", sxNum(picked.length), esc(jobPickNoun(epaView.jobs)), "slate")}
+      ${tile("yes", "Certified", sxNum(certifiedPicked), share, "green")}
+      ${tile("no", "Not yet", sxNum(picked.length - certifiedPicked), "without the certification", "steel")}
+      ${tile("nopic", "No picture", sxNum(noPicture), noPicture ? "certified, with no certificate on file" : "Every certificate is on file", noPicture ? "amber" : "green")}
+    </div>
+    ${epaWaitingHtml(manager)}
+    <section class="sx-panel" id="epaPanel" style="${lit("green")}">
+      <header><h3>${{ yes: "Certified", no: "Not certified yet", nopic: "Certified, no picture" }[epaView.show] || "Everyone"}</h3><span>${people.length} shown</span>
+        <input id="epaSearch" type="search" class="cab-search" autocomplete="off" placeholder="Search by name, location or job"
+          value="${esc(epaView.q)}" aria-label="Search people"></header>
+      <div class="cab-filters">${jobPicksHtml("epa", epaView.jobs)}</div>
       ${epaError && !epaNotSetUp ? `<p class="error">${esc(epaError)}</p>` : ""}
-      ${people.length ? `<div style="overflow-x:auto"><table class="ts-table epa-table">
+      ${people.length ? `<div class="lc-scroll grows"><table class="lc-table cab-list epa-table">
         <thead><tr><th>Person</th><th>EPA 609</th><th>Certificate</th><th></th></tr></thead>
         <tbody>${people.map(({ p, c }) => epaRowHtml(p, c, manager)).join("")}</tbody></table></div>`
-        : `<p class="note">Nobody matches.</p>`}
-    </div>`;
+        : `<p class="sx-empty">Nobody matches.</p>`}
+      ${manager ? "" : `<p class="note" style="margin-top:10px">Only the Training Manager ticks people off.</p>`}
+    </section>
+  </div>`;
 }
 
 // The uploads waiting for the Training Manager.
 function epaWaitingHtml(manager) {
   if (!epaUploads.length) return "";
-  return `<div class="card epa-waiting" style="border-left:4px solid var(--amber, #E8A317)">
-    <h2>Waiting for approval · ${epaUploads.length}</h2>
+  return `<section class="sx-panel epa-waiting" style="${lit("amber")}">
+    <header><h3>Waiting for approval</h3><span>${epaUploads.length} sent in</span></header>
     <p class="note">Uploaded by people themselves, from My Certifications. ${manager
       ? "Check the picture, then <b>Approve</b>: it's ticked off as theirs and on their training record at once, and they're told. <b>Not approved</b> tells them why, and they can upload again."
       : "Only the Training Manager approves them."}</p>
-    <div style="overflow-x:auto"><table class="ts-table epa-table">
+    <div class="lc-scroll grows"><table class="lc-table epa-table">
       <thead><tr><th>Person</th><th>Their certificate</th><th>Uploaded</th><th></th></tr></thead>
       <tbody>${epaUploads.map(u => `<tr>
         <td><b>${esc(u.person_name || u.email || "Someone")}</b><small>${esc(u.store || "Not on Training Status")}</small></td>
@@ -98,7 +109,7 @@ function epaWaitingHtml(manager) {
         <td class="epa-act">${manager ? `<button type="button" class="pdf" data-epa-approve="${esc(u.id)}">Approve</button>
           <button type="button" class="pdf" data-epa-decline="${esc(u.id)}">Not approved</button>` : ""}</td>
       </tr>`).join("")}</tbody></table></div>
-  </div>`;
+  </section>`;
 }
 
 // Opened straight away so the browser doesn't take it for a pop-up, then pointed at the picture.
@@ -111,7 +122,7 @@ async function epaOpenPicture(path) {
 
 function epaRowHtml(p, c, manager) {
   const key = esc(p.person_key);
-  const row = `<tr class="${c ? "epa-yes" : ""}${epaEditing === p.person_key ? " epa-open" : ""}">
+  const row = `<tr class="${c ? "epa-yes" : ""}${epaEditing === p.person_key ? " open" : ""}">
     <td><b>${esc(epaName(p))}</b><small>${esc([p.store, (p.job || "").replace(/^\d+\s*-\s*/, "")].filter(Boolean).join(" · "))}</small></td>
     <td>${c ? `<span class="badge b-current">Certified</span><small>${esc([c.certified_on && newsDate(c.certified_on),
       c.certificate_number && `#${c.certificate_number}`].filter(Boolean).join(" · "))}</small>` : `<span class="badge b-none">Not yet</span>`}</td>
@@ -125,7 +136,7 @@ function epaRowHtml(p, c, manager) {
 }
 
 function epaEditorHtml(p, c) {
-  return `<tr class="epa-editor"><td colspan="4"><div class="epa-form" id="epaForm">
+  return `<tr class="editor"><td colspan="4"><div class="epa-form" id="epaForm">
       <div class="fields">
         <div><label for="epaOn">Certified on (optional)</label><input id="epaOn" type="date" max="${tcToday()}" value="${esc((c && c.certified_on) || "")}"></div>
         <div><label for="epaNumber">Certificate number (optional)</label><input id="epaNumber" maxlength="100" value="${esc((c && c.certificate_number) || "")}"></div>
@@ -168,7 +179,7 @@ async function epaSave(button) {
       button.disabled = false;
       await loadEpaCerts();
       renderEpa609();
-      return speak($("epaForm") || document.querySelector("#epa609 .card"), `Saved, but the picture didn't upload (${upload.message}). Try it again.`, true);
+      return speak($("epaForm") || $("epaPanel"), `Saved, but the picture didn't upload (${upload.message}). Try it again.`, true);
     }
     const { error: link } = await db.from("epa_certifications").update({ photo_path: path }).eq("id", cert.id);
     if (!link && cert.photo_path) await db.storage.from("epa-certificates").remove([cert.photo_path]);
@@ -198,7 +209,7 @@ document.addEventListener("change", (event) => {
 document.addEventListener("click", async (event) => {
   const t = event.target;
   const show = t.closest("[data-epa-show]");
-  if (show) { epaView.show = show.dataset.epaShow; return renderEpa609(); }
+  if (show) { epaView.show = epaView.show === show.dataset.epaShow ? "all" : show.dataset.epaShow; return renderEpa609(); }
   const edit = t.closest("[data-epa-edit]");
   if (edit) { epaEditing = edit.dataset.epaEdit; renderEpa609(); return $("epaOn") && $("epaOn").focus(); }
   if (t.closest("[data-epa-cancel]")) { epaEditing = null; return renderEpa609(); }
@@ -251,3 +262,23 @@ document.addEventListener("click", async (event) => {
     safely(renderTsLive, renderTrainingOverview);
   }
 });
+
+HOW_IT_WORKS.epa609 = () => [
+  ["What this keeps", [
+    "Who holds EPA Section 609, the certification someone needs before they service a vehicle's air conditioning. It doesn't expire, so nothing here runs out.",
+    "It isn't a course and carries no training hours. Your company keeps track of it here; it doesn't give it."]],
+  ["Two ways it gets here", [
+    "<b>They send it in.</b> Anyone can add their own under HR, My Certifications, with a picture. It waits at the top of this page, and the Training Manager is told.",
+    "<b>You tick them off.</b> Find them in the list and press Tick off. The date, the number and the picture are optional, and can be added later with <b>Change</b>."]],
+  ["Approving one", [
+    "Open <b>View certificate</b> and check the name and that it says Section 609. <b>Approve</b> puts it on their record with their date, number and picture, and tells them.",
+    "<b>Not approved</b> asks you why. They're shown what you write, so say what to fix, and they can send another."]],
+  ["Where it counts", [
+    "On their training record, Training Status, the Training dashboard's overview and their location's Certifications, as soon as it's here.",
+    "The <b>No picture</b> tile is everyone who's certified without a certificate on file, whatever their job. It's worth clearing: the picture is your proof if you're ever asked."]],
+  ["Who sees the pictures", [
+    "The person, their location's admin and owners. Nobody else can open one, and each link stops working after ten minutes."]],
+  ["Taking one off", [
+    "<b>Remove</b> takes it off their record and deletes the picture. It can't be undone, so use it for a mistake, not for someone who has left.",
+    "Only the Training Manager approves, ticks off, changes or removes. Other owners can look."]]
+];

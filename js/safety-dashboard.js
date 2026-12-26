@@ -302,21 +302,15 @@ function renderSafetyOverview() {
   </div>`;
 }
 
-// The Safety Reports tab opens with the same picture, larger.
+// The Safety Reports tab has the same picture, larger, under its list.
 function renderSafetyReportStats() {
   const box = $("sxReportStats");
   if (!box) return;
   if (!isSafetyManager() || !srReports.length) { box.innerHTML = ""; return; }
-  const reports = srReports, waiting = reports.filter(srPending);
+  const reports = srReports;
   const year = reports.filter(r => Date.now() - new Date(r.created_at) < 365 * SX_DAY);
   const month = sxThisMonth(reports);
   box.innerHTML = `<div class="sx sx-reports">
-    <div class="sx-tiles">
-      ${sxTile("To approve", sxNum(waiting.length), "Waiting for a Safety Manager", { hot: waiting.length > 0, lit: "amber" })}
-      ${sxTile("Approved", sxNum(reports.length - waiting.length), "In the Safety Center for everyone", { lit: "green" })}
-      ${sxTile("Follow-ups asked", sxNum(year.filter(r => (r.answers || {}).follow_up === true).length), "In the last 12 months", {})}
-      ${sxTile(`${month.month}`, sxNum(month.count), `Safety Reports this month · ${sxNum(month.last)} last month`, {})}
-    </div>
     <section class="sx-panel" style="${lit("ember")}">
       <header><h3>The last 12 months</h3><span>${sxNum(year.length)} reports</span></header>
       <div class="sx-split">
@@ -383,7 +377,6 @@ $("admin").addEventListener("click", (event) => {
     srrOpenId = review.dataset.sxReview;
     renderSafetyReportsAdmin();
     document.querySelector('#safetyNav [data-tab="safetyreports"]').click();
-    // The report itself is under the page's figures.
     return $("srrAdmin").scrollIntoView({ block: "start" });
   }
   const go = event.target.closest("[data-sx-go]");
@@ -673,19 +666,19 @@ $("admin").addEventListener("click", async (event) => {
 const reqKinds = {
   forklift: {
     table: "forklift_required", migration: "0100_forklift_required.sql", box: "fkRequired",
-    title: "Required forklift operators", met: "certified", notMet: "Not certified", status: fkReqStatus,
-    intro: () => `Everyone who drives a forklift and must hold a certification. The certification reports only show
-      people who have a card; this list also catches anyone who drives one without. Their location's admin sees anyone
-      here who isn't certified at the top of the Location Dashboard.`,
+    title: "Required forklift operators", kicker: "Forklift certification · Required", met: "certified", isMet: "Certified",
+    notMet: "Not certified", status: fkReqStatus,
+    intro: () => `Everyone who drives a forklift, and so has to hold a card. ${cabGoto("certs", "Certifications")} only shows people who
+      have one. This list also catches anyone who drives without it.`,
     placeholder: "Optional: what they drive", keeps: "Their certification records stay as they are.",
     rows: [], error: null, view: "not", store: "all", query: ""
   },
   crane: {
     table: "crane_required", migration: "0102_crane_required.sql", box: "crRequired",
-    title: "Required crane operators", met: "qualified", notMet: "Not qualified", status: crReqStatus,
-    intro: () => `Everyone who runs a crane or rigs a lift and must hold the Crane &amp; Rigging Qualification. The crane
-      reports only show people who have taken ${esc(craneCourse())}; this list also catches anyone who does the work
-      without it. Their location's admin sees anyone here who isn't qualified at the top of the Location Dashboard.`,
+    title: "Required crane operators", kicker: "Cranes and rigging · Required", met: "qualified", isMet: "Qualified",
+    notMet: "Not qualified", status: crReqStatus,
+    intro: () => `Everyone who runs a crane or rigs a lift, and so has to be qualified: to have passed ${esc(craneCourse())}. This list
+      catches anyone who does the work without it.`,
     placeholder: "Optional: which crane, or what they lift", keeps: "Their qualification stays as it is.",
     rows: [], error: null, view: "not", store: "all", query: ""
   }
@@ -717,10 +710,7 @@ function reqJobsHtml(kind, canChange) {
       ? `<p class="note">Run migration 0155_required_by_job.sql in the SQL editor to require every technician or parts person.</p>` : "";
   }
   const k = reqKinds[kind];
-  return `<div class="reqjobs">
-    <h3>Required by job</h3>
-    <p class="note">Tick one and everyone with that job is required: now, and whenever someone new gets it. Whoever moves to another
-      job comes off. What counts as a technician, a parts person or a salesperson is set on Admin → People → Jobs.</p>
+  return `<h4 class="sub">By job</h4>
     <div class="reqjobs-boxes">${REQ_JOBS.map(j => {
       const ticked = reqJobTicked(kind, j.job);
       const n = tsPeople.filter(p => jobKindOf(p) === j.job).length;
@@ -732,8 +722,7 @@ function reqJobsHtml(kind, canChange) {
           ${ticked ? `<small>Ticked${ticked.set_by_name ? ` by ${esc(ticked.set_by_name)}` : ""}${ticked.set_at
             ? `, ${esc(fmtDate(String(ticked.set_at).slice(0, 10)))}` : ""}</small>` : ""}</span>
       </label>`;
-    }).join("")}</div>
-  </div>`;
+    }).join("")}</div>`;
 }
 
 // Their row on Training Status, where they still are on it.
@@ -790,8 +779,8 @@ function renderRequired(kind) {
   const k = reqKinds[kind], box = $(k.box);
   if (!box) return;
   if (k.error) {
-    box.innerHTML = `<h2>${k.title}</h2><p class="error">${new RegExp(`${k.table}|does not exist|schema cache`, "i").test(k.error)
-      ? `Run migration ${k.migration} in the SQL editor, then reload this page.` : esc(k.error)}</p>`;
+    box.innerHTML = `<div class="card"><p class="error">${new RegExp(`${k.table}|does not exist|schema cache`, "i").test(k.error)
+      ? `Run migration ${k.migration} in the SQL editor, then reload this page.` : esc(k.error)}</p></div>`;
     return;
   }
   const canChange = isSafetyManager();
@@ -800,7 +789,7 @@ function renderRequired(kind) {
   if (k.store !== "all" && !stores.includes(k.store)) k.store = "all";
   const atStore = rows.filter(x => k.store === "all" || x.store === k.store);
   const notMet = atStore.filter(x => !x.st.met);
-  const shown = (k.view === "not" ? notMet : atStore)
+  const shown = (k.view === "not" ? notMet : k.view === "met" ? atStore.filter(x => x.st.met) : atStore.slice())
     .sort((a, b) => (a.st.met - b.st.met) || a.store.localeCompare(b.store) || a.name.localeCompare(b.name));
   const emails = [...new Set(notMet.map(x => ((reqRoster(x.r) || {}).email || x.r.email || "").toLowerCase()).filter(e => /@/.test(e)))];
   const { html: mailButtons } = bccButtons(emails);
@@ -812,49 +801,62 @@ function renderRequired(kind) {
       && words.every(w => `${t.first_name} ${t.last_name} ${t.store} ${t.job}`.toLowerCase().includes(w)))
     .sort((a, b) => a.last_name.localeCompare(b.last_name)).slice(0, 12) : [];
   const tone = (t) => t === "ok" ? "b-current" : t === "warn" ? "b-expiring" : "b-expired";
-  const operators = (n) => n === 1 ? "operator" : "operators";
 
-  box.innerHTML = `<h2>${k.title}</h2>
-    <p class="note" style="margin:0 0 12px">${k.intro()}</p>
-    ${reqJobsHtml(kind, canChange)}
-    ${canChange ? `<div class="fkreq-add">
-      <label for="reqSearch-${kind}">Require someone by name</label>
-      <div class="reqsearch">${icon("search", 17)}
-        <input id="reqSearch-${kind}" type="search" data-req-search placeholder="Search the People list by name, location or job" autocomplete="off" value="${esc(k.query)}"></div>
-      ${words.length ? (matches.length ? `<div class="fkreq-matches">${matches.map(t => `<button type="button" data-req-add="${esc(t.person_key)}">
-          <b>${esc(`${t.first_name} ${t.last_name}`.trim())}</b><span>${esc([t.store, (t.job || "").replace(/^\d+\s*-\s*/, "")].filter(Boolean).join(" · "))}</span>
-          <em>Require</em></button>`).join("")}</div>`
-        : `<p class="note">${tsPeople.length ? "Nobody on the People list by that name who isn't required already." : "Nobody's on the People list yet."}</p>`) : ""}
-    </div>` : `<p class="note">Only the Safety Manager adds people to this list.</p>`}
-    <div class="row" style="margin:14px 0 10px">
-      <select id="reqStore-${kind}" data-req-store style="max-width:260px;margin:0" aria-label="Location">
-        <option value="all">All locations</option>${stores.map(x => `<option${x === k.store ? " selected" : ""}>${esc(x)}</option>`).join("")}
-      </select>
+  const tile = (view, label, n, sub, colour) => cabTile(label, sxNum(n), sub,
+    { colour, data: `data-req-view="${view}"`, on: k.view === view, hot: view === "not" && n > 0 });
+  const titles = { not: k.notMet, met: k.isMet, all: "Everyone required" };
+  box.innerHTML = `<div class="sx cab-admin" style="${lit("amber")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">${k.kicker}</span>
+      <h2>${k.title}</h2>
+      <p>${k.intro()}</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:3">
+      ${tile("not", k.notMet, notMet.length, `can't do the work yet`, "red")}
+      ${tile("met", k.isMet, atStore.length - notMet.length, "good today", "green")}
+      ${tile("all", "Everyone required", atStore.length, k.store === "all" ? "at every location" : `at ${esc(k.store)}`, "slate")}
     </div>
-    <div class="chips sd-missing-toggle">
-      <button type="button" class="chip${k.view === "not" ? " on" : ""}" data-req-view="not">${k.notMet} · ${notMet.length}</button>
-      <button type="button" class="chip${k.view === "all" ? " on" : ""}" data-req-view="all">Everyone required · ${atStore.length}</button></div>
-    <p class="sd-missing-sum">${!k.rows.length ? "Nobody is on the list yet."
-      : notMet.length ? `<b>${notMet.length}</b> of ${atStore.length} required ${operators(atStore.length)} ${notMet.length === 1 ? "isn't" : "aren't"} ${k.met}.`
-      : `Every required operator${k.store === "all" ? "" : ` at ${esc(k.store)}`} is ${k.met}.`}</p>
-    ${k.view === "not" && emails.length ? `<div class="row sd-mail-row">${mailButtons}
-      <button type="button" class="ghost" data-sd-copy="${esc(emails.join("; "))}">Copy the addresses</button><span class="msg"></span></div>
-      <p class="note" style="margin:6px 0 12px">Opens a new email to the ones not ${k.met}, everyone in <b>BCC</b>.</p>` : ""}
-    ${shown.length ? `<div style="overflow-x:auto"><table class="sd-missing fkreq-table">
-      <thead><tr><th>Name</th><th>Location</th><th>Status</th><th>Why</th>${canChange ? "<th></th>" : ""}</tr></thead>
-      <tbody>${shown.map(x => `<tr>
-        <td><b>${esc(x.name)}</b><div class="note" style="font-size:12px">${x.r.auto_kind
-          ? `Required as ${reqJobOf(x.r.auto_kind).as}` : `Added by ${esc(x.r.required_by_name || "the Safety Manager")}`}${
-          x.r.required_at ? `, ${esc(fmtDate(String(x.r.required_at).slice(0, 10)))}` : ""}</div></td>
-        <td>${esc(x.store)}</td>
-        <td><span class="badge ${tone(x.st.tone)}">${esc(x.st.label)}</span>${
-          x.st.why ? `<div class="note" style="font-size:12px">${esc(x.st.why)}</div>` : ""}</td>
-        <td>${canChange ? `<input data-req-note="${esc(x.r.person_key)}" value="${esc(x.r.note || "")}" maxlength="300"
-              placeholder="${k.placeholder}" aria-label="Why ${esc(x.name)} is required" style="margin:0;min-width:160px">` : esc(x.r.note || "—")}</td>
-        ${canChange ? `<td style="text-align:right">${x.r.auto_kind
-          ? `<span class="reqjob-tag" title="On the list because of their job. Untick ${reqJobOf(x.r.auto_kind).label}, or change what their job counts as on Jobs, to take them off.">By job</span>`
-          : `<button type="button" class="ghost" data-req-remove="${esc(x.r.person_key)}">Remove</button>`}</td>` : ""}
-      </tr>`).join("")}</tbody></table></div>` : ""}`;
+    <section class="sx-panel" style="${lit(k.view === "not" ? "red" : k.view === "met" ? "green" : "slate")}">
+      <header><h3>${titles[k.view]}</h3><span>${shown.length}</span></header>
+      <div class="cab-filters">
+        <select id="reqStore-${kind}" data-req-store aria-label="Location">
+          <option value="all">All locations</option>${stores.map(x => `<option${x === k.store ? " selected" : ""}>${esc(x)}</option>`).join("")}
+        </select>
+        ${k.view === "not" && emails.length ? `<span class="row sd-mail-row">${mailButtons}
+          <button type="button" class="ghost" data-sd-copy="${esc(emails.join("; "))}">Copy the addresses</button><span class="msg" role="status"></span></span>` : ""}
+      </div>
+      ${shown.length ? `<div class="lc-scroll grows"><table class="lc-table fkreq-table">
+        <thead><tr><th>Name</th><th>Location</th><th>Status</th><th>Why</th>${canChange ? "<th></th>" : ""}</tr></thead>
+        <tbody>${shown.map(x => `<tr>
+          <td><b>${esc(x.name)}</b><small>${x.r.auto_kind
+            ? `Required as ${reqJobOf(x.r.auto_kind).as}` : `Added by ${esc(x.r.required_by_name || "the Safety Manager")}`}${
+            x.r.required_at ? `, ${esc(fmtDate(String(x.r.required_at).slice(0, 10)))}` : ""}</small></td>
+          <td>${esc(x.store)}</td>
+          <td><span class="badge ${tone(x.st.tone)}">${esc(x.st.label)}</span>${x.st.why ? `<small>${esc(x.st.why)}</small>` : ""}</td>
+          <td>${canChange ? `<input type="text" data-req-note="${esc(x.r.person_key)}" value="${esc(x.r.note || "")}" maxlength="300"
+                placeholder="${k.placeholder}" aria-label="Why ${esc(x.name)} is required">` : esc(x.r.note || "—")}</td>
+          ${canChange ? `<td>${x.r.auto_kind
+            ? `<span class="reqjob-tag" title="On the list because of their job. Untick ${reqJobOf(x.r.auto_kind).label}, or change what their job counts as on Jobs, to take them off.">By job</span>`
+            : `<button type="button" class="pdf" data-req-remove="${esc(x.r.person_key)}">Remove</button>`}</td>` : ""}
+        </tr>`).join("")}</tbody></table></div>`
+      : `<p class="sx-empty${k.rows.length && k.view === "not" ? " sx-clear" : ""}">${!k.rows.length ? "Nobody is on the list yet. Require them by job or by name, below."
+        : k.view === "not" ? `${icon("checkCircle", 18)} Everyone required${k.store === "all" ? "" : ` at ${esc(k.store)}`} is ${k.met}.` : "Nobody here."}</p>`}
+    </section>
+    <section class="sx-panel" style="${lit("amber")}">
+      <header><h3>Who has to be ${k.met}</h3></header>
+      ${canChange ? "" : `<p class="note">Only the Safety Manager changes this.</p>`}
+      ${reqJobsHtml(kind, canChange)}
+      ${canChange ? `<h4 class="sub"><label for="reqSearch-${kind}">By name</label></h4>
+      <div class="fkreq-add">
+        <div class="reqsearch">${icon("search", 17)}
+          <input id="reqSearch-${kind}" type="search" data-req-search placeholder="Search the People list by name, location or job" autocomplete="off" value="${esc(k.query)}"></div>
+        ${words.length ? (matches.length ? `<div class="fkreq-matches">${matches.map(t => `<button type="button" data-req-add="${esc(t.person_key)}">
+            <b>${esc(`${t.first_name} ${t.last_name}`.trim())}</b><span>${esc([t.store, (t.job || "").replace(/^\d+\s*-\s*/, "")].filter(Boolean).join(" · "))}</span>
+            <em>Require</em></button>`).join("")}</div>`
+          : `<p class="note">${tsPeople.length ? "Nobody on the People list by that name who isn't required already." : "Nobody's on the People list yet."}</p>`) : ""}
+      </div>` : ""}
+    </section>
+  </div>`;
 }
 
 // Each list's card says which it is, so one set of handlers serves both.
@@ -940,3 +942,48 @@ $("admin").addEventListener("click", async (event) => {
     renderRequired(kind); renderSafetyNavCounts();
   }
 });
+
+// The two lists work alike, so their help does too.
+const reqHelp = (kind) => {
+  const lift = kind === "forklift", k = reqKinds[kind];
+  return [
+    ["Why keep a list", [
+      `${lift ? "The other forklift pages start from cards" : "The other crane pages start from the course"}. Someone who does the work and never had ${lift ? "one" : "it"} would show up nowhere. Here they're at the top.`,
+      `Being on the list doesn't make anyone ${k.met}. ${lift ? "Only a driving test does." : "Only passing the course does."}`]],
+    ["By job", [
+      "Tick a job and everyone who has it is required, now and whenever someone new gets it. Someone who changes to another job comes off by themselves.",
+      `What counts as a technician, a parts person or a salesperson is set on ${cabGoto("jobs", "Admin, Jobs")}.`,
+      "Untick it and only the people it put there come off."]],
+    ["By name", [
+      "For anyone else who does the work: a manager who loads trucks, a driver. Search, press <b>Require</b>, and say why if you like.",
+      "Remove takes them off again. Their records stay as they are."]],
+    ["Where someone stands", [
+      `${lift ? "Their newest forklift card decides it, less any that's been removed." : "The course on their training record decides it, less any qualification that's been removed."} It's worked out each time the page opens.`,
+      lift ? "Someone who has passed the course shows the day their driving test is due by." : "<b>Days left</b> shows for the last 60 days."]],
+    ["Who else sees it", [
+      `Anyone here who isn't ${k.met} is at the top of their ${cabGoto("locationoverview", "Location Dashboard")}, in red, for their location's admin.`,
+      "Only the Safety Manager changes the list."]]
+  ];
+};
+HOW_IT_WORKS.fkrequired = () => reqHelp("forklift");
+HOW_IT_WORKS.crrequired = () => reqHelp("crane");
+
+HOW_IT_WORKS.safetyoverview = () => [
+  ["What's here", [
+    "How safety stands across every location, worked out from what's already kept each time the page opens.",
+    "The line at the top counts everything that needs you. Every tile and every row opens the page behind it."]],
+  ["Needs attention", [
+    "Work down it. Each line goes by itself once it's dealt with.",
+    `${[companyHas("safety_reports") && "Reports to approve and follow-ups asked for", "lift plans waiting", companyHas("forklift_certification") && "forklift cards and driving tests",
+      companyHas("crane_qualification") && "required crane operators", companyHas("safety_desk") && "this month's Safety Brief"].filter(Boolean).join(", ")}.`]],
+  companyHas("safety_reports") && ["Safety Reports", [
+    "More near misses sent in is usually good news: people are telling you before someone's hurt. Watch for a location that sends none.",
+    `Approve them on ${cabGoto("safetyreports", "Reports")}. Until then nobody else can read them.`]],
+  ["The monthly report", [
+    "The PDF at the top is one month for a meeting or for leadership: the figures, who hasn't done what, and every report in full.",
+    "It names who sent each report, so it's marked confidential. Think about who it goes to."]],
+  ["Keeping it right", [
+    companyHas("forklift_certification") && `Someone who drives a forklift with no card only shows if they're on ${cabGoto("fkrequired", "Required Forklift Operators")}.`,
+    companyHas("crane_qualification") && `The same goes for cranes, on ${cabGoto("crrequired", "Required Crane Operators")}.`,
+    `For everything on file for one person, use ${cabGoto("safetyrecords", "Safety Records")}.`]]
+];

@@ -163,18 +163,6 @@ function renderJobs() {
         </tr>`).join("")}</tbody>
       </table></div>`}
     </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Technicians</dt><dd>Counted by the dealer metric, Training Status, the Location Dashboard and the reports. A title
-          set to <b>Technician</b> counts, whatever its words; one set to anything else doesn't, even with Technician in it.</dd></div>
-        <div><dt>Parts and sales</dt><dd>Picked out on the reports (the <b>Parts</b> and <b>Sales</b> ticks), the Safety Manager's
-          Required by job boxes and In-Person Training's averages, on the web page and in the app.</dd></div>
-        <div><dt>A new title</dt><dd>Arrives with someone new, a bulk upload or the Microsoft sync, guessed from its words. It shows
-          under <b>Not set yet</b> until someone sets it.</dd></div>
-        <div><dt>Skills</dt><dd>Keeps its own list of who's on each Skill Stack, added by location admins. This page doesn't change it.</dd></div>
-      </dl>
-    </section>
   </div>`;
 }
 
@@ -223,3 +211,22 @@ document.addEventListener("input", (e) => {
   const box = $("jobsSearch");
   if (box) { box.focus(); box.setSelectionRange(at, at); }
 });
+
+HOW_IT_WORKS.jobs = () => [
+  ["What it decides", [
+    `Who's a technician, who's in parts and who's in sales, for every page that asks.${companyHas("agco") ? " Technicians are who AGCO's dealer metric counts." : ""}`,
+    "It goes by job title, so everyone with the same title counts the same."]],
+  ["Setting one", [
+    "Pick what a title counts as and it's saved at once. Everyone with that title is counted again straight away, in the app and on this page.",
+    "A title set to <b>Technician</b> counts whatever its words are. One set to anything else doesn't, even with Technician in it."]],
+  ["A new title", [
+    "It arrives with someone new, and is guessed from its words: Technician first, then Parts, then Sales. Anything else is Everyone else.",
+    "It waits under <b>Not set yet</b> until someone picks. A guess counts in the meantime, so this is worth a look after a lot of new people.",
+    "<b>Use the guess</b> takes your pick away and goes back to the words."]],
+  ["Where it shows", [
+    "Training Status, the Location Dashboard, the Training dashboard's reports, and Programs narrowed by job.",
+    `The Safety Manager's <b>Required by job</b> boxes, for who has to be ${[companyHas("forklift_certification") && "forklift certified", companyHas("crane_qualification") && "crane qualified"].filter(Boolean).join(" or ") || "certified"}.`]],
+  ["What it leaves alone", [
+    `${cabGoto("skillsadmin", "Skills")} keeps its own list of who's on each Skill Stack. Changing a title here doesn't add anyone or take them off.`,
+    "Titles themselves come from the People list. Fix a misspelled one there."]]
+];

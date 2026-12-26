@@ -334,3 +334,22 @@ document.addEventListener("click", async (event) => {
     window.scrollTo(0, y);
   }
 });
+
+HOW_IT_WORKS.grades = () => [
+  ["Why grade", [
+    "It's what puts a class on people's training records. Until it's completed here, nobody who took it has any credit for it.",
+    "A class shows here once it has started. <b>To grade</b> has the oldest first."]],
+  ["Grading", [
+    "For each person: <b>Attended</b> or <b>No-show</b>, then <b>Passed</b> or <b>Not passed</b>. A score is optional. Click a choice again to clear it.",
+    "The two buttons at the top fill in everyone at once. Then change the few that were different.",
+    "<b>Add someone who came</b> is for a walk-in. Someone on the waitlist who came moves onto the roster when you mark them attended."]],
+  ["Save, then complete", [
+    "<b>Save</b> keeps what you've marked, to finish later.",
+    `<b>Complete class</b> is open once everyone is graded. It gives everyone who passed the course, with the class's hours${companyHas("agco") ? " and AGCO setting" : ""}, and tells each person their result.`]],
+  ["Changing a grade later", [
+    "Open the class under Completed and change it. The credit follows: not passed or no-show takes it off their record, and passed puts it back."]],
+  ["What else it does", [
+    (companyHas("crane_qualification") || companyHas("forklift_certification")) && `Passing a course that counts for it ${[companyHas("crane_qualification") && "qualifies someone for crane work", companyHas("forklift_certification") && "opens the forklift driving test"].filter(Boolean).join(", or ")}, at once.`,
+    companyHas("agco") && `AGCO's development map isn't ticked from here. Do that on ${cabGoto("agco", "AGCO Development")}.`,
+    `Only the Training Manager grades. A class that was never on the schedule goes through ${cabGoto("givecredit", "Give Credit")} instead.`]]
+];

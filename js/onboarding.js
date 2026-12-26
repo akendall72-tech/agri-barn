@@ -866,3 +866,38 @@ document.addEventListener("input", (event) => {
   const list = event.target.closest(".sx-panel").querySelector("[data-ob-done]");
   if (list) obRedrawList(list);
 });
+
+HOW_IT_WORKS.onboarding = () => [
+  ["Tracks and items", [
+    "A track is a checklist for one kind of new hire: technicians, say, or parts. Its name and the line under it are what the people on it see.",
+    "Each item has a title, and can have a description, a day it's due and someone to ask. <b>Due within</b> counts from the person's start date, and 0 is their first day.",
+    "The contact comes from the People list, so their name, job and email stay right by themselves. One who has left is flagged for you to replace."]],
+  ["Putting someone on", [
+    "Pick them from the People list and check the start date. They're told in the app, and see their own checklist under HR, to read only.",
+    "Someone can be on more than one track. <b>Take off</b> removes them, and their ticks with them."]],
+  ["Who ticks", [
+    "The admins of the person's location, and owners. Nobody ticks their own, unless they're an owner.",
+    `They do it under HR in the app, on the web page, or on the ${cabGoto("locationonboarding", "Location Dashboard")}. It asks first, and keeps who ticked it and when.`,
+    "Their location's admins are told on the morning an item is due, and once more the next morning if it's still open."]],
+  ["Changing a track", [
+    "A new item reaches everyone still going. Deleting one takes it off their checklists, ticks and all, and says how many first.",
+    "<b>Retire it</b> stops a track being offered and keeps the checklists. One nobody is on can be deleted."]],
+  ["Finished ones", [
+    "Ticking the last item finishes a checklist, and a copy is kept for good as it was that day. It stays when they leave, and nothing you change on the track later changes it.",
+    "They're all under <b>Completed</b>, to search or save as a PDF. To delete one made by mistake, take the person off the track first."]]
+];
+
+HOW_IT_WORKS.locationonboarding = () => [
+  ["What's here", [
+    "Everyone new at this location who's on a checklist, with how far they've got and what's next, then every checklist finished here.",
+    `Owners make the checklists and put people on them${isOwner() ? `, on ${cabGoto("onboarding", "On-boarding")}` : ". If someone new isn't here, ask one"}.`]],
+  ["Ticking items off", [
+    "Open someone and tick what's done. It asks first, so a stray click never ticks one, and keeps the day and who ticked it. A tick can be taken back.",
+    "Nobody ticks their own, unless they're an owner. The person sees theirs under HR, to read only."]],
+  ["Due and overdue", [
+    "Each item is due so many days after the start date. One that's past its day is overdue: red here, and on the location's To do.",
+    "The location's admins are told on the morning an item is due, and once more the next morning if it's still open."]],
+  ["Finished ones", [
+    "Ticking the last item finishes it, and it's kept for good as it was that day, even after they leave. Open one to download it as a PDF.",
+    "Taking back a tick on a finished one puts it back in progress."]]
+];

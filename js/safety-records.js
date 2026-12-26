@@ -197,7 +197,6 @@ function renderSafetyRecords() {
       </div>
     </section>
     <div class="srec-out" id="srecOut"></div>
-    ${srecHelpHtml()}
   </div>`;
   srecDraw();
 }
@@ -332,7 +331,7 @@ function srecLocationHtml() {
 // Each line says what the code above does (or lcCells, for the certifications):
 // change one, change the other. What a company has switched off isn't explained.
 
-function srecHelpHtml() {
+HOW_IT_WORKS.safetyrecords = () => {
   const has = { desk: companyHas("safety_desk"), reports: companyHas("safety_reports"), forklift: companyHas("forklift_certification"), crane: companyHas("crane_qualification") };
   const both = [has.forklift && "forklift", has.crane && "crane"].filter(Boolean).join(" and ");
   const and = (list) => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
@@ -388,9 +387,8 @@ function srecHelpHtml() {
       "This page keeps nothing of its own. It reads what the rest of Agri-Barn already has, so to correct something, correct it where it's kept, and this page follows.",
       "It shows what was on file when you opened Agri-Barn in this tab. If someone has just passed a brief or been certified, reload the page to see it."]]
   ].filter(Boolean);
-  return `<section class="sx-panel srec-help" style="${lit("slate")}"><header><h3>How this page works</h3></header>
-    <div class="srec-help-grid">${sections.map(([title, lines]) => `<div><h4>${title}</h4><ul>${lines.filter(Boolean).map(l => `<li>${l}</li>`).join("")}</ul></div>`).join("")}</div></section>`;
-}
+  return sections;
+};
 
 // ---- the PDF --------------------------------------------------------------------------------
 

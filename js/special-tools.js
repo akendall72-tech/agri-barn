@@ -506,6 +506,10 @@ document.addEventListener("click", async (event) => {
 
 // ---- special tools: the admin tab
 
+// The field whose editor is open, if any.
+let tfOpen = null;
+const tfInOrder = () => [...toolFields].sort((a, b) => (a.sort_order - b.sort_order) || a.label.localeCompare(b.label));
+
 function renderToolsAdmin() {
   const box = $("toolsSummary");
   if (!box) return;
@@ -513,13 +517,12 @@ function renderToolsAdmin() {
     box.innerHTML = `<p class="error">${esc(toolsError)} Run migration 0061 in the SQL editor first.</p>`;
   } else {
     const out = tools.filter(t => toolOutCount(t) > 0).length;
-    const perShop = {};
-    tools.forEach(t => { perShop[t.location_id] = (perShop[t.location_id] || 0) + 1; });
-    const shops = Object.entries(perShop)
-      .sort((a, b) => shopName(a[0]).localeCompare(shopName(b[0])))
-      .map(([id, n]) => `${esc(shopName(id))} ${n}`).join(", ");
-    box.innerHTML = `<p class="note"><b>${tools.length}</b> ${tools.length === 1 ? "tool" : "tools"}
-      · <b>${out}</b> checked out${shops ? ` · ${shops}` : ""}.</p>`;
+    const homes = new Set(tools.map(t => t.location_id)).size;
+    box.innerHTML = `<div class="sx-tiles" style="--n:3">
+      ${cabTile("Tools", sxNum(tools.length), tools.length === 1 ? "on the list" : "on the list, by part number", { colour: "steel" })}
+      ${cabTile("Checked out", sxNum(out), out ? "can't be moved or taken off until they're back" : "Everything is home", { colour: out ? "amber" : "green" })}
+      ${cabTile("Locations", sxNum(homes), homes === 1 ? "with tools of its own" : "with tools of their own", { colour: "teal" })}
+    </div>`;
   }
   renderToolFields();
 }
@@ -531,33 +534,49 @@ function renderToolFields() {
     $("newToolFieldType").innerHTML = TOOL_TYPES
       .map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
   }
-  const yesNo = (on) => `<option value="yes"${on ? " selected" : ""}>Yes</option>`
-    + `<option value="no"${on ? "" : " selected"}>No</option>`;
-  list.innerHTML = [...toolFields]
-    .sort((a, b) => (a.sort_order - b.sort_order) || a.label.localeCompare(b.label))
-    .map(f => `<div class="tool-field" data-tool-field="${esc(f.id)}">
+  const fields = tfInOrder(), asked = fields.filter(f => f.is_active).length;
+  $("toolFieldCount").textContent = `${asked} asked${fields.length > asked ? `, ${fields.length - asked} hidden` : ""}`;
+  const typeName = (f) => (TOOL_TYPES.find(([value]) => value === f.field_type) || [])[1] || f.field_type;
+  list.innerHTML = fields.length ? `<div class="lc-scroll grows"><table class="lc-table cab-list">
+    <thead><tr><th>#</th><th>Field</th><th>Type</th><th>On the form</th><th></th></tr></thead>
+    <tbody>${fields.map((f, n) => {
+      const open = tfOpen === f.id;
+      return `<tr class="${f.is_active ? "" : "off"}${open ? " open" : ""}" data-tool-field="${esc(f.id)}">
+        <td>${n + 1}</td>
+        <td><b>${esc(f.label)}</b>${f.help_text ? `<small>${esc(f.help_text)}</small>` : ""}</td>
+        <td>${esc(typeName(f))}${f.field_type === "choice" ? `<small>${(f.options || []).length
+          ? esc((f.options || []).join(", ")) : "No choices yet"}</small>` : ""}</td>
+        <td>${f.is_active ? `<span class="badge b-current">${f.is_required ? "Required" : "Asked"}</span>` : `<span class="badge">Hidden</span>`}</td>
+        <td class="pl-do"><span class="cab-actions">${cabArrows("data-tf-move", f.label, n === 0, n === fields.length - 1)}${
+          cabEdit(`data-act="tool-field-edit"`, open)}</span></td>
+      </tr>${open ? `<tr class="editor"><td colspan="5">${toolFieldEditorHtml(f)}</td></tr>` : ""}`;
+    }).join("")}</tbody></table></div>`
+    : `<p class="sx-empty">No extra fields yet. Name one below and pick its type.</p>`;
+}
+
+function toolFieldEditorHtml(f) {
+  const yesNo = (on, yes, no) => `<option value="yes"${on ? " selected" : ""}>${yes}</option>`
+    + `<option value="no"${on ? "" : " selected"}>${no}</option>`;
+  return `<div data-tool-field="${esc(f.id)}">
       <div class="fields">
         <div><label>Name</label>
           <input type="text" data-tf="label" maxlength="60" value="${esc(f.label)}"></div>
         <div><label>Type</label>
           <select data-tf="field_type">${TOOL_TYPES.map(([value, label]) =>
             `<option value="${value}"${f.field_type === value ? " selected" : ""}>${label}</option>`).join("")}</select></div>
-        <div class="wide"><label>Choices, for a pick list — separated by commas</label>
+        <div class="wide"><label>Choices, for one that's picked from a list (commas between them)</label>
           <input type="text" data-tf="options" value="${esc((f.options || []).join(", "))}"></div>
-        <div class="wide"><label>Help text (optional)</label>
+        <div class="wide"><label>Help, shown under it (optional)</label>
           <input type="text" data-tf="help_text" maxlength="200" value="${esc(f.help_text || "")}"></div>
-        <div><label>Required</label><select data-tf="is_required">${yesNo(f.is_required)}</select></div>
-        <div><label>Showing</label><select data-tf="is_active">${yesNo(f.is_active)}</select></div>
-        <div><label>Order</label>
-          <input type="number" data-tf="sort_order" value="${esc(f.sort_order)}"></div>
+        <div><label>Has to be answered</label><select data-tf="is_required">${yesNo(f.is_required, "Required", "Optional")}</select></div>
+        <div><label>On the form</label><select data-tf="is_active">${yesNo(f.is_active, "Asked", "Hidden")}</select></div>
       </div>
       <div class="row">
-        <button data-act="tool-field-save">Save</button>
-        <button class="ghost" data-act="tool-field-delete">Delete</button>
+        <button data-act="tool-field-save">Save the field</button>
+        <button class="ghost" data-act="tool-field-delete">Delete it</button>
         <span class="msg"></span>
       </div>
-    </div>`).join("")
-    || `<p class="note">No extra fields yet. Name one below and pick its type.</p>`;
+    </div>`;
 }
 
 function toolFieldFromEditor(box) {
@@ -570,8 +589,7 @@ function toolFieldFromEditor(box) {
     options,
     help_text: get("help_text").trim(),
     is_required: get("is_required") === "yes",
-    is_active: get("is_active") === "yes",
-    sort_order: parseInt(get("sort_order"), 10) || 0
+    is_active: get("is_active") === "yes"
   };
 }
 
@@ -618,13 +636,15 @@ document.addEventListener("click", async (event) => {
     await loadTools();
     renderToolFields();
     return speak(where, row.field_type === "choice"
-      ? `Added "${row.label}", hidden for now. Type its choices, set Showing to Yes and Save.`
+      ? `Added "${row.label}", hidden for now. Edit it, type its choices, set it to Asked and save.`
       : `Added "${row.label}". It's on the app's form now.`, false);
   }
 
   const box = button.closest("[data-tool-field]");
   const field = toolFields.find(f => f.id === box.dataset.toolField);
   if (!field) return;
+
+  if (act === "tool-field-edit") { tfOpen = tfOpen === field.id ? null : field.id; return renderToolFields(); }
 
   if (act === "tool-field-save") {
     const row = toolFieldFromEditor(box);
@@ -633,9 +653,11 @@ document.addEventListener("click", async (event) => {
     const { data, error } = await db.from("special_tool_fields")
       .update(row).eq("id", field.id).select();
     if (error) return speak(box, toolFieldError(error), true);
-    if (!data || !data.length) return speak(box, "Nothing changed — only an owner can change the form.", true);
+    if (!data || !data.length) return speak(box, "Nothing changed: only an owner can change the form.", true);
     Object.assign(field, data[0]);
-    return speak(box, "Saved. Phones pick it up the next time the list is opened.", false);
+    tfOpen = null;
+    renderToolFields();
+    return speak($("newToolFieldLabel").closest(".row"), `Saved "${row.label}". Phones pick it up the next time the list is opened.`, false);
   }
 
   if (act === "tool-field-delete") {
@@ -643,7 +665,7 @@ document.addEventListener("click", async (event) => {
     const ok = confirm(`Delete the field "${field.label}"?`
       + (used ? `\n\n${used} ${used === 1 ? "tool has an answer" : "tools have answers"} for it. `
         + "Those stay with the tools but are no longer shown. To stop asking and keep them, "
-        + "set Showing to No instead." : ""));
+        + "set it to Hidden instead." : ""));
     if (!ok) return;
     const { error } = await db.from("special_tool_fields").delete().eq("id", field.id);
     if (error) return speak(box, error.message, true);
@@ -651,6 +673,37 @@ document.addEventListener("click", async (event) => {
     renderToolFields();
   }
 });
+
+$("admin").addEventListener("click", async (event) => {
+  const move = event.target.closest("[data-tf-move]");
+  if (!move) return;
+  const error = await moveInOrder("special_tool_fields", tfInOrder(), move.closest("[data-tool-field]").dataset.toolField, move.dataset.tfMove);
+  if (error) return speak($("newToolFieldLabel").closest(".row"), error.message, true);
+  await loadTools();
+  renderToolFields();
+});
+
+HOW_IT_WORKS.tools = () => [
+  ["Two ways to change the list", [
+    `A tool at a time: <button type="button" class="cab-goto" data-view="tools">Special Tools</button> in the Support Center, where a location's admin looks after its own tools, adding them and checking them out to other locations, and owners look after every one.`,
+    "All at once: here. Download the list, change it in a spreadsheet, and drop it back on this page."]],
+  ["What's in the file", [
+    `Columns are found by their headings, in any order: <b>${TOOL_COLUMNS.join("</b>, <b>")}</b>, then one for each field below, headed with its name.`,
+    `<b>${TOOL_READ_ONLY.join("</b> and <b>")}</b> are in the download for you to read. They're ignored on the way back in.`,
+    "Part Number, Name, Home Location and Quantity have to be there. The home location has to be spelled as it is under Groups &amp; Locations.",
+    "Leave a field's column out and its answers stay as they are. Leave a cell empty in a column that's there, and that answer is cleared."]],
+  ["What uploading does", [
+    "<b>The file is the whole list.</b> Tools are matched by part number: one that's in the file and not here is added, one in both is updated, and one that's missing from the file is removed.",
+    "It's checked first. You see what's new, changed and removed, and nothing is saved until you press <b>Publish</b>.",
+    "One mistake, such as a location that isn't here or a part number twice, stops the lot and says which row. Fix it and drop the file again.",
+    "A tool that's checked out can't be removed, moved to another home, or have its quantity cut below what's out. Check it in first.",
+    "A tool that stays keeps its history: who had it, where and when."]],
+  ["Fields on the tool form", [
+    "Your own questions, on top of the name, part number, description, home location and quantity. A new one is on the form in the app and on this page straight away, with no app update.",
+    "The types are text, long text, a number, a date, yes or no, and one picked from a list. A list starts hidden, since it needs its choices first.",
+    "Answers are kept by field, not by its name, so renaming one keeps them. Its new name is its column's heading in the next download.",
+    "<b>Hidden</b> stops asking and keeps every answer. Deleting a field takes it off every tool for good."]]
+];
 
 // ---- special tools: download and upload
 

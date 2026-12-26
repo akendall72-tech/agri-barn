@@ -40,6 +40,9 @@ const rpStoreOrder = (a, b) => tsStoreLast(a) - tsStoreLast(b) || a.localeCompar
 const rpStamp = () => `Prepared ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}${
   profile && profile.full_name ? ` by ${profile.full_name}` : ""}`;
 
+// A report with nothing to show yet, or that couldn't be read.
+const rpSay = (html) => `<div class="sx cab-admin"><section class="sx-panel">${html}</section></div>`;
+
 function renderReports() {
   renderRpAgco();
   renderRpClass();
@@ -75,54 +78,59 @@ const rpCredits = (t) => (t.entries || []).map(e => `${fmtHours(e.hours)} hrs${e
 function renderRpAgco() {
   const host = $("rpAgco");
   if (!host) return;
-  if (trainingStatusError) { host.innerHTML = `<div class="card"><p class="error">${esc(trainingStatusError)}</p></div>`; return; }
+  if (trainingStatusError) { host.innerHTML = rpSay(`<p class="error">${esc(trainingStatusError)}</p>`); return; }
   const r = rpAgcoModel();
   if (!r.m.techs.length) {
-    host.innerHTML = `<div class="card"><p class="note" style="margin:0">No technicians yet. Bring everyone in on
-      Admin → People → People list, and this fills in.</p></div>`;
+    host.innerHTML = rpSay(`<p class="sx-empty">No technicians yet. Put everyone on the ${cabGoto("peoplelist", "People list")}, and this fills in.</p>`);
     return;
   }
-  const a = r.all, metGoal = a.pct >= r.goalPct;
-  const box = (label, value, sub, tone) => `<div class="rp-box${tone ? ` ${tone}` : ""}"><span>${esc(label)}</span><b>${value}</b><small>${esc(sub)}</small></div>`;
-  host.innerHTML = `<div class="card rp">
-    <div class="rp-head">
-      <div><h2>AGCO Training Hours · ${esc(r.period)}</h2>
-        <p class="note">The dealer metric: technicians with ${fmtHours(r.need)}+ AGCO hours in ${esc(r.period)}, against a goal of
-          ${r.goalPct}%. ${tsBuiltHere() ? "From the training records kept here: the history you started with, and the credits given and classes completed since."
-            : `From the credits report${tsSources && tsSources.credits && tsSources.credits.exported
-              ? ` exported ${esc(String(tsSources.credits.exported).replace(" MDT", ""))}` : ""}.`}</p></div>
-      <div class="rp-tools">
+  const a = r.all, metGoal = a.pct >= r.goalPct, one = rpAgcoStore !== "all";
+  const share = (pct) => `<td class="num ${pct >= r.goalPct ? "rp-ok" : "rp-short"}">${pct}%</td>`;
+  host.innerHTML = `<div class="sx cab-admin ytd" style="${lit("teal")}">
+    <section class="sx-hero">
+      <div class="sx-hero-text">
+        <span class="sx-kicker">Reports · ${esc(r.period)}</span>
+        <h2>AGCO training hours ${esc(r.period)}</h2>
+        <p>AGCO's dealer metric${one ? ` at ${esc(rpAgcoStore)}` : ""}: the share of technicians with ${fmtHours(r.need)} or more AGCO
+          training hours, against a goal of ${r.goalPct}%.${tsBuiltHere() || !tsSources || !tsSources.credits || !tsSources.credits.exported ? ""
+            : ` From the credits report exported ${esc(String(tsSources.credits.exported).replace(" MDT", ""))}.`}</p>
+      </div>
+      <div class="ytd-tools">
         <select id="rpAgcoStore" aria-label="Location"><option value="all">Whole company</option>${r.stores.map(s =>
           `<option${s === rpAgcoStore ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
         <button type="button" class="pdf" data-rp="agco-pdf">${icon("doc", 15)}PDF</button>
         <button type="button" class="pdf" data-rp="agco-xlsx">${icon("doc", 15)}Excel</button>
       </div>
+    </section>
+    <div class="sx-tiles" style="--n:4">
+      ${cabTile("Technicians", a.techs, one ? `at ${esc(rpAgcoStore)}` : "across the company", { colour: "slate" })}
+      ${cabTile(`${fmtHours(r.need)}+ hours`, `${a.pct}<small>%</small>`, `${a.met} of ${a.techs}`, { colour: metGoal ? "green" : "red" })}
+      ${cabTile("Goal", `${r.goalPct}<small>%</small>`, metGoal ? "Met" : `${r.short} more ${r.short === 1 ? "technician" : "technicians"} needed`, { colour: metGoal ? "green" : "amber" })}
+      ${cabTile("Average", `${fmtHours(a.avg)}<small>hrs</small>`, `${fmtHours(a.hours)} hours in all`, { colour: "teal" })}
     </div>
-    <div class="rp-boxes">
-      ${box("Technicians", a.techs, rpAgcoStore === "all" ? "across the company" : `at ${rpAgcoStore}`)}
-      ${box(`${fmtHours(r.need)}+ hours`, `${a.pct}%`, `${a.met} of ${a.techs}`, metGoal ? "ok" : "short")}
-      ${box("Goal", `${r.goalPct}%`, metGoal ? "Met" : `${r.short} more ${r.short === 1 ? "technician" : "technicians"} needed`, metGoal ? "ok" : "")}
-      ${box("Average", `${fmtHours(a.avg)} hrs`, `${fmtHours(a.hours)} hours in all`)}
-    </div>
-    ${rpAgcoStore === "all" ? `<h3 class="rp-sub">By location</h3>
-    <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Location</th><th class="num">Technicians</th><th class="num">${fmtHours(r.need)}+ hours</th><th class="num">Percent</th>
-        <th class="num">Still needed</th><th class="num">Average hrs</th><th class="num">Total hrs</th></tr></thead>
-      <tbody>${r.byStore.map(s => `<tr><td><b>${esc(s.store)}</b></td><td class="num">${s.techs}</td><td class="num">${s.met}</td>
-        <td class="num ${s.pct >= r.goalPct ? "ok" : "short"}">${s.pct}%</td><td class="num">${Math.max(0, s.goalCount - s.met)}</td>
-        <td class="num">${fmtHours(s.avg)}</td><td class="num">${fmtHours(s.hours)}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><td>Whole company</td><td class="num">${a.techs}</td><td class="num">${a.met}</td>
-        <td class="num ${metGoal ? "ok" : "short"}">${a.pct}%</td><td class="num">${r.short}</td><td class="num">${fmtHours(a.avg)}</td>
-        <td class="num">${fmtHours(a.hours)}</td></tr></tfoot>
-    </table></div>` : ""}
-    <h3 class="rp-sub">Technicians <span>${a.techs}</span></h3>
-    <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Name</th><th>Location</th><th>Job</th><th class="num">AGCO hrs</th><th>Status</th><th>Credits</th></tr></thead>
-      <tbody>${r.techs.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.store)}</td><td class="note">${esc(rpJob(t))}</td>
-        <td class="num">${t.hours === null ? "—" : fmtHours(t.hours)}</td>
-        <td class="${t.met ? "ok" : "short"}">${esc(rpStatus(t, r.need))}</td>
-        <td class="rp-credits">${rpCredits(t).map(c => `<span>${esc(c)}</span>`).join("") || `<span class="note">—</span>`}</td></tr>`).join("")}</tbody>
-    </table></div>
+    ${one ? "" : `<section class="sx-panel" style="${lit("slate")}">
+      <header><h3>By location</h3><span>${r.byStore.length} ${r.byStore.length === 1 ? "location" : "locations"}</span></header>
+      <div class="lc-scroll"><table class="lc-table ytd-table">
+        <thead><tr><th>Location</th><th class="num">Technicians</th><th class="num">${fmtHours(r.need)}+ hours</th><th class="num">Percent</th>
+          <th class="num">Still needed</th><th class="num">Average hrs</th><th class="num">Total hrs</th></tr></thead>
+        <tbody>${r.byStore.map(s => `<tr><td class="lc-who"><b>${esc(s.store)}</b></td><td class="num">${s.techs}</td><td class="num">${s.met}</td>
+          ${share(s.pct)}<td class="num">${Math.max(0, s.goalCount - s.met)}</td>
+          <td class="num">${fmtHours(s.avg)}</td><td class="num">${fmtHours(s.hours)}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><td>Whole company</td><td class="num">${a.techs}</td><td class="num">${a.met}</td>
+          ${share(a.pct)}<td class="num">${r.short}</td><td class="num">${fmtHours(a.avg)}</td>
+          <td class="num">${fmtHours(a.hours)}</td></tr></tfoot>
+      </table></div>
+    </section>`}
+    <section class="sx-panel" style="${lit("teal")}">
+      <header><h3>Technicians</h3><span>${a.techs}, by location</span></header>
+      <div class="lc-scroll"><table class="lc-table ytd-table">
+        <thead><tr><th>Name</th><th>Location</th><th class="num">AGCO hrs</th><th>Status</th><th>Credits</th></tr></thead>
+        <tbody>${r.techs.map(t => `<tr><td class="lc-who"><b>${esc(t.name)}</b><small>${esc(rpJob(t))}</small></td><td>${esc(t.store)}</td>
+          <td class="num">${t.hours === null ? "—" : fmtHours(t.hours)}</td>
+          <td class="${t.met ? "rp-ok" : "rp-short"}">${esc(rpStatus(t, r.need))}</td>
+          <td class="rp-credits">${rpCredits(t).map(c => `<span>${esc(c)}</span>`).join("") || `<span class="lc-none">—</span>`}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </section>
   </div>`;
 }
 
@@ -268,22 +276,24 @@ function rpShowSentence(r) {
 function renderRpClass() {
   const host = $("rpClass");
   if (!host) return;
-  if (trainingStatusError) { host.innerHTML = `<div class="card"><p class="error">${esc(trainingStatusError)}</p></div>`; return; }
+  if (trainingStatusError) { host.innerHTML = rpSay(`<p class="error">${esc(trainingStatusError)}</p>`); return; }
   const m = tsModel(), courses = crCourses(m);
   if (!courses.length) {
-    host.innerHTML = `<div class="card"><p class="note" style="margin:0">No classes on anyone's record yet.</p></div>`;
+    host.innerHTML = rpSay(`<p class="sx-empty">No classes on anyone's record yet.</p>`);
     return;
   }
   rpClass.picked = rpClass.picked.filter(c => courses.some(x => x.name === c));
   if (!host.querySelector(".rp-class-layout")) {
-    host.innerHTML = `<div class="rp-class-layout">
-      <div class="card rp-picker">
-        <h2>Classes</h2>
-        <input type="text" class="search" id="rpClassSearch" placeholder="Search classes…" aria-label="Search classes" autocomplete="off">
-        <p class="note rp-picker-count" id="rpClassCount"></p>
-        <div id="rpClassList" class="rp-class-list"></div>
+    host.innerHTML = `<div class="sx cab-admin ytd" style="${lit("teal")}">
+      <section class="sx-hero" id="rpClassHero"></section>
+      <div class="rp-class-layout">
+        <section class="sx-panel rp-picker" style="${lit("slate")}">
+          <header><h3>Classes</h3><span id="rpClassCount"></span></header>
+          <input type="search" id="rpClassSearch" placeholder="Search classes" aria-label="Search classes" autocomplete="off">
+          <div id="rpClassList" class="rp-class-list"></div>
+        </section>
+        <div id="rpClassReport" class="rp-class-report"></div>
       </div>
-      <div id="rpClassReport"></div>
     </div>`;
   }
   $("rpClassSearch").value = rpClass.search;
@@ -296,10 +306,10 @@ function rpDrawClassList(courses = crCourses(tsModel())) {
   if (!list) return;
   const text = rpClass.search.trim().toLowerCase();
   const found = courses.filter(c => !text || c.name.toLowerCase().includes(text));
-  $("rpClassCount").textContent = `${rpClass.picked.length} picked · ${courses.length} classes · the number is how many have ever taken it`;
+  $("rpClassCount").textContent = `${rpClass.picked.length} of ${courses.length} picked`;
   list.innerHTML = found.map(c => `<label class="rp-class${rpClass.picked.includes(c.name) ? " on" : ""}">
       <input type="checkbox" data-rp-class="${esc(c.name)}"${rpClass.picked.includes(c.name) ? " checked" : ""}>
-      <span>${esc(c.name)}</span><small>${c.count}</small></label>`).join("")
+      <span>${esc(c.name)}</span><small title="Have ever taken it">${c.count}</small></label>`).join("")
     || `<p class="note" style="margin:8px 4px">No class matches that.</p>`;
 }
 
@@ -309,8 +319,18 @@ function rpDrawClassReport() {
   const r = rpClassModel(), k = r.picked.length;
   const years = rpYears(r.m);
   if (!years.includes(r.per.year)) years.unshift(r.per.year);
-  const controls = `<div class="rp-controls">
-      <div class="chips" style="margin:0">${[["calendar", "Calendar year"], ["fiscal", "Fiscal year"]].map(([id, label]) =>
+  $("rpClassHero").innerHTML = `<div class="sx-hero-text">
+        <span class="sx-kicker">Reports · ${esc(r.per.label)}</span>
+        <h2>Who has taken what</h2>
+        <p>${k ? `${esc(r.per.range)}: ${r.pool.length} ${r.noun}${rpClass.store === "all" ? " across the company" : ` at ${esc(rpClass.store)}`}.`
+          : `Tick one or more classes. You'll see who took them in ${esc(r.per.label.toLowerCase())} (${esc(r.per.range)}), and the share of ${r.noun} who did.`}</p>
+      </div>
+      <div class="ytd-tools">
+        <button type="button" class="pdf" data-rp="class-pdf"${k ? "" : " disabled"}>${icon("doc", 15)}PDF</button>
+        <button type="button" class="pdf" data-rp="class-xlsx"${k ? "" : " disabled"}>${icon("doc", 15)}Excel</button>
+      </div>`;
+  const controls = `<div class="cab-filters">
+      <div class="chips">${[["calendar", "Calendar year"], ["fiscal", "Fiscal year"]].map(([id, label]) =>
         `<button type="button" class="chip${rpClass.kind === id ? " on" : ""}" data-rp-kind="${id}">${label}</button>`).join("")}</div>
       <select id="rpClassYear" aria-label="Year">${years.map(y => `<option value="${y}"${y === r.per.year ? " selected" : ""}>${
         rpClass.kind === "fiscal" ? `Apr ${y} – Mar ${y + 1}` : y}</option>`).join("")}</select>
@@ -319,70 +339,63 @@ function rpDrawClassReport() {
       ${jobPicksHtml("rpClass", rpClass.jobs)}
     </div>`;
   if (!k) {
-    host.innerHTML = `<div class="card rp"><h2>Class Report</h2>${controls}
-      <p class="note" style="margin:14px 0 0">Tick one or more classes on the left. The report shows who took them in
-        ${esc(r.per.label.toLowerCase())} (${esc(r.per.range)}), and the share of ${r.noun} who did.</p></div>`;
+    host.innerHTML = `<section class="sx-panel" style="${lit("teal")}"><header><h3>The year, and who's counted</h3></header>${controls}
+      <p class="sx-empty">No class ticked yet.</p></section>`;
     return;
   }
-  const box = (label, value, sub) => `<div class="rp-box"><span>${esc(label)}</span><b>${value}</b><small>${esc(sub)}</small></div>`;
-  const dateCell = (d, o) => d ? `<td class="ok">${esc(newsDate(d.completed))}</td>`
+  const people = r.noun[0].toUpperCase() + r.noun.slice(1);
+  const dateCell = (d, o) => d ? `<td class="rp-ok">${esc(newsDate(d.completed))}</td>`
     : o ? `<td class="rp-outside" title="Outside ${esc(r.per.range)}, so it isn't counted">${esc(rpOutsideText(o))}</td>`
-    : `<td class="note">—</td>`;
-  host.innerHTML = `<div class="card rp">
-    <div class="rp-head">
-      <div><h2>Class Report · ${esc(r.per.label)}</h2>
-        <p class="note">${esc(r.per.range)} · ${r.pool.length} ${r.noun}${rpClass.store === "all" ? " across the company" : ` at ${esc(rpClass.store)}`}.</p></div>
-      <div class="rp-tools">
-        <button type="button" class="pdf" data-rp="class-pdf">${icon("doc", 15)}PDF</button>
-        <button type="button" class="pdf" data-rp="class-xlsx">${icon("doc", 15)}Excel</button>
-      </div>
+    : `<td class="lc-none">—</td>`;
+  host.innerHTML = `<section class="sx-panel" style="${lit("teal")}"><header><h3>The year, and who's counted</h3></header>${controls}
+      <div class="rp-picked">${r.picked.map(c => `<span class="rp-chip">${esc(c)}<button type="button" data-rp-unpick="${esc(c)}"
+        aria-label="Take ${esc(c)} off the report">&times;</button></span>`).join("")}</div>
+    </section>
+    <div class="sx-tiles" style="--n:${k > 1 ? 4 : 3}">
+      ${cabTile(people, r.pool.length, rpClass.store === "all" ? "across the company" : `at ${esc(rpClass.store)}`, { colour: "slate" })}
+      ${cabTile(k > 1 ? "Took all" : "Took it", `${rpPct(r.allN, r.pool.length)}<small>%</small>`, `${r.allN} of ${r.pool.length}`, { colour: "green" })}
+      ${k > 1 ? cabTile("At least one", `${rpPct(r.anyN, r.pool.length)}<small>%</small>`, `${r.anyN} of ${r.pool.length}`, { colour: "teal" }) : ""}
+      ${cabTile(k > 1 ? "Took none" : "Hasn't taken it", `${rpPct(r.noneN, r.pool.length)}<small>%</small>`, `${r.noneN} of ${r.pool.length}`, { colour: "amber" })}
     </div>
-    ${controls}
-    <div class="rp-picked">${r.picked.map(c => `<span class="rp-chip">${esc(c)}<button type="button" data-rp-unpick="${esc(c)}"
-      aria-label="Take ${esc(c)} off the report">&times;</button></span>`).join("")}</div>
-    <div class="rp-boxes">
-      ${box(r.noun[0].toUpperCase() + r.noun.slice(1), r.pool.length, rpClass.store === "all" ? "across the company" : `at ${rpClass.store}`)}
-      ${box(k > 1 ? "Took all" : "Took it", rpPctText(r.allN, r.pool.length), `${r.allN} of ${r.pool.length}`)}
-      ${k > 1 ? box("Took at least one", rpPctText(r.anyN, r.pool.length), `${r.anyN} of ${r.pool.length}`) : ""}
-      ${box(k > 1 ? "Took none" : "Hasn't taken it", rpPctText(r.noneN, r.pool.length), `${r.noneN} of ${r.pool.length}`)}
-    </div>
-    <h3 class="rp-sub">By class</h3>
-    <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Class</th><th class="num">Completed</th><th class="num">Percent</th><th style="width:34%"></th>
-        <th class="num" title="Completed it, but not between ${esc(r.per.range)}">Outside the year</th></tr></thead>
-      <tbody>${r.perClass.map(c => `<tr><td><b>${esc(c.name)}</b></td><td class="num">${c.n} of ${r.pool.length}</td>
-        <td class="num">${c.pct}%</td><td><span class="rp-bar"><i style="width:${Math.min(100, c.pct)}%"></i></span></td>
-        <td class="num note">${c.outside || "—"}</td></tr>`).join("")}</tbody>
-    </table></div>
-    <h3 class="rp-sub">By location</h3>
-    <div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Location</th><th class="num">${esc(r.noun[0].toUpperCase() + r.noun.slice(1))}</th>${k > 1
-        ? `<th class="num">Took all</th><th class="num">Percent</th><th class="num">At least one</th><th class="num">Took none</th>`
-        : `<th class="num">Took it</th><th class="num">Percent</th><th class="num">Hasn't taken it</th>`}</tr></thead>
-      <tbody>${r.byStore.map(s => `<tr><td><b>${esc(s.store)}</b></td><td class="num">${s.people}</td><td class="num">${s.all}</td>
-        <td class="num">${rpPctText(s.all, s.people)}</td>${k > 1 ? `<td class="num">${s.any}</td>` : ""}<td class="num">${s.none}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><td>${rpClass.store === "all" ? "Whole company" : esc(rpClass.store)}</td><td class="num">${r.pool.length}</td>
-        <td class="num">${r.allN}</td><td class="num">${rpPctText(r.allN, r.pool.length)}</td>${k > 1 ? `<td class="num">${r.anyN}</td>` : ""}<td class="num">${r.noneN}</td></tr></tfoot>
-    </table></div>
-    <h3 class="rp-sub">${esc(rpShowLabel(k, r.show))} <span>${r.shown.length}</span></h3>
-    <div class="chips">${rpShows(k).map(([id, label]) =>
-      `<button type="button" class="chip${r.show === id ? " on" : ""}" data-rp-show="${id}">${esc(label)}</button>`).join("")}</div>
-    ${r.shown.length ? `<div class="rp-scroll"><table class="rp-table">
-      <thead><tr><th>Name</th><th>Location</th><th>Job</th>${r.picked.map(c => `<th class="rp-classcol">${esc(c)}</th>`).join("")}${
+    <section class="sx-panel" style="${lit("green")}">
+      <header><h3>By class</h3><span>${esc(r.per.range)}</span></header>
+      <div class="lc-scroll"><table class="lc-table ytd-table">
+        <thead><tr><th>Class</th><th class="num">Completed</th><th class="num">Percent</th><th style="width:30%"></th>
+          <th class="num" title="Completed it, but not between ${esc(r.per.range)}">Outside the year</th></tr></thead>
+        <tbody>${r.perClass.map(c => `<tr><td class="lc-who"><b>${esc(c.name)}</b></td><td class="num">${c.n} of ${r.pool.length}</td>
+          <td class="num">${c.pct}%</td><td><span class="rp-bar"><i style="width:${Math.min(100, c.pct)}%"></i></span></td>
+          <td class="num">${c.outside || `<span class="lc-none">—</span>`}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </section>
+    <section class="sx-panel" style="${lit("slate")}">
+      <header><h3>By location</h3><span>${r.byStore.length} ${r.byStore.length === 1 ? "location" : "locations"}</span></header>
+      <div class="lc-scroll"><table class="lc-table ytd-table">
+        <thead><tr><th>Location</th><th class="num">${esc(people)}</th>${k > 1
+          ? `<th class="num">Took all</th><th class="num">Percent</th><th class="num">At least one</th><th class="num">Took none</th>`
+          : `<th class="num">Took it</th><th class="num">Percent</th><th class="num">Hasn't taken it</th>`}</tr></thead>
+        <tbody>${r.byStore.map(s => `<tr><td class="lc-who"><b>${esc(s.store)}</b></td><td class="num">${s.people}</td><td class="num">${s.all}</td>
+          <td class="num">${rpPctText(s.all, s.people)}</td>${k > 1 ? `<td class="num">${s.any}</td>` : ""}<td class="num">${s.none}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><td>${rpClass.store === "all" ? "Whole company" : esc(rpClass.store)}</td><td class="num">${r.pool.length}</td>
+          <td class="num">${r.allN}</td><td class="num">${rpPctText(r.allN, r.pool.length)}</td>${k > 1 ? `<td class="num">${r.anyN}</td>` : ""}<td class="num">${r.noneN}</td></tr></tfoot>
+      </table></div>
+    </section>
+    <section class="sx-panel" style="${lit("teal")}">
+    <header><h3>${esc(rpShowLabel(k, r.show))}</h3><span>${r.shown.length} of ${r.pool.length}</span></header>
+    <div class="cab-filters"><div class="chips">${rpShows(k).map(([id, label]) =>
+      `<button type="button" class="chip${r.show === id ? " on" : ""}" data-rp-show="${id}">${esc(label)}</button>`).join("")}</div></div>
+    ${r.shown.length ? `<div class="lc-scroll"><table class="lc-table ytd-table">
+      <thead><tr><th>Name</th><th>Location</th>${r.picked.map(c => `<th class="rp-classcol">${esc(c)}</th>`).join("")}${
         k > 1 ? `<th class="num">Done</th>` : ""}</tr></thead>
-      <tbody>${r.shown.map(row => `<tr><td><b>${esc(row.p.name)}</b></td><td>${esc(row.p.store)}</td><td class="note">${esc(rpJob(row.p))}</td>
-        ${row.done.map((d, i) => dateCell(d, row.outside[i])).join("")}${k > 1 ? `<td class="num ${row.n === k ? "ok" : ""}">${row.n} of ${k}</td>` : ""}</tr>`).join("")}</tbody>
-    </table></div>` : `<p class="note">${!r.pool.length ? `No ${r.noun} here.`
+      <tbody>${r.shown.map(row => `<tr><td class="lc-who"><b>${esc(row.p.name)}</b><small>${esc(rpJob(row.p))}</small></td><td>${esc(row.p.store)}</td>
+        ${row.done.map((d, i) => dateCell(d, row.outside[i])).join("")}${k > 1 ? `<td class="num ${row.n === k ? "rp-ok" : ""}">${row.n} of ${k}</td>` : ""}</tr>`).join("")}</tbody>
+    </table></div>` : `<p class="sx-empty">${!r.pool.length ? `No ${r.noun} here.`
       : r.show === "none" ? `Every one of the ${r.pool.length} ${r.noun} took ${k === 1 ? "it" : "at least one"}.`
       : r.show === "short" ? `Every one of the ${r.pool.length} ${r.noun} took them all.`
       : r.anyN ? `Nobody took all ${k} of them.`
       : `Nobody completed ${k === 1 ? "this class" : "these classes"}
       in ${esc(r.per.label.toLowerCase())} (${esc(r.per.range)}).${(n => n ? ` ${n} ${n === 1 ? "person" : "people"} took ${k === 1 ? "it" : "them"}
       outside those dates; the By class table counts them. Try another year.` : "")(r.rows.filter(x => x.outside.some(Boolean)).length)}`}</p>`}
-    <p class="note" style="margin:14px 0 0">The buttons pick who's listed: who took ${k === 1 ? "the class" : "the classes"} in
-      ${esc(r.per.label.toLowerCase())} (${esc(r.per.range)}), who hasn't, or everyone. The percentages count all ${r.pool.length} ${r.noun}. A class taken outside those dates shows in
-      grey, marked Earlier or Later, and isn't counted. The PDF lists who's showing; the Excel file lists everyone, with whether they took ${k === 1 ? "it" : "them"}.</p>
-  </div>`;
+    </section>`;
 }
 
 function rpClassPdf() {
@@ -623,7 +636,7 @@ function rpYtdTiles(r) {
 function renderRpYtd() {
   const host = $("rpYtd");
   if (!host) return;
-  if (trainingStatusError) { host.innerHTML = `<div class="card"><p class="error">${esc(trainingStatusError)}</p></div>`; return; }
+  if (trainingStatusError) { host.innerHTML = rpSay(`<p class="error">${esc(trainingStatusError)}</p>`); return; }
   const r = rpYtdModel(), a = r.all, per = r.per;
   const years = rpYtdYears(r.m);
   const top = Math.max(1, ...r.months.map(x => x.hours));
@@ -878,7 +891,7 @@ function rpOutTiles(r) {
 function renderRpOut() {
   const host = $("rpOut");
   if (!host) return;
-  if (trainingStatusError) { host.innerHTML = `<div class="card"><p class="error">${esc(trainingStatusError)}</p></div>`; return; }
+  if (trainingStatusError) { host.innerHTML = rpSay(`<p class="error">${esc(trainingStatusError)}</p>`); return; }
   const r = rpOutModel(), a = r.all, years = rpOutYears(r.m), now = new Date().getFullYear();
   const top = Math.max(1, ...RP_OUT_KINDS.map(k => a.kinds[k].avgEnd || 0));
   const width = (x) => `${Math.max(0, Math.min(100, x / top * 100)).toFixed(2)}%`;
@@ -1390,7 +1403,7 @@ $("admin").addEventListener("change", (event) => {
     const name = t.dataset.rpClass;
     rpClass.picked = t.checked ? rpClass.picked.concat(rpClass.picked.includes(name) ? [] : [name]) : rpClass.picked.filter(c => c !== name);
     t.closest(".rp-class").classList.toggle("on", t.checked);
-    $("rpClassCount").textContent = $("rpClassCount").textContent.replace(/^\d+ picked/, `${rpClass.picked.length} picked`);
+    $("rpClassCount").textContent = $("rpClassCount").textContent.replace(/^\d+/, rpClass.picked.length);
     rpDrawClassReport();
   }
 });
@@ -1618,3 +1631,69 @@ function downloadCourseReportPDF() {
   }
   doc.save(`Course Report - ${course.replace(/[\\/:*?"<>|]/g, "-")}.pdf`);
 }
+
+HOW_IT_WORKS.rpagco = () => [
+  ["What it answers", [
+    `Is the company where AGCO wants it: ${tsGoalPercent()}% of technicians with ${fmtHours(tsRequiredHours())} or more AGCO training hours this year. Both numbers are set on ${cabGoto("trainingsettings", "Settings")}.`,
+    "<b>Still needed</b> is how many more technicians have to reach the hours for the goal to be met: at a location in its row, and for the company at the foot."]],
+  ["What counts", [
+    `Hours from courses that count as AGCO credit, on someone's training record this calendar year. ${cabGoto("coursecredits", "Course Credits")} says which courses do.`,
+    `Only technicians are counted: ${cabGoto("jobs", "Jobs")} says which job titles are one.`,
+    "It's always this year's. For an earlier one, pick the year on Training Status in the Training Center."]],
+  ["Reading the list", [
+    "<b>Met</b>, or how many hours short. Credits are the courses that make up the hours, with the day each was earned.",
+    `If someone's hours look wrong, start with the course. A class nobody has graded yet, on ${cabGoto("grades", "Grade Classes")}, hasn't given anyone hours.`]],
+  ["Taking it with you", [
+    "Pick a location first and the PDF and the Excel file are that location's.",
+    "The PDF is the report as it's drawn here. The Excel file has a sheet by location, one of technicians, and one of every credit, to sort and filter."]]
+];
+
+HOW_IT_WORKS.rpclass = () => [
+  ["Picking what to look at", [
+    "Tick one class, or several to see who has the whole set. The number beside a class is how many people have ever taken it.",
+    "<b>Fiscal year</b> runs from April 1 to March 31. <b>Calendar year</b> is January to December.",
+    "The ticks for technicians, parts and sales, and the location, decide who's counted. None of the three ticked is everyone."]],
+  ["What counts", [
+    "A class counts when it was completed inside the year you've picked, however it got on the record: graded, given as credit, or passed online.",
+    "One taken outside the year isn't counted, but isn't hidden either: it shows in gray beside the person, marked Earlier or Later, and By class says how many there are."]],
+  ["The list at the bottom", [
+    "The buttons pick who's in it: who took the class, who hasn't, or everyone. With several classes there's also who took all of them, and who took none.",
+    "The percentages always count everyone picked above, whoever the list is showing."]],
+  ["Taking it with you", [
+    "The PDF lists who's showing, so pick <b>Hasn't taken it</b> first for a list to chase.",
+    "The Excel file always lists everyone, with whether they took each class and when."]]
+];
+
+HOW_IT_WORKS.rpytd = () => [
+  ["What counts as in person", [
+    `Every class someone completed that was graded on ${cabGoto("grades", "Grade Classes")}, or given by hand on ${cabGoto("givecredit", "Give Credit")}. Online courses aren't here.`,
+    "It counts on the day it was completed. A class nobody has graded yet isn't here."]],
+  ["The hours", [
+    `They're the hours on the person's record, or the Course Catalog's when the record has none.`,
+    `A class with neither shows <b>None</b> and counts as 0. Give the course its hours on ${cabGoto("coursecredits", "Course Credits")} and it counts.`]],
+  ["The averages", [
+    "They count everyone in the group, with someone who took nothing as 0. So a location where half the people took a class shows half the hours each.",
+    `Technicians, parts and sales go by job title, as ${cabGoto("jobs", "Jobs")} sorts them.`,
+    "This year is compared with the same dates last year, not all of it."]],
+  ["Narrowing it", [
+    "Pick a year, and the whole company or one location. With one location picked you get its people, with what each of them took.",
+    "The PDF is this report on paper. The Excel file has it by location, by class and by person, and every completion on a line of its own."]]
+];
+
+HOW_IT_WORKS.rpout = () => [
+  ["What it answers", [
+    "Where the year will end if everyone completes what they're registered for: the hours done so far, the hours still to come, and the average each kind of job ends on.",
+    "It's a forecast. Someone who cancels, doesn't show or doesn't pass takes their hours out of it."]],
+  ["What's completed, and what's registered", [
+    "<b>Completed</b> is the same as on In-Person Training: classes graded here, and credit given by hand.",
+    `<b>Registered</b> is a seat on a class that's on the ${cabGoto("classschedule", "Class Schedule")} and ends in the year. The waitlist isn't counted, and neither is someone already graded a no-show or not passed.`,
+    "A class counts in the month it ends."]],
+  ["The hours", [
+    "A class still to come uses the hours on the class, or the course's in the catalog. One with neither counts as 0, and the page says how many there are.",
+    "The averages count everyone in the group, with someone who has nothing as 0."]],
+  ["Planning with it", [
+    "Look at next year too: it shows what's registered for its classes so far.",
+    companyHas("agco") && `For AGCO's metric, and for classes you haven't scheduled yet, use the ${cabGoto("mock", "Mock Schedule")}: it plans before anyone is registered.`,
+    "Pick one location and the list is its people: done, registered for, and where each ends the year.",
+    "The PDF is this report on paper. The Excel file has it by job, location and person, the classes still to come, and every registration."]]
+];

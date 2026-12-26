@@ -60,24 +60,45 @@ function platformBody() {
   const people = pfCompanies.reduce((n, c) => n + Number(c.active || 0), 0);
   const unsigned = pfAgreementsNote ? 0
     : pfCompanies.filter(c => !c.deactivated_at && pfAgreementState(c.id).kind !== "current").length;
-  return `
-    <div class="pf-stats">
-      <div><b>${pfCompanies.length}</b><span>${pfCompanies.length === 1 ? "company" : "companies"}</span></div>
-      <div><b>${people}</b><span>active people</span></div>
-      <div class="${pfWaiting.length ? "pf-hot" : ""}"><b>${pfWaiting.length}</b><span>${pfWaiting.length === 1 ? "account waiting" : "accounts waiting"}</span></div>
-      <div class="${unsigned ? "pf-hot" : ""}"><b>${unsigned}</b><span>${unsigned === 1 ? "agreement" : "agreements"} ending, ended or missing</span></div>
+  return `<div class="sx cab-admin" style="${lit("teal")}">
+    <div class="sx-tiles" style="--n:4">
+      ${cabTile(pfCompanies.length === 1 ? "Company" : "Companies", sxNum(pfCompanies.length), "on Agri-Barn", { colour: "teal" })}
+      ${cabTile("Active people", sxNum(people), "in all of them", { colour: "slate" })}
+      ${cabTile("Accounts waiting", sxNum(pfWaiting.length), "to be put in a company", { colour: "amber", hot: pfWaiting.length > 0 })}
+      ${cabTile("Agreements", sxNum(unsigned), "ending, ended or missing", { colour: "red", hot: unsigned > 0 })}
     </div>
     ${pfMessage ? `<p class="pf-ok">${esc(pfMessage)}</p>` : ""}
-    ${pfProblem ? `<p class="error">${esc(pfProblem)}</p>` : ""}
-    <div class="card">
-      <h2>Companies</h2>
-      <div class="pf-companies">${pfCompanies.map(pfCompanyCard).join("") || `<p class="note">None yet.</p>`}</div>
-    </div>
+    ${pfProblem ? `<p class="error" role="alert">${esc(pfProblem)}</p>` : ""}
+    <section class="sx-panel" style="${lit("teal")}">
+      <header><h3>Companies</h3><span>${pfCompanies.length}</span></header>
+      <div class="pf-companies">${pfCompanies.map(pfCompanyCard).join("") || `<p class="sx-empty">None yet.</p>`}</div>
+    </section>
     ${pfWaitingCard()}
     ${pfNewCompanyCard()}
     ${mfaCard()}
-    ${pfLogCard()}`;
+    ${pfLogCard()}
+  </div>
+  <div class="sx cab-admin how">${howPanel(PF_HOW, HELP_PAGES.platform)}</div>`;
 }
+
+const PF_HOW = [
+  ["A new company", [
+    "Make it here. Its short name is its id everywhere, so it can't change later. The name and legal name can.",
+    "Then make its first owner's account in Supabase, under Authentication, with an email at one of its domains. That puts them in it by themselves. If not, they show under <b>Accounts waiting</b>.",
+    "From there it's theirs: they set up their own locations, people and logos on Admin."]],
+  ["Opening a company as its owner", [
+    "For helping, two hours at most. You see and can change what its owners can, on the web page only.",
+    "Everything you change is logged, with why you came, and its owners read that on Admin, Company."]],
+  ["Usage agreements", [
+    "<b>Download to sign</b> makes a PDF with the Terms of Service exactly as they read today. There are no prices in it.",
+    "Add the signed copy with the day it ends. The one that ends last counts, and it turns amber 60 days before."]],
+  ["Deactivating", [
+    "Its people are signed out and see nothing: no new accounts, no join slips, no notifications. Nothing is deleted, and Reactivate puts it all back."]],
+  [INSPECT_APP_NAME, [
+    `A company that uses both can be linked by its organization's id there. ${INSPECT_APP_NAME} has to name the company back before anyone gets in.`]],
+  ["Signing in here", [
+    "It takes your password and a code from an authenticator app. Keep a second authenticator, so losing a phone doesn't lock you out."]]
+];
 
 function pfCompanyCard(c) {
   const open = pfOpen === c.id;
@@ -116,13 +137,13 @@ function pfCompanyDetail(c) {
           <input type="text" id="pfWhy-${esc(c.id)}" maxlength="300" placeholder="Why, for its owners: helping set up its locations">
           <p class="note">For two hours at most. You see and can change what its owners can, and everything you change is logged
             for them, with why you came.</p></div>
-        <button type="button" class="btn-secondary" data-pf-visit="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>Open as its owner</button>
+        <button type="button" class="ghost" data-pf-visit="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>Open as its owner</button>
       </div>
       ${pfActiveSection(c)}
       ${pfInspectSection(c)}
-      <h3>People</h3>
+      <h4 class="sub">People</h4>
       ${!people ? `<p class="note">Loading…</p>` : !people.length ? `<p class="note">Nobody yet. Place its first owner from Accounts waiting.</p>` : `
-      <div class="table-wrap"><table class="pf-table">
+      <div class="lc-scroll grows"><table class="lc-table pf-table">
         <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Location</th><th>Last in</th></tr></thead>
         <tbody>${people.map(p => `<tr class="${p.deactivated_at ? "pf-gone" : ""}">
           <td>${esc(p.full_name || "No name yet")}${p.deactivated_at ? ` <span class="badge b-none">Deactivated</span>` : ""}</td>
@@ -164,9 +185,9 @@ function pfAgreementState(id) {
 
 function pfAgreementSection(c) {
   const id = esc(c.id);
-  if (pfAgreementsNote) return `<h3>Usage agreement</h3><p class="note">${esc(pfAgreementsNote)}</p>`;
+  if (pfAgreementsNote) return `<h4 class="sub">Usage agreement</h4><p class="note">${esc(pfAgreementsNote)}</p>`;
   const rows = pfAgreements[c.id] || [], state = pfAgreementState(c.id), today = todayISO();
-  return `<h3>Usage agreement</h3>
+  return `<h4 class="sub">Usage agreement</h4>
       <p class="pf-agree-state"><span class="badge ${state.badge}">${esc(state.label)}</span>
         ${state.kind === "none" ? `<span class="note">Nothing signed on file yet.</span>`
           : state.kind !== "current" ? `<span class="note">Send the next one to sign.</span>` : ""}</p>
@@ -187,7 +208,7 @@ function pfAgreementSection(c) {
             <div><label for="pfAgEnd-${id}">Ends</label><input type="date" id="pfAgEnd-${id}" value="${esc(pfYearOn(today))}"></div>
           </div>
           <p class="note">Printed on it. Leave them empty to fill in by hand.</p>
-          <div class="pf-actions"><button type="button" class="btn-secondary" data-pf-ag-download="${id}">Download to sign</button></div>
+          <div class="pf-actions"><button type="button" class="ghost" data-pf-ag-download="${id}">Download to sign</button></div>
         </div>
         <div class="pf-agree-box">
           <b>Add the signed copy</b>
@@ -273,16 +294,16 @@ function pfInspectSection(c) {
           value="${esc(c.inspect_org || "")}" placeholder="Its id in ${esc(INSPECT_APP_NAME)}, or empty: not linked">
         <p class="note">${c.inspect_org ? "Linked." : "Not linked."} Its owners tick who may open ${esc(INSPECT_APP_NAME)} from
           Agri-Barn, on People. ${esc(INSPECT_APP_NAME)} has to name this company back (${esc(c.id)}) before anyone gets in.</p></div>
-      <button type="button" class="btn-secondary" data-pf-inspect="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>Save link</button>
+      <button type="button" class="ghost" data-pf-inspect="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>Save link</button>
     </div>`;
 }
 
 function pfWaitingCard() {
-  return `<div class="card">
-      <h2>Accounts waiting</h2>
+  return `<section class="sx-panel" style="${lit("amber")}">
+      <header><h3>Accounts waiting</h3><span>${pfWaiting.length}</span></header>
       <p class="note">Accounts that belong to no company yet: made under Supabase → Authentication → Users with an email no company
         lists. Place each in its company, as an employee, an admin or its owner. Someone already in a company can't be moved.</p>
-      ${!pfWaiting.length ? `<p class="note">None waiting.</p>` : `
+      ${!pfWaiting.length ? `<p class="sx-empty">None waiting.</p>` : `
       <div class="pf-waiting">${pfWaiting.map(p => `<div class="pf-wait">
           <span class="pf-wait-who"><b>${esc(p.full_name || p.email || "An account")}</b><small>${esc(p.email || "")} · made ${esc(pfWhen(p.created_at))}</small></span>
           <select id="pfTo-${esc(p.id)}" aria-label="Company for ${esc(p.email || "")}">
@@ -291,12 +312,12 @@ function pfWaitingCard() {
             <option value="employee">Employee</option><option value="admin">Admin</option><option value="owner">Owner</option></select>
           <button type="button" data-pf-place="${esc(p.id)}" ${pfBusy ? "disabled" : ""}>Place</button>
         </div>`).join("")}</div>`}
-    </div>`;
+    </section>`;
 }
 
 function pfNewCompanyCard() {
-  return `<div class="card">
-      <h2>New company</h2>
+  return `<section class="sx-panel" style="${lit("green")}">
+      <header><h3>New company</h3></header>
       <p class="note">It starts empty. Then: make its first owner's account in Supabase (Authentication → Users), with an email at one of
         its domains so it lands here, or place it from Accounts waiting as its owner. They set up its locations and people from the admin page.</p>
       <div class="pf-fields">
@@ -307,19 +328,19 @@ function pfNewCompanyCard() {
         <div><label for="pfNewDomains">Email domains</label><input type="text" id="pfNewDomains" placeholder="ridgelineag.com"></div>
       </div>
       <div class="pf-actions"><button type="button" id="pfCreate" ${pfBusy ? "disabled" : ""}>Make the company</button></div>
-    </div>`;
+    </section>`;
 }
 
 function pfLogCard() {
   const name = (id) => (pfCompanies.find(c => c.id === id) || {}).name || id || "";
   const what = pfWhat;
-  return `<div class="card">
-      <h2>What's been done here</h2>
+  return `<section class="sx-panel" style="${lit("steel")}">
+      <header><h3>What's been done here</h3></header>
       ${!pfLog.length ? `<p class="note">Nothing yet.</p>` : `
       <ul class="pf-log">${pfLog.map(l => `<li><span>${esc(what(l))}${l.company_id ? ` · <b>${esc(name(l.company_id))}</b>` : ""}</span>
         <small>${esc(new Date(l.at).toLocaleString())}${l.by_name ? ` · ${esc(l.by_name)}` : ""}</small></li>`).join("")}</ul>`}
       <p class="note">A company's owners can read what was done to their company.</p>
-    </div>`;
+    </section>`;
 }
 
 // One line of the log, in words: shared with Admin -> Company (company.js).

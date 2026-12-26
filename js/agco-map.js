@@ -305,9 +305,14 @@ function renderAgcoTechs() {
   if (!box) return;
   const levels = agcoLevelsNow();
   const techs = agcoTechs();
+  const rows = techs.map(t => agcoPersonRow(t, levels));
+  $("agcoReach").innerHTML = levels.length && techs.length ? agcoTally(rows).map((n, i) =>
+    cabTile(i ? `Level ${i}` : "Not started", sxNum(n), i ? "got this far" : "no level complete",
+      { colour: !i ? "steel" : i < 4 ? "teal" : "green" })).join("") : "";
+  $("agcoTechCount").textContent = techs.length ? `${techs.length} on the People list` : "";
   if (!levels.length || !techs.length) {
-    box.innerHTML = `<p class="note" style="margin:0">${!levels.length ? "Upload the Technical Training Catalog first."
-      : "Nobody on the People list counts as a technician yet. Technicians are who get a map."}</p>`;
+    box.innerHTML = `<p class="sx-empty">${!levels.length ? `Upload AGCO's catalog first, on ${cabGoto("agcocatalog", "AGCO Training Catalog")}.`
+      : `Nobody on the People list counts as a technician yet. Technicians are who get a map: ${cabGoto("jobs", "Jobs")} says which titles are.`}</p>`;
     return;
   }
   const open = techs.find(t => t.person_key === agcoEdit.person);
@@ -315,19 +320,15 @@ function renderAgcoTechs() {
 
   const stores = [...new Set(techs.map(t => t.store || "No store"))].sort();
   if (agcoEdit.store !== "all" && !stores.includes(agcoEdit.store)) agcoEdit.store = "all";
-  const modes = `<div class="chips" style="margin-bottom:12px">${[["people", "By technician"], ["course", "By course"]].map(([id, label]) =>
+  const modes = `<div class="chips">${[["people", "By technician"], ["course", "By course"]].map(([id, label]) =>
     `<button type="button" class="chip${agcoEdit.mode === id ? " on" : ""}" data-agco-mode="${id}">${label}</button>`).join("")}</div>`;
-  if (agcoEdit.mode === "course") { box.innerHTML = modes + agcoCourseViewHtml(levels, techs, stores); return; }
+  if (agcoEdit.mode === "course") { box.innerHTML = agcoCourseViewHtml(levels, techs, stores, modes); return; }
   const q = agcoEdit.query.toLowerCase();
   const shown = techs.filter(t => (agcoEdit.store === "all" || (t.store || "No store") === agcoEdit.store)
     && (!q || agcoName(t).toLowerCase().includes(q)));
-  const rows = techs.map(t => agcoPersonRow(t, levels));
-  box.innerHTML = modes + `<p class="note" style="margin:0 0 10px">${techs.length} technicians. Furthest level reached:
-      ${agcoTally(rows).map((n, i) => `${i ? `Level ${i}` : "not started"} ${n}`).join(", ")}.</p>
-    <div class="row" style="margin-bottom:10px">
-      <input class="search" id="agcoEditSearch" placeholder="Search technicians" value="${esc(agcoEdit.query)}" autocomplete="off"
-             aria-label="Search technicians" style="flex:1;max-width:none">
-      ${agcoShopSelect(stores)}
+  box.innerHTML = `<div class="cab-filters">${modes}${agcoShopSelect(stores)}
+      <input id="agcoEditSearch" type="search" placeholder="Search technicians" value="${esc(agcoEdit.query)}" autocomplete="off"
+             aria-label="Search technicians">
     </div>
     <div class="agco-edit-list">${shown.map(t => {
       const row = rows[techs.indexOf(t)];
@@ -358,7 +359,7 @@ function agcoEditorHtml(tech, levels) {
       return `<fieldset class="agco-level-edit">
         <legend><span class="agco-edit-sign ${s.state}">${l.level}</span><b>${esc(l.name)}</b>
           <span class="note">${esc(agcoRuleText(l.level, l.courses.length))} · ${s.state === "done" ? "complete"
-            : s.state === "missing" ? "required — a higher level is complete" : `${s.have} of ${s.need}`}</span></legend>
+            : s.state === "missing" ? "required: a higher level is complete" : `${s.have} of ${s.need}`}</span></legend>
         ${l.courses.map(c => {
           const key = agcoCourseKey(c), mark = marks.get(key);
           return `<label class="check agco-course"><input type="checkbox" data-agco-mark="${esc(key)}" data-level="${l.level}"${
@@ -372,11 +373,11 @@ function agcoEditorHtml(tech, levels) {
 
 // By course: every course with how many have it ticked, then one course with
 // who has it and who doesn't — ticked from there, for everyone at a class.
-const agcoShopSelect = (stores) => `<select id="agcoEditStore" style="width:auto;margin:0" aria-label="Location">${
+const agcoShopSelect = (stores) => `<select id="agcoEditStore" aria-label="Location">${
   ["all", ...stores].map(s => `<option value="${esc(s)}"${agcoEdit.store === s ? " selected" : ""}>${
     s === "all" ? "All locations" : esc(s)}</option>`).join("")}</select>`;
 
-function agcoCourseViewHtml(levels, techs, stores) {
+function agcoCourseViewHtml(levels, techs, stores, modes) {
   const onRoster = new Set(techs.map(t => t.person_key));
   const ticks = (key) => agcoMarks.filter(m => m.course_key === key && onRoster.has(m.person_key));
   const all = levels.flatMap(l => l.courses.map(c => ({ level: l.level, title: c.title, key: agcoCourseKey(c), added: !!c.added })));
@@ -388,12 +389,12 @@ function agcoCourseViewHtml(levels, techs, stores) {
   const list = all.filter(c => !q || c.title.toLowerCase().includes(q) || c.key.toLowerCase().includes(q));
   if (agcoEdit.courseSort === "most") list.sort((a, b) => count.get(b.key) - count.get(a.key) || a.level - b.level);
   if (agcoEdit.courseSort === "fewest") list.sort((a, b) => count.get(a.key) - count.get(b.key) || a.level - b.level);
-  return `<div class="row" style="margin-bottom:10px">
-      <input class="search" id="agcoCourseSearch" placeholder="Find a course by name or code" value="${esc(agcoEdit.courseQuery)}"
-             autocomplete="off" aria-label="Find a course" style="flex:1;max-width:none">
-      <select id="agcoCourseSort" style="width:auto;margin:0" aria-label="Sort courses">${[["level", "By level"],
+  return `<div class="cab-filters">${modes}
+      <select id="agcoCourseSort" aria-label="Sort courses">${[["level", "By level"],
         ["most", "Most ticked first"], ["fewest", "Fewest ticked first"]].map(([v, label]) =>
         `<option value="${v}"${agcoEdit.courseSort === v ? " selected" : ""}>${label}</option>`).join("")}</select>
+      <input id="agcoCourseSearch" type="search" placeholder="Find a course by name or code" value="${esc(agcoEdit.courseQuery)}"
+             autocomplete="off" aria-label="Find a course">
     </div>
     <div class="agco-edit-list">${list.map(c => {
       const n = count.get(c.key);
@@ -421,8 +422,8 @@ function agcoCourseDetailHtml(course, techs, ticks, stores) {
       ${inShop.length} technicians${agcoEdit.store === "all" ? "" : ` at ${esc(agcoEdit.store)}`}. ${agcoCanTick()
       ? "Tick everyone who has completed it; each tick saves, and their map changes with it."
       : `Only the Training Manager${agcoTrainingManager() ? ` (${esc(agcoTrainingManager())})` : ""} can tick courses.`}</p>
-    <div class="row" style="margin-bottom:10px">
-      <div class="chips" style="margin:0">${[["all", "Everyone", inShop.length], ["has", "Has it", yes.length],
+    <div class="cab-filters">
+      <div class="chips">${[["all", "Everyone", inShop.length], ["has", "Has it", yes.length],
         ["not", "Hasn't", no.length]].map(([id, label, n]) => `<button type="button" class="chip${agcoEdit.show === id ? " on" : ""}"
         data-agco-show="${id}">${label} · ${n}</button>`).join("")}</div>
       ${agcoShopSelect(stores)}
@@ -542,7 +543,7 @@ $("admin").addEventListener("click", async (event) => {
   const { data, error } = await db.from("agco_catalog")
     .upsert({ id: "current", rules: { ...agcoRules(), 5: rule } }, { onConflict: "company_id,id" }).select("rules");
   if (error) { button.disabled = false; return speak(card, error.message, true); }
-  if (!data || !data.length) { button.disabled = false; return speak(card, "Not saved — only an owner can change this.", true); }
+  if (!data || !data.length) { button.disabled = false; return speak(card, "Not saved: only an owner can change this.", true); }
   if (agcoCatalog) agcoCatalog.rules = data[0].rules; else agcoCatalog = { levels: [], rules: data[0].rules };
   const problem = agcoPending ? null : await agcoRebuild();
   button.disabled = false;
@@ -563,7 +564,7 @@ function renderAgcoBales() {
       <label for="agcoBale${i}">${esc(agcoCourseName(c.title) || c.title)}</label>
       <input id="agcoBale${i}" type="text" maxlength="16" data-agco-bale="${esc(agcoCourseKey(c))}"
              placeholder="${esc(agcoBaleAuto(c.title))}" value="${esc(bales[agcoCourseKey(c)] || "")}" autocomplete="off">
-    </div>`).join("") : `<p class="note" style="margin:0">Upload the Technical Training Catalog first.</p>`;
+    </div>`).join("") : `<p class="sx-empty">Upload AGCO's catalog first.</p>`;
 }
 
 $("admin").addEventListener("click", async (event) => {
@@ -581,7 +582,7 @@ $("admin").addEventListener("click", async (event) => {
   const { data, error } = await db.from("agco_catalog")
     .upsert({ id: "current", rules: { ...agcoRules(), bales } }, { onConflict: "company_id,id" }).select("rules");
   if (error) { button.disabled = false; return speak(card, error.message, true); }
-  if (!data || !data.length) { button.disabled = false; return speak(card, "Not saved — only an owner can change this.", true); }
+  if (!data || !data.length) { button.disabled = false; return speak(card, "Not saved: only an owner can change this.", true); }
   if (agcoCatalog) agcoCatalog.rules = data[0].rules; else agcoCatalog = { levels: [], rules: data[0].rules };
   const problem = agcoPending ? null : await agcoRebuild();
   button.disabled = false;
@@ -596,16 +597,17 @@ function renderAgcoAdded() {
   const box = $("agcoAdded");
   if (!box) return;
   const added = agcoAdded().slice().sort((a, b) => a.level - b.level || a.title.localeCompare(b.title));
-  box.innerHTML = added.length ? `<div class="agco-added">${added.map(c => {
+  box.innerHTML = added.length ? `<div class="lc-scroll"><table class="lc-table cab-list">
+    <thead><tr><th>Level</th><th>Course</th><th>Ticked for</th><th></th></tr></thead><tbody>${added.map(c => {
       const key = agcoCourseKey(c);
       const ticked = agcoMarks.filter(m => m.course_key === key).length;
-      return `<div class="agco-added-row" data-agco-added="${esc(key)}">
-        <span class="agco-edit-sign done">${c.level}</span>
-        <span><b>${esc(c.title)}</b><span class="note">${c.code ? `${esc(c.code)} · ` : ""}${ticked
-          ? `ticked for ${ticked} ${ticked === 1 ? "technician" : "technicians"}` : "not ticked for anyone yet"}</span></span>
-        <button type="button" class="ghost" data-act="agco-remove-course">Remove</button>
-      </div>`;
-    }).join("")}</div>` : `<p class="note" style="margin:0">None yet.</p>`;
+      return `<tr data-agco-added="${esc(key)}">
+        <td><span class="agco-edit-sign done">${c.level}</span></td>
+        <td><b>${esc(c.title)}</b>${c.code ? `<small>${esc(c.code)}</small>` : ""}</td>
+        <td>${ticked ? `${ticked} ${ticked === 1 ? "technician" : "technicians"}` : "Nobody yet"}</td>
+        <td class="pl-do"><button type="button" class="pdf" data-act="agco-remove-course">Remove</button></td>
+      </tr>`;
+    }).join("")}</tbody></table></div>` : `<p class="sx-empty">None yet.</p>`;
 }
 
 // Saves the added courses, then re-works every map, since a level's courses changed.
@@ -616,7 +618,7 @@ async function agcoSaveAdded(list, where) {
     return speak(where, /added_courses/i.test(error.message)
       ? "Run migration 0076_agco_added_courses.sql in the SQL editor first." : error.message, true);
   }
-  if (!data || !data.length) return speak(where, "Not saved — only an owner can change the catalog.", true);
+  if (!data || !data.length) return speak(where, "Not saved: only an owner can change the catalog.", true);
   if (agcoCatalog) agcoCatalog.added_courses = data[0].added_courses;
   else agcoCatalog = { levels: [], added_courses: data[0].added_courses };
   const problem = agcoPending ? null : await agcoRebuild();
@@ -648,7 +650,7 @@ $("admin").addEventListener("click", async (event) => {
   const title = $("agcoAddTitle").value.trim().replace(/\s+/g, " ");
   const code = $("agcoAddCode").value.trim().toUpperCase();
   if (!title) return say("Type the course's name, as AGCO names it.", true);
-  if (code && !AGCO_CODE.test(code)) return say("That doesn't look like an AGCO course code — leave it blank if you don't have one.", true);
+  if (code && !AGCO_CODE.test(code)) return say("That doesn't look like an AGCO course code. Leave it blank if you don't have one.", true);
   const course = { level, title, ...(code ? { code } : {}) };
   const key = agcoCourseKey(course);
   // One course, one level: the same course twice would count twice.
@@ -1029,3 +1031,29 @@ function agcoLinkCard() {
       <span class="go">Open the map &rarr;</span></span>
   </button>`;
 }
+
+HOW_IT_WORKS.agco = () => [
+  ["Ticking courses", [
+    "<b>By technician</b> shows how far everyone has got. Open one to see every course at every level, and tick what they've completed.",
+    "<b>By course</b> is quicker after a class: open the course and tick everyone who was there. It also shows who hasn't got it, by location.",
+    `Only the Training Manager${agcoTrainingManager() ? ` (${esc(agcoTrainingManager())})` : ""} ticks. Other owners see the same lists with the boxes grayed out.`,
+    "Each tick saves by itself, with who ticked it and the day, and the technician's map changes with it."]],
+  ["What the signs mean", [
+    "<b>Green</b> is a level that's complete, <b>amber</b> one they've started, <b>gray</b> one they haven't.",
+    "<b>Red</b> is a level that isn't complete under one that is: they went on without something AGCO requires.",
+    "The tiles count everyone once, by the furthest level they've reached with nothing missing on the way."]],
+  ["What completes a level", [
+    "Levels 1 and 2 take every course on them. Levels 3, 4 and 6 take any one.",
+    "Level 5 is your setting, under <b>Level rules</b>, since AGCO has changed it before. Saving it works every map out again."]],
+  ["Courses", [
+    `They come from AGCO's own catalog, uploaded on ${cabGoto("agcocatalog", "AGCO Training Catalog")}.`,
+    "<b>Courses added here</b> are for what AGCO's catalog doesn't list: the Level 3 online test-out, or a new class before AGCO adds it. A new catalog keeps them.",
+    "One added to Level 1 or 2 is one more that everyone needs, so some people's maps will go back a step.",
+    "Removing one keeps its ticks. Add it back and they count again."]],
+  ["The haystack", [
+    "Whoever completes every level gets a haystack under the flag on their map: a bale for each Level 6 course.",
+    "The labels are the words on the bales, up to 16 letters. Leave one blank and it gets one from the course's name."]],
+  ["What it doesn't touch", [
+    `These ticks aren't training hours. Classes, credit and online courses go on someone's training record by themselves, and don't tick anything here.`,
+    `Who's a technician comes from their job title: ${cabGoto("jobs", "Jobs")} says which titles count.`]]
+];

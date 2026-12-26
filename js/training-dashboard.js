@@ -354,3 +354,32 @@ document.addEventListener("keydown", (event) => {
 $("admin").addEventListener("change", (event) => {
   if (event.target.id === "txStore") { txStore = event.target.value; renderTrainingOverview(); }
 });
+
+HOW_IT_WORKS.trainingoverview = () => companyHas("agco") ? [
+  ["The number at the top", [
+    `The share of technicians with ${fmtHours(tsRequiredHours())} or more AGCO training hours this year, against AGCO's goal of ${tsGoalPercent()}%. Both are set on ${cabGoto("trainingsettings", "Settings")}.`,
+    "It works itself out from everyone's training records. There's nothing to upload."]],
+  ["The tiles", [
+    "Click one to see the people behind it, and again to put them away. Escape works too.",
+    "By location shows each location's share with the goal drawn across. Click a location to see only its people."]],
+  ["Planning", [
+    "Anyone registered for enough AGCO classes to get there this year is counted as planned already, marked <b>Registered</b>.",
+    "Tick <b>Plan</b> beside anyone who'll get there another way, such as a class at AGCO. The projection changes as you tick.",
+    "It's one plan, shared: Training Status's Planning tab and the Location Dashboard show the same ticks."]],
+  ["Below that", [
+    `Next year's plan from the ${cabGoto("mock", "Mock Schedule")}, how far everyone has got on ${cabGoto("agco", "AGCO Development")}, and each Skill Stack by level.`,
+    `Then how fresh AGCO's catalog is. An old one is flagged: upload the next on ${cabGoto("agcocatalog", "AGCO Training Catalog")}.`]],
+  ["If someone looks wrong", [
+    `Missing hours are usually a class nobody has graded (${cabGoto("grades", "Grade Classes")}), or a course that doesn't count as AGCO credit (${cabGoto("coursecredits", "Course Credits")}).`,
+    `Someone missing altogether isn't on the People list, or their job title doesn't count as a technician (${cabGoto("jobs", "Jobs")}).`]]
+] : [
+  ["What's here", [
+    "How training stands across the company: who has a training record, how many technicians have EPA 609, and each Skill Stack by level.",
+    "It reads what's already kept, so it's always current."]],
+  ["Keeping it right", [
+    `Finishing a class on ${cabGoto("grades", "Grade Classes")} puts it on everyone's record. Anything done elsewhere goes in on ${cabGoto("givecredit", "Give Credit")}.`,
+    `Who's a technician comes from their job title, on ${cabGoto("jobs", "Jobs")}.`,
+    "Someone missing altogether isn't on the People list."]],
+  ["The rest of this dashboard", [
+    "Planning has the Class Schedule. Content has the Course Catalog. Records is grading and credit. Reports are on screen, and to download."]]
+];

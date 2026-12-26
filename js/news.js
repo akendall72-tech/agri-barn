@@ -358,21 +358,6 @@ function renderNewsAdmin() {
       <div class="row cs-flash"><span class="msg" id="newsListMsg" role="status"></span></div>
       <div id="newsStories"></div>
       ${newsOlderHtml()}
-    </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Articles</dt><dd>The title, summary and picture are read from the article's page; change any of them before
-          publishing. Tapping the story opens the article on its own site.</dd></div>
-        <div><dt>Posts</dt><dd>Written here and read here and in the app. Leave a blank line between paragraphs; web
-          addresses become links.</dd></div>
-        <div><dt>Hidden</dt><dd>Faded here and seen by nobody else. <b>Show</b> puts it on News, marked new;
-          <b>Hide</b> takes it off without deleting it.</dd></div>
-        <div><dt>Phones</dt><dd>A new story shows the next time News is opened, with a count on News until it's read.</dd></div>
-        <div><dt>Pins</dt><dd>Anyone can pin a story to read later. Pins are each person's own; deleting a story takes it out
-          of them.</dd></div>
-        <div><dt>Older</dt><dd>Stories from the last 12 months are listed. <b>Show older stories</b> brings back the rest.</dd></div>
-      </dl>
     </section>`;
   drawNewsStories();
 }
@@ -774,3 +759,20 @@ $("admin").addEventListener("click", async (event) => {
 
   if (act === "news-save") return saveNews();
 });
+
+HOW_IT_WORKS.news = () => [
+  ["Two kinds of story", [
+    "<b>An article</b>: paste its link and the title, summary and picture are read from the page. Change any of them first. Clicking the story opens the article on its own site.",
+    "<b>A post</b>: written here and read here and in the app. Leave a blank line between paragraphs, and web addresses turn into links by themselves."]],
+  ["Hidden stories", [
+    "They're faded here and nobody else sees them. <b>Show</b> puts one on News, marked new. <b>Hide</b> takes one off and keeps it.",
+    "Make one hidden first if you want someone to read it over before everyone does."]],
+  ["On phones", [
+    "A new story shows the next time News is opened, with a count on News until it's read.",
+    "Anyone can pin a story to read later. Pins are their own, and nobody sees anyone else's."]],
+  ["Changing and deleting", [
+    "Edit one at any time, and everyone sees the change the next time they open News.",
+    "Delete is for good, and takes the story out of everyone's pins too. Hide is usually enough."]],
+  ["The list", [
+    "Stories from the last 12 months, and every hidden one, are under their months. <b>Show older stories</b> brings back the rest."]]
+];

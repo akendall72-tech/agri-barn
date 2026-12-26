@@ -168,7 +168,8 @@ document.addEventListener("click", (event) => {
   }
   const go = event.target.closest("[data-goto-tab]");
   if (go) {
-    const tab = document.querySelector(`#adminNav [data-tab="${go.dataset.gotoTab}"]`);
+    const tab = cabTab(go.dataset.gotoTab), nav = tab && tab.closest(".tabs");
+    if (nav && nav.classList.contains("hidden")) DASHBOARDS[nav.id].open(go.dataset.gotoTab);
     if (tab) { tab.click(); window.scrollTo(0, 0); }
   }
 });
@@ -459,3 +460,27 @@ document.addEventListener("click", async (event) => {
 });
 
 $("peopleSearch").addEventListener("input", renderPeople);
+
+HOW_IT_WORKS.people = () => [
+  ["What an account is", [
+    `Someone's sign-in, and what it lets them see. Who works here is the ${cabGoto("peoplelist", "People list")}: a join slip from there makes the account.`,
+    "The tiles filter the list, and the search finds a name, an email or a number."]],
+  ["Roles", [
+    "<b>Employee</b> sees their own records. <b>Location admin</b> sees everyone at their locations. <b>Owner</b> sees everyone, and has these dashboards.",
+    "Nobody changes their own role, and the last owner can't be made anything else, so one wrong click never locks everyone out."]],
+  ["Name and location", [
+    "People choose theirs at their first sign-in in the app, and it's locked from then on: only an owner changes them, here.",
+    "An admin's location is always an owner's to give, since whose records they see goes by it."]],
+  ["Also covers", [
+    "For an admin filling in at a location that has lost its own. They become its admin too: its lift plans, inspections, sign-offs, training, tools and join slips.",
+    "Their own location doesn't change. &times; takes it away again."]],
+  ["Designations", [
+    "<b>Training Manager</b> opens the Training dashboard, and <b>Safety Manager</b> the Safety dashboard. Only an owner can have one. Tick to give it, untick to take it away.",
+    "An owner who's made an admin or an employee loses theirs."]],
+  ["Employee #", [
+    "It's how someone's training records are found. It fills itself in from the People list by work email.",
+    "Type it only for someone who signs in with a different email from the one on the list. Nobody changes their own, and no two accounts share one."]],
+  ["Switching one off", [
+    "<b>Deactivate</b> signs someone out of the app and this page, stops their notifications and ends any access they had. Everything they did stays, with their name on it.",
+    "<b>Reactivate</b> lets them back in as they were."]]
+];

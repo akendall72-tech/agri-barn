@@ -444,6 +444,14 @@ $("view").addEventListener("click", async (event) => {
 // cranes, or both (none ticked). Rewording or deleting one never changes an
 // inspection already signed off: each keeps the items as worded that day.
 
+CHECKLISTS.crane = {
+  table: "crane_inspection_items", items: () => ciItems, keep: (rows) => { ciItems = rows; }, draw: () => renderCraneInspectionAdmin(),
+  forKey: "kinds", options: Object.entries(CI_KINDS), everyone: "Every crane",
+  item: "item", fresh: "New item", detail: "How to check it", room: 200,
+  none: "No items yet: an inspection is a sign-off and nothing more.",
+  refused: "Only the Safety Manager can change the crane inspection.", kept: "Inspections already signed off keep it."
+};
+
 function renderCraneInspectionAdmin() {
   const box = $("craneInspectionAdmin");
   if (!box) return;
@@ -452,89 +460,35 @@ function renderCraneInspectionAdmin() {
       ? "Run migration 0119_daily_crane_inspections.sql in the SQL editor, then reload this page." : esc(ciItemsError)}</p></div>`;
     return;
   }
-  const kinds = (i) => Object.entries(CI_KINDS).map(([k, t]) => `<label class="fva-kind"><input type="checkbox" data-cia-kind="${k}"${
-    (i.kinds || []).includes(k) ? " checked" : ""}> ${t}s</label>`).join("");
-  const count = (kind) => ciItems.filter(i => i.is_active && (!(i.kinds || []).length || i.kinds.includes(kind))).length;
-  box.innerHTML = `<div class="card">
-    <h2>Daily crane inspection</h2>
-    <p class="note">The short function test done on every crane before its first use each day, in the Crane Center on the app and
-      this page. Each item is answered <b>OK</b> or <b>Problem</b>; a Problem tags the crane out of service until it passes again,
-      and the location's admins and you get a push. Tick the kinds of crane an item is for, or none for both. Changes reach the app
-      and this page straight away.</p>
-    <p class="note">Right now a bridge crane is asked <b>${count("bridge")}</b> items and a service truck crane <b>${count("truck")}</b>. OSHA's
-      daily items: the controls, air and hydraulic leaks, the hook, the hoist rope or chain, the safety devices, and the upper limit
-      switch tried with no load (1910.179(j)(2) and (n)(4), 1910.180(d)(3)). Keep it short: it's done every day.</p>
-    <p class="note"><b>Showing: No</b> takes an item off the inspection and can be switched back. Rewording or deleting one never
-      changes an inspection already signed off.</p>
-    ${ciItems.length ? ciItems.map((i, n) => `<div class="role${i.is_active ? "" : " off"}" style="padding:16px${i.is_active ? "" : ";opacity:.6"}" data-cia-item="${esc(i.id)}">
-      <div class="fields">
-        <div class="wide"><label>Item</label><input type="text" data-cia="label" maxlength="80" value="${esc(i.label)}"></div>
-        <div class="wide"><label>How to check it (optional, shown under it)</label><input type="text" data-cia="detail" maxlength="200" value="${esc(i.detail || "")}"></div>
-        <div class="wide"><label>For</label><div class="fva-kinds">${kinds(i)}</div></div>
-        <div><label>Showing</label><select data-cia="is_active">
-          <option value="yes"${i.is_active ? " selected" : ""}>Yes</option><option value="no"${i.is_active ? "" : " selected"}>No</option></select></div>
-      </div>
-      <div class="row">
-        <button data-cia-act="save">Save</button>
-        <button class="ghost" data-cia-act="up"${n === 0 ? " disabled" : ""} aria-label="Move up">&uarr;</button>
-        <button class="ghost" data-cia-act="down"${n === ciItems.length - 1 ? " disabled" : ""} aria-label="Move down">&darr;</button>
-        <button class="ghost" data-cia-act="delete">Delete</button>
-        <span class="msg"></span>
-      </div>
-    </div>`).join("") : `<p class="note">No items yet: an inspection is a sign-off and nothing more.</p>`}
-    <div class="row" style="margin-top:10px"><button data-cia-act="add">Add an item</button><span class="msg" id="ciaMsg"></span></div>
+  box.innerHTML = `<div class="sx cab-admin fva" style="${lit("teal")}">
+    <section class="sx-hero"><div class="sx-hero-text">
+      <span class="sx-kicker">Equipment · Crane Inspection</span>
+      <h2>The daily crane inspection</h2>
+      <p>The short function test done on every crane before its first use each day, in the Crane Center. Each item is answered
+        <b>OK</b> or <b>Problem</b>, and a Problem tags the crane out of service until it passes again.</p>
+    </div></section>
+    <div class="sx-tiles" style="--n:2">${Object.entries(CI_KINDS).map(([k, t]) => cabTile(`${t}s`, sxNum(checklistAsked("crane", k)),
+      checklistAsked("crane", k) === 1 ? "item asked each day" : "items asked each day", { colour: "teal" })).join("")}</div>
+    ${checklistPanel("crane")}
   </div>`;
 }
 
-async function ciaReload() {
-  const { data, error } = await db.from("crane_inspection_items").select("*").order("sort_order").order("label");
-  if (!error) ciItems = data || [];
-  renderCraneInspectionAdmin();
-}
-
-$("admin").addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-cia-act]");
-  if (!button) return;
-  const act = button.dataset.ciaAct;
-  const refused = "Only the Safety Manager can change the crane inspection.";
-  if (act === "add") {
-    const { error } = await db.from("crane_inspection_items").insert({ label: "New item", is_active: false,
-      sort_order: (Math.max(0, ...ciItems.map(i => i.sort_order || 0)) + 10) });
-    if (error) return speak(button.closest(".row"), error.message.includes("row-level") ? refused : error.message, true);
-    await ciaReload();
-    return speak($("ciaMsg").closest(".row"), "Added, not showing yet. Word it, set Showing to Yes, and save.", false);
-  }
-  const box = button.closest("[data-cia-item]"), id = box.dataset.ciaItem, item = ciItems.find(i => i.id === id);
-  if (act === "delete") {
-    if (!confirm(`Delete "${item.label}" from the daily inspection? Inspections already signed off keep it. "Showing: No" can be undone; this can't.`)) return;
-    const { data, error } = await db.from("crane_inspection_items").delete().eq("id", id).select("id");
-    if (error || !(data || []).length) return speak(box, error ? error.message : `Not deleted. ${refused}`, true);
-    return ciaReload();
-  }
-  if (act === "up" || act === "down") {
-    const at = ciItems.findIndex(i => i.id === id), other = ciItems[act === "up" ? at - 1 : at + 1];
-    if (!other) return;
-    // Spaced out first, so two items never share a place.
-    const order = ciItems.map((i, n) => ({ id: i.id, sort_order: (n + 1) * 10 }));
-    const a = order[at], b = order[act === "up" ? at - 1 : at + 1];
-    [a.sort_order, b.sort_order] = [b.sort_order, a.sort_order];
-    for (const row of order) {
-      if (ciItems.find(i => i.id === row.id).sort_order === row.sort_order) continue;
-      const { error } = await db.from("crane_inspection_items").update({ sort_order: row.sort_order }).eq("id", row.id);
-      if (error) return speak(box, error.message, true);
-    }
-    return ciaReload();
-  }
-  const label = box.querySelector('[data-cia="label"]').value.trim();
-  if (!label) return speak(box, "An item needs some words.", true);
-  speak(box, "Saving…", false);
-  const { data, error } = await db.from("crane_inspection_items").update({
-    label, detail: box.querySelector('[data-cia="detail"]').value.trim(),
-    kinds: [...box.querySelectorAll("[data-cia-kind]:checked")].map(c => c.dataset.ciaKind),
-    is_active: box.querySelector('[data-cia="is_active"]').value === "yes"
-  }).eq("id", id).select("id");
-  if (error) return speak(box, error.message, true);
-  if (!(data || []).length) return speak(box, `Not saved. ${refused}`, true);
-  await ciaReload();
-  speak(document.querySelector(`[data-cia-item="${CSS.escape(id)}"]`), "Saved.", false);
-});
+HOW_IT_WORKS.craneinspection = () => [
+  ["The inspection", [
+    "Done on every crane in service before its first use each day, in the app or on this page, and signed by whoever does it.",
+    "It asks the items here, in this order. Each is <b>OK</b> or <b>Problem</b>, with a note."]],
+  ["What a Problem does", [
+    "The crane is tagged <b>out of service</b> until it passes an inspection again.",
+    `The location's admins and the Safety Manager are told at once, and it goes on the ${cabGoto("locationoverview", "Location Dashboard")}'s To do. So does a crane nobody has inspected on a weekday.`]],
+  ["Items", [
+    "Tick the kinds of crane an item is for, or none for both. The arrows set the order, and the line under an item says how to check it.",
+    "<b>Hidden</b> stops one being asked, and it can be asked again. Deleting it can't be undone.",
+    "Keep it short. It's done every day, and a long list gets ticked without looking."]],
+  ["What OSHA asks for daily", [
+    "The controls, air and hydraulic leaks, the hook, the hoist rope or chain, the safety devices, and the upper limit switch tried with no load.",
+    "That's 1910.179(j)(2) and (n)(4) for bridge cranes, and 1910.180(d)(3) for truck cranes. Hide one of those only if something else here covers it."]],
+  ["Inspections already signed off", [
+    "They keep the items as they were worded that day. Rewording or deleting one never changes them."]],
+  ["Not the yearly one", [
+    "An outside company's yearly inspection is kept on each location's cranes in the Crane Center, by its admins."]]
+];

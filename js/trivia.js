@@ -736,23 +736,10 @@ function tvAdminHomeHtml() {
 
     <section class="sx-panel" id="tvAdminCats" style="${lit("teal")}">
       <header><h3>Categories</h3><span>${tvCategories.length}</span></header>
-      <p class="note">What the questions are sorted into, shown in this order, each in its colour. One with questions can't be
+      <p class="note">What the questions are sorted into, shown in this order, each in its color. One with questions can't be
         removed: move or delete its questions first.</p>
       ${tvAdminCategoriesHtml()}
       <div class="row cs-flash"><span class="msg" role="status"></span></div>
-    </section>
-
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Games</dt><dd>Run between two dates, each with its own leaderboard. People join one to go on it; a draft
-          shows to nobody until it's <b>Published</b>.</dd></div>
-        <div><dt>Rounds</dt><dd>Drawn from the game's categories, its rules and clock. A change applies to rounds started
-          after it; rounds already played keep their scores.</dd></div>
-        <div><dt>Practice</dt><dd>Open to anyone, any time, from any category, and never on a leaderboard.</dd></div>
-        <div><dt>Questions</dt><dd>One right answer and up to three wrong ones, shuffled every time, and a "why" shown after
-          answering. A hidden one is kept but never asked.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -960,17 +947,17 @@ function tvQuestionEditorHtml(d) {
 }
 
 function tvAdminCategoriesHtml() {
-  const row = (c) => `<div class="tv-catrow" data-tv-catrow="${esc(c ? c.id : "")}" style="${lit(c ? c.accent : "slate")}">
+  const row = (c, n) => `<div class="tv-catrow" data-tv-catrow="${esc(c ? c.id : "")}" style="${lit(c ? c.accent : "slate")}">
       <input type="text" maxlength="40" data-tvc="name" value="${esc(c ? c.name : "")}" placeholder="${c ? "" : "New category"}" aria-label="Name">
       <input type="text" maxlength="200" data-tvc="description" value="${esc(c ? c.description : "")}" placeholder="What it covers" aria-label="What it covers">
-      <select data-tvc="accent" aria-label="Colour">${TV_ACCENTS.map(a => `<option value="${a}"${a === (c ? c.accent : "slate") ? " selected" : ""}>${a}</option>`).join("")}</select>
-      <input type="number" step="1" data-tvc="sort_order" value="${c ? c.sort_order : (tvCategories.length + 1) * 10}" aria-label="Order" class="tv-order">
+      <select data-tvc="accent" aria-label="Color">${TV_ACCENTS.map(a => `<option value="${a}"${a === (c ? c.accent : "slate") ? " selected" : ""}>${a}</option>`).join("")}</select>
+      ${c ? `<span class="cab-actions">${cabArrows("data-tv-cat-move", c.name, n === 0, n === tvCategories.length - 1)}</span>` : ""}
       ${c ? `<button type="button" class="pdf" data-tv-cat-save="${esc(c.id)}">Save</button>
         <button type="button" class="pdf danger" data-tv-cat-remove="${esc(c.id)}">Remove</button>`
         : `<button type="button" class="pdf" data-tv-cat-add>Add</button>`}
     </div>`;
-  return `<div class="tv-cathead"><span>Name</span><span>What it covers</span><span>Colour</span><span>Order</span></div>
-    ${tvCategories.map(row).join("")}${row(null)}`;
+  return `<div class="tv-cathead"><span>Name</span><span>What it covers</span><span>Color</span></div>
+    ${tvCategories.map((c, n) => row(c, n)).join("")}${row(null)}`;
 }
 
 // "Safety & PPE" -> "safety_ppe", kept apart from any there already.
@@ -1059,7 +1046,7 @@ $("admin").addEventListener("change", async (event) => {
 
 $("admin").addEventListener("click", async (event) => {
   const b = event.target.closest("[data-tv-act], [data-tv-edit-game], [data-tv-open-game], [data-tv-edit-q], [data-tv-tf], "
-    + "[data-tv-cat-save], [data-tv-cat-remove], [data-tv-cat-add]");
+    + "[data-tv-cat-save], [data-tv-cat-remove], [data-tv-cat-add], [data-tv-cat-move]");
   if (!b || !b.closest("#triviaAdmin")) return;
   const act = b.dataset.tvAct, card = b.closest(".sx-panel"), editor = b.closest(".tv-editor") || card;
 
@@ -1119,6 +1106,12 @@ $("admin").addEventListener("click", async (event) => {
   if (act === "save-question") return tvSaveQuestion(editor, b);
 
   if (b.dataset.tvCatSave || b.dataset.tvCatAdd !== undefined) return tvSaveCategory(b);
+  if (b.dataset.tvCatMove) {
+    const error = await moveInOrder("trivia_categories", tvCategories, b.closest("[data-tv-catrow]").dataset.tvCatrow, b.dataset.tvCatMove);
+    await loadTrivia();
+    renderTriviaAdmin();
+    return error ? speak($("tvAdminCats"), error.message, true) : undefined;
+  }
   if (b.dataset.tvCatRemove) {
     const c = tvCat(b.dataset.tvCatRemove), n = tvQuestions.filter(q => q.category_id === c.id).length;
     if (n) return speak(card, `${c.name} has ${n} ${n === 1 ? "question" : "questions"}. Move or delete ${n === 1 ? "it" : "them"} first.`, true);
@@ -1208,8 +1201,9 @@ async function tvSaveCategory(b) {
   const get = (f) => rowEl.querySelector(`[data-tvc="${f}"]`).value;
   const name = get("name").trim();
   if (!name) return speak(card, "Give the category a name.", true);
-  const row = { name, description: get("description").trim(), accent: get("accent"), sort_order: Math.round(Number(get("sort_order")) || 0) };
+  const row = { name, description: get("description").trim(), accent: get("accent") };
   const adding = b.dataset.tvCatAdd !== undefined;
+  if (adding) row.sort_order = Math.max(0, ...tvCategories.map(c => c.sort_order || 0)) + 10;
   const { error } = adding ? await db.from("trivia_categories").insert({ id: tvSlug(name), ...row })
     : await db.from("trivia_categories").update(row).eq("id", b.dataset.tvCatSave);
   if (error) return speak(card, error.message, true);
@@ -1217,3 +1211,20 @@ async function tvSaveCategory(b) {
   renderTriviaAdmin();
   speak($("tvAdminCats"), adding ? `Added ${name}.` : `Saved ${name}.`, false);
 }
+
+HOW_IT_WORKS.trivia = () => [
+  ["Games", [
+    "A game runs between two dates with a leaderboard of its own. People join one to be on it.",
+    "It's a draft, seen only by owners, until <b>Published</b> is ticked. Play a draft yourself first to try the rules.",
+    "Pick which categories it draws from. None ticked is all of them."]],
+  ["Rounds and rules", [
+    "Each round is dealt from the game's categories, with its rules and clock. The rules you can tick add to the score, take from it, or limit how many rounds count.",
+    "A change applies to rounds started after it. Rounds already played keep their scores."]],
+  ["Questions", [
+    "One right answer and up to three wrong ones, shuffled every time. The <b>why</b> shows after someone answers, so it's worth writing.",
+    "Untick <b>Active</b> to stop asking one and keep it. Each shows how often it's been asked and how many got it right: one nearly everyone misses may be worded badly."]],
+  ["Categories", [
+    "They sort the questions, each in its color, in the order here: the arrows move one up or down. One with questions in it can't be removed until they're moved or deleted."]],
+  ["Practice", [
+    "Open to anyone, any time, from any category. It never goes on a leaderboard."]]
+];

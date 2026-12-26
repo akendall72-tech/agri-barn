@@ -371,20 +371,6 @@ function fxAdminHtml(said) {
         <span class="fx-dirty" id="fxDirty">${fxDirty() ? "Not saved yet" : ""}</span>
         <span class="msg" role="status"></span>
       </div>
-    </section>
-
-    <section class="sx-panel" style="${lit("slate")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Every month</dt><dd>A new competition and a fresh leaderboard on the 1st. A month nobody set up carries on with the
-          one before's rules; its title and prize stay with their own month.</dd></div>
-        <div><dt>Scoring</dt><dd>The database scores everyone from their Apple Health totals, so the app and this page always agree.
-          Changing a month's rules rescores everyone in it straight away.</dd></div>
-        <div><dt>Locations</dt><dd>Each location's score is its average per person who joined, so a small location can beat a big one.</dd></div>
-        <div><dt>Apple Watch</dt><dd>Exercise and stand come from a Watch: those rules score nothing for someone with only a phone.</dd></div>
-        <div><dt>Privacy</dt><dd>Coworkers see someone's name, location, points and how they earned them, never their daily numbers.</dd></div>
-        <div><dt>Fair play</dt><dd>Anything typed into the Health app by hand doesn't count.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -540,3 +526,22 @@ $("admin").addEventListener("click", async (event) => {
   fxAdminSaid = { text: `Saved. ${fxMonthName(d.month)} ${d.month < fxThisMonth() ? "is rescored" : "scores"} with these rules now.` };
   renderFitnessAdmin();
 });
+
+HOW_IT_WORKS.fitness = () => [
+  ["Every month", [
+    "A new competition and a fresh leaderboard on the 1st. A month nobody has set up carries on with the rules of the month before. Its title and prize stay with their own month.",
+    "Set a month up ahead of time by picking its card."]],
+  ["The rules", [
+    "Tick the ones to play by, and say what each is worth. Some have a number of their own, like how many steps.",
+    "Exercise and stand need an Apple Watch. Those rules score nothing for someone with only a phone, so leave in some that don't need one.",
+    "The most points a day, if you set it, keeps one person from running away with it."]],
+  ["Changing them mid-month", [
+    "Nothing changes until you press <b>Save</b>. Then everyone in the month is scored again by the new rules, straight away.",
+    "It's fairest to change next month instead."]],
+  ["Scores", [
+    "They come from each phone's Apple Health, and are worked out by Agri-Barn, so the app and this page always agree.",
+    "Anything typed into the Health app by hand doesn't count.",
+    "A location's score is its average for each person who joined, so a small location can beat a big one."]],
+  ["What coworkers see", [
+    "Someone's name, location, points and how they earned them. Never their daily numbers. Nobody is in it until they join."]]
+];

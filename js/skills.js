@@ -425,19 +425,6 @@ function skListHtml() {
       ${shown.length ? `<div class="sk-stacks">${shown.map(skCardHtml).join("")}</div>`
         : `<p class="sx-empty">${skShowRetired ? "Nothing retired."
           : "No Skill Stacks yet. <b>New Skill Stack</b> makes the first: Service Technicians, Parts Counter, Sales."}</p>`}
-    </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Levels</dt><dd>One to six. Finishing every skill in a level moves someone up, and a finished level stays
-          finished, even when a skill is added to it later.</dd></div>
-        <div><dt>People</dt><dd>Location admins add people at their location in the Training Center → Skills, at the level
-          they're working on. Owners can add anyone.</dd></div>
-        <div><dt>Signing off</dt><dd>An admin for their own location, an owner for anyone, and nobody their own. Changes here
-          reach phones the next time Skills opens.</dd></div>
-        <div><dt>Retire</dt><dd>Takes a skill, or a whole stack, off everyone's screen with its sign-offs kept.
-          <b>Restore</b> brings it back.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -553,15 +540,6 @@ function skStackHtml(s) {
         <span class="msg" id="skAddMsg"></span>
       </div>
       <datalist id="skCategories">${[...new Set(f.all.map(c => c.category))].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
-    </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>Changing skills</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Adding</dt><dd>A skill added to a level never moves someone who already finished that level back down; it
-          shows on their list as added since.</dd></div>
-        <div><dt>Retire</dt><dd>Takes a skill off everyone's list, keeping who signed it off. <b>Restore</b> puts it back.</dd></div>
-        <div><dt>Order</dt><dd>The arrows set the order people see a level's skills in, under their categories.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -738,3 +716,22 @@ $("admin").addEventListener("click", async (event) => {
       ? "Retired. It's off everyone's list; who signed it off is kept." : act === "restore" ? "Restored." : "Saved.", false);
   }
 });
+
+HOW_IT_WORKS.skillsadmin = () => [
+  ["Skill Stacks", [
+    "A stack is a set of skills for one kind of job, like Service Technicians, on one to six levels. Make as many as you need.",
+    "Someone works on one level at a time. Finishing every skill on it moves them up."]],
+  ["Skills", [
+    "Open a stack to add skills to its levels. The category is the heading a skill is listed under, and the arrows set the order.",
+    "Word each one as something you can watch someone do. That's what an admin signs off."]],
+  ["People, and signing off", [
+    "Neither is done here. They're in the Training Center, under <b>Skills</b>: a location's admins add their own people and sign them off, and owners can do it for anyone.",
+    "Nobody signs off their own."]],
+  ["Adding to a level later", [
+    "A finished level stays finished. A skill added since shows on their list as added since, and doesn't move anyone back down."]],
+  ["Retire or restore", [
+    "<b>Retire</b> takes a skill, or a whole stack, off everyone's screen and keeps every sign-off. <b>Restore</b> brings it back.",
+    "Changes reach phones the next time Skills opens."]],
+  ["What it doesn't touch", [
+    `Skills aren't training hours, and don't change anyone's job. ${companyHas("agco") ? `AGCO's levels are separate, on ${cabGoto("agco", "AGCO Development")}.` : "Classes and credit go on training records by themselves."}`]]
+];

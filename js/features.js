@@ -97,3 +97,23 @@ $("admin").addEventListener("change", async (event) => {
   featSaid = { id, text: turnOn ? `${f.name} is on for everyone.` : `${f.name} is off. Nobody at ${companyName()} sees it now; nothing was deleted.` };
   renderFeaturesAdmin();
 });
+
+HOW_IT_WORKS.features = () => [
+  ["On or off, for everyone", [
+    `A switch is for everyone at ${esc(companyName())}, in the apps and on this page. It can't be on for one location and off for another.`,
+    "It's saved as you flip it. This page changes at once, and phones the next time the app's home page opens."]],
+  ["What goes when it's off", [
+    "Everything about it: its cards and pages, its tabs on the dashboards, its counts on the home page, its reminders and its phone notifications.",
+    "An old link to one of its pages opens the Center it was in.",
+    "A new program can't be made from it on Programs."]],
+  ["What stays", [
+    "<b>Nothing is deleted.</b> Every record, card, report and score is kept, and it's all there when you switch it back on.",
+    "Every Center stays, with whatever else is in it. Each switch says what's left when it's off.",
+    "What was due while it was off isn't made up. If the Safety Desk is off for a month, nobody was asked for that month's brief."]],
+  ["Extras", [
+    "These two are for some companies and not others, so they start off.",
+    "<b>AGCO dealer</b> brings AGCO's 24-hour requirement, its development map and its catalog. Leave it off if you don't sell AGCO's brands.",
+    `The <b>Apparel tab</b> needs your store's address and password first, on ${cabGoto("logins", "Shared Logins")}.`]],
+  ["Who can change it", [
+    "Owners only. If something has gone missing from the app, look here first: another owner may have switched it off."]]
+];

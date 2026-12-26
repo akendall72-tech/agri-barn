@@ -48,14 +48,14 @@ function sdsAddFiles(files) {
     if (file.size > 25 * 1048576) { skipped.push(`${file.name} (over 25 MB)`); continue; }
     sdsPending.push({ file, name: sdsNameFromFile(file.name), manufacturer: "", status: "" });
   }
-  renderSdsPending(skipped.length ? `Skipped — not a PDF, or too big: ${skipped.join(", ")}` : "");
+  renderSdsPending(skipped.length ? `Skipped, as not a PDF or too big: ${skipped.join(", ")}` : "");
 }
 
 function renderSdsPending(note = "") {
   const box = $("sdsPending");
   if (!box) return;
   if (!sdsPending.length) {
-    box.innerHTML = note ? `<p class="error" style="margin-top:12px">${esc(note)}</p>` : "";
+    box.innerHTML = note ? `<p class="error">${esc(note)}</p>` : "";
     return;
   }
 
@@ -65,35 +65,36 @@ function renderSdsPending(note = "") {
   const dupes = sdsPending.filter(p => counts[p.name.trim().toLowerCase()] > 1).length;
 
   box.innerHTML = `
-    ${note ? `<p class="error" style="margin-top:12px">${esc(note)}</p>` : ""}
-    <div class="row" style="margin:16px 0 8px">
-      <b>${sdsPending.length} ready to upload</b>
-      <span class="note">${replacing ? `${replacing} will replace an existing sheet · ` : ""}Check the names — they're what people search for.</span>
-    </div>
-    <div style="overflow-x:auto"><table>
+    ${note ? `<p class="error">${esc(note)}</p>` : ""}
+    <h4 class="sub">${sdsPending.length} ready to upload</h4>
+    <p class="note">${replacing ? `<b>${replacing}</b> will replace ${replacing === 1 ? "a sheet" : "sheets"} already here. ` : ""}Check the names: they're what people search for.</p>
+    <div class="lc-scroll grows"><table class="lc-table">
       <thead><tr><th>Product name</th><th>Manufacturer (optional)</th><th>File</th><th></th></tr></thead>
       <tbody>${sdsPending.map((p, i) => {
         const dupe = counts[p.name.trim().toLowerCase()] > 1;
         const existing = sdsExisting(p.name);
         return `<tr data-sds-pending="${i}">
-          <td><input type="text" data-sp="name" value="${esc(p.name)}" style="margin:0">
-            ${dupe ? `<div class="error" style="font-size:12px">Same name twice in this batch</div>`
-              : existing ? `<div class="note" style="font-size:12px;color:#92590A">Replaces the current sheet</div>` : ""}
-            ${p.status ? `<div class="${p.status.startsWith("✓") ? "ok" : "error"}" style="font-size:12px">${esc(p.status)}</div>` : ""}</td>
+          <td><input type="text" data-sp="name" value="${esc(p.name)}" aria-label="Product name">
+            ${dupe ? `<small class="error">Same name twice in this batch</small>`
+              : existing ? `<small class="epa-missing">Replaces the current sheet</small>` : ""}
+            ${p.status ? `<small class="${p.status.startsWith("✓") ? "ok" : "error"}">${esc(p.status)}</small>` : ""}</td>
           <td><input type="text" data-sp="manufacturer" value="${esc(p.manufacturer)}"
-            placeholder="${esc(existing && existing.manufacturer || "")}" style="margin:0"></td>
-          <td class="note" style="white-space:nowrap">${esc(p.file.name)}<br>${sdsSize(p.file.size)}</td>
+            placeholder="${esc(existing && existing.manufacturer || "")}" aria-label="Manufacturer"></td>
+          <td>${esc(p.file.name)}<small>${sdsSize(p.file.size)}</small></td>
           <td><button class="pdf" data-act="sds-unqueue" ${sdsUploading ? "disabled" : ""}>Remove</button></td>
         </tr>`;
       }).join("")}</tbody>
     </table></div>
-    <div class="row" style="margin-top:12px">
+    <div class="row cab-add">
       <button data-act="sds-upload" ${sdsUploading || dupes || sdsPending.some(p => !p.name.trim()) ? "disabled" : ""}>
         ${sdsUploading ? "Uploading…" : `Upload ${sdsPending.length} sheet${sdsPending.length === 1 ? "" : "s"}`}</button>
       <button class="ghost" data-act="sds-clear" ${sdsUploading ? "disabled" : ""}>Clear</button>
       <span class="msg" id="sdsUploadMsg"></span>
     </div>`;
 }
+
+// The sheet whose editor is open.
+let sdsOpen = null;
 
 function renderSdsAdmin() {
   const list = $("sdsList");
@@ -105,27 +106,40 @@ function renderSdsAdmin() {
     return;
   }
   const total = sdsSheets.reduce((n, s) => n + (s.file_size || 0), 0);
-  $("sdsStats").innerHTML = `<span class="stat"><b>${sdsSheets.length}</b>sheets</span>` +
-    `<span class="stat"><b>${sdsSize(total) || "0 KB"}</b>stored</span>`;
+  const newest = sdsSheets.map(s => s.updated_at).filter(Boolean).sort().pop();
+  $("sdsStats").innerHTML = cabTile("Sheets", sxNum(sdsSheets.length), "for everyone to look up", { colour: "teal" })
+    + cabTile("Last changed", newest ? esc(new Date(newest).toLocaleDateString("en-US", { month: "short", day: "numeric" })) : "Never",
+      newest ? esc(String(new Date(newest).getFullYear())) : "nothing uploaded yet", { colour: "slate" })
+    + cabTile("Stored", sdsSize(total) || "0 KB", "of the company's file storage", { colour: "steel" });
 
   const q = sdsAdminSearch.trim().toLowerCase();
   const shown = sdsSheets.filter(s => !q || `${s.name} ${s.manufacturer || ""}`.toLowerCase().includes(q));
-  list.innerHTML = shown.length ? `<div style="overflow-x:auto"><table>
-    <thead><tr><th>Product name</th><th>Manufacturer</th><th>Updated</th><th></th></tr></thead>
-    <tbody>${shown.map(s => `<tr data-sds="${esc(s.id)}">
-      <td><input type="text" data-s="name" value="${esc(s.name)}" style="margin:0"></td>
-      <td><input type="text" data-s="manufacturer" value="${esc(s.manufacturer || "")}" style="margin:0"></td>
-      <td class="note" style="white-space:nowrap">${new Date(s.updated_at).toLocaleDateString()}<br>${sdsSize(s.file_size)}</td>
-      <td style="white-space:nowrap">
-        <button class="pdf" data-act="sds-save">Save</button>
-        <button class="pdf" data-act="sds-open">Open</button>
-        <label class="pdf" style="display:inline-flex;margin:0;padding:5px 11px;border:1px solid var(--line-strong);border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink-2)">Replace PDF
-          <input type="file" accept=".pdf,application/pdf" data-act="sds-replace" class="hidden"></label>
-        <button class="pdf" data-act="sds-delete">Delete</button>
-        <div class="msg"></div>
-      </td></tr>`).join("")}</tbody></table></div>`
-    : `<p class="note">${sdsSheets.length ? "No sheets match." : "No sheets yet. Upload some above."}</p>`;
+  $("sdsCount").textContent = shown.length;
+  list.innerHTML = shown.length ? `<div class="lc-scroll grows"><table class="lc-table cab-list">
+    <thead><tr><th>Product</th><th>Manufacturer</th><th>Updated</th><th></th></tr></thead>
+    <tbody>${shown.map(s => {
+      const open = sdsOpen === s.id;
+      return `<tr data-sds="${esc(s.id)}" class="${open ? "open" : ""}">
+        <td><b>${esc(s.name)}</b></td>
+        <td>${esc(s.manufacturer || "—")}</td>
+        <td>${new Date(s.updated_at).toLocaleDateString()}<small>${sdsSize(s.file_size)}</small></td>
+        <td class="pl-do"><span class="cab-actions"><button type="button" class="pdf" data-act="sds-open">Open</button>
+          ${cabEdit(`data-act="sds-edit"`, open)}</span></td>
+      </tr>${open ? `<tr class="editor"><td colspan="4"><div data-sds="${esc(s.id)}">
+        <div class="fields">
+          <div><label for="sdsName">Product name</label><input type="text" id="sdsName" data-s="name" value="${esc(s.name)}"></div>
+          <div><label for="sdsMaker">Manufacturer (optional)</label><input type="text" id="sdsMaker" data-s="manufacturer" value="${esc(s.manufacturer || "")}"></div>
+        </div>
+        <p class="note">A newer revision? <label class="drop-pick">Replace the PDF<input type="file" accept=".pdf,application/pdf" data-act="sds-replace" class="hidden"></label>.
+          The old one is deleted.</p>
+        <div class="row"><button type="button" data-act="sds-save">Save the names</button>
+          <button type="button" class="ghost" data-act="sds-delete">Delete it</button><span class="msg" role="status"></span></div>
+      </div></td></tr>` : ""}`; }).join("")}</tbody></table></div>`
+    : `<p class="sx-empty">${sdsSheets.length ? "No sheets match." : "No sheets yet. Add some above."}</p>`;
 }
+
+// What just happened, said over the list once it's drawn again.
+const sdsSay = (text) => speak($("sdsListMsg").closest(".row"), text, false);
 
 async function sdsUploadAll() {
   sdsUploading = true;
@@ -153,7 +167,7 @@ async function sdsUploadAll() {
 
     if (result.error || !result.data || !result.data.length) {
       await db.storage.from("sds").remove([path]);
-      item.status = result.error ? result.error.message : "Not saved — only an owner can add sheets.";
+      item.status = result.error ? result.error.message : "Not saved: only an owner can add sheets.";
       failed++; continue;
     }
     // The old revision's file is no longer used by anything.
@@ -169,9 +183,9 @@ async function sdsUploadAll() {
   renderSdsAdmin();
   renderSdsPending();
   if (!sdsPending.length) {
-    $("sdsPending").innerHTML = `<p class="ok" style="margin-top:12px">Uploaded ${done} sheet${done === 1 ? "" : "s"}. Phones see them next time the list is opened.</p>`;
+    $("sdsPending").innerHTML = `<p class="ok">Uploaded ${done} sheet${done === 1 ? "" : "s"}. Phones see them next time the list is opened.</p>`;
   } else {
-    msg().textContent = `${done} uploaded, ${failed} didn't — see the reasons above.`;
+    msg().textContent = `${done} uploaded, ${failed} didn't: the reasons are above.`;
     msg().className = "msg error";
   }
 }
@@ -221,11 +235,13 @@ $("admin").addEventListener("change", async (event) => {
     .update({ file_path: path, file_size: file.size }).eq("id", sheet.id).select();
   if (error || !data || !data.length) {
     await db.storage.from("sds").remove([path]);
-    return speak(row, error ? error.message : "Not saved — only an owner can replace sheets.", true);
+    return speak(row, error ? error.message : "Not saved: only an owner can replace sheets.", true);
   }
   await db.storage.from("sds").remove([sheet.file_path]);
   await loadSds();
+  sdsOpen = null;
   renderSdsAdmin();
+  sdsSay(`${sheet.name} has the new PDF.`);
 });
 
 $("admin").addEventListener("click", async (event) => {
@@ -244,6 +260,7 @@ $("admin").addEventListener("click", async (event) => {
   const sheet = sdsSheets.find(s => s.id === row.dataset.sds);
 
   if (act === "sds-open") return openSds(sheet);
+  if (act === "sds-edit") { sdsOpen = sdsOpen === sheet.id ? null : sheet.id; return renderSdsAdmin(); }
 
   if (act === "sds-save") {
     const name = row.querySelector('[data-s="name"]').value.trim();
@@ -254,20 +271,23 @@ $("admin").addEventListener("click", async (event) => {
     const { data, error } = await db.from("safety_data_sheets")
       .update({ name, manufacturer: manufacturer || null }).eq("id", sheet.id).select();
     if (error) return speak(row, error.message, true);
-    if (!data || !data.length) return speak(row, "Nothing changed — only an owner can edit sheets.", true);
+    if (!data || !data.length) return speak(row, "Nothing changed: only an owner can edit sheets.", true);
     await loadSds();
+    sdsOpen = null;
     renderSdsAdmin();
-    return;
+    return sdsSay(`Saved ${name}.`);
   }
 
   if (act === "sds-delete") {
     if (!confirm(`Delete the safety data sheet for "${sheet.name}"? It comes off every phone.`)) return;
     const { data, error } = await db.from("safety_data_sheets").delete().eq("id", sheet.id).select();
     if (error) return speak(row, error.message, true);
-    if (!data || !data.length) return speak(row, "Nothing deleted — only an owner can delete sheets.", true);
+    if (!data || !data.length) return speak(row, "Nothing deleted: only an owner can delete sheets.", true);
     await db.storage.from("sds").remove([sheet.file_path]);
     await loadSds();
+    sdsOpen = null;
     renderSdsAdmin();
+    sdsSay(`Deleted ${sheet.name}.`);
   }
 });
 
@@ -309,3 +329,21 @@ $("view").addEventListener("click", (event) => {
   const sheet = sdsSheets.find(s => s.id === button.dataset.sdsOpen);
   if (sheet) openSds(sheet);
 });
+
+HOW_IT_WORKS.sds = () => [
+  ["What they're for", [
+    "OSHA asks for a safety data sheet for every hazardous product at work, where anyone can get to it during their shift (1910.1200(g)(8)).",
+    "Everyone finds them in the Safety Center, by the product's name or its maker."]],
+  ["Adding sheets", [
+    "Drop in as many PDFs as you like. Each is named from its file, so check the names first: use what's on the label, since that's what someone will type.",
+    "Nothing is uploaded until you press <b>Upload</b>. Two with the same name in one batch have to be told apart first."]],
+  ["A newer revision", [
+    "Upload it under the same name, or <b>Edit</b> the sheet and choose <b>Replace the PDF</b>. Either way the old one is deleted, so there's only ever one for a product."]],
+  ["Removing one", [
+    "For a product you no longer keep anywhere. It comes off everyone's phone, and it's gone for good.",
+    "OSHA has separate rules on keeping exposure records, up to 30 years. Keep a copy of the sheet if someone worked with it."]],
+  ["Without signal", [
+    "A sheet opens from the internet, so it needs a connection. For somewhere with none, print the ones that matter there."]],
+  ["Who can change them", [
+    "Owners. Everyone else can only read them."]]
+];

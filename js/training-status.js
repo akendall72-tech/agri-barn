@@ -615,6 +615,13 @@ function renderTsLive() {
   if (goalInput && document.activeElement !== goalInput) goalInput.value = tsGoalPercent();
   const hoursInput = $("tsHoursInput");
   if (hoursInput && document.activeElement !== hoursInput) hoursInput.value = tsRequiredHours();
+  const tiles = $("tsGoalTiles");
+  if (!tiles) return;
+  const m = tsModel(), met = m.techs.length && m.pct >= tsGoal();
+  tiles.innerHTML = cabTile("Technicians", sxNum(m.techs.length), "on the People list", { colour: "slate" })
+    + cabTile("Have the hours", tsPct(m.pct), `${tsRequiredHours()} or more this year`, { colour: met ? "green" : "amber" })
+    + cabTile("To the goal", met ? "Met" : sxNum(m.neededForGoal), met ? `${tsGoalPercent()}% or better`
+      : `more ${m.neededForGoal === 1 ? "technician" : "technicians"} for ${tsGoalPercent()}%`, { colour: met ? "green" : "steel" });
 }
 
 $("admin").addEventListener("click", async (event) => {
@@ -637,7 +644,7 @@ $("admin").addEventListener("click", async (event) => {
           `Change the requirement from ${before} to ${hours} hours?\n\n` +
           `It applies to every technician. ${metNow} of ${techs.length} have met it now; `
           + `${metAfter} of ${techs.length} would meet ${hours}.\n\n` +
-          `Nothing needs re-uploading — the app and this page work it out live.`)) return;
+          `Nothing needs uploading again: the app and this page work it out as they go.`)) return;
   }
 
   button.disabled = true;
@@ -646,7 +653,7 @@ $("admin").addEventListener("click", async (event) => {
     .select("goal_percent, required_hours");
   button.disabled = false;
   if (error) return speak(card, error.message, true);
-  if (!data || !data.length) return speak(card, "Not saved — only an owner can change this.", true);
+  if (!data || !data.length) return speak(card, "Not saved: only an owner can change this.", true);
   await loadTrainingStatus();
   renderTsLive();
   speak(card, `Saved. ${tsGoalPercent()}% of technicians with ${tsRequiredHours()}+ hours.`, false);
@@ -709,3 +716,19 @@ function crList(model) {
     || a.first.localeCompare(b.first);
   return { pool, taken: taken.length, shown: [...shown].sort(byShop) };
 }
+
+HOW_IT_WORKS.trainingsettings = () => [
+  ["What the two numbers are", [
+    "AGCO asks its dealers for a share of their technicians to have a number of AGCO training hours each year. Those are the two numbers here, and AGCO decides both.",
+    "<b>The hours</b> decide who has met the requirement. <b>The percent</b> decides whether the company has."]],
+  ["Where they show", [
+    `Training Status, the Training dashboard's ${cabGoto("trainingoverview", "Overview")}, the ${cabGoto("rpagco", "AGCO Training Hours")} and ${cabGoto("rpout", "Year-End Outlook")} reports, and each Location Dashboard, in the app and on this page.`,
+    "They change everywhere as soon as you save. Nothing has to be uploaded again."]],
+  ["Before it saves", [
+    "Changing the hours moves people in and out of having met it, so it asks first, and says how many have met it now and how many would.",
+    "It works on the hours already on everyone's records. Nobody's hours change."]],
+  ["What counts toward the hours", [
+    `Only courses marked as AGCO credit, on ${cabGoto("coursecredits", "Course Credits")}.`,
+    `Only technicians are counted, and ${cabGoto("jobs", "Jobs")} says which job titles are one.`,
+    `The ${cabGoto("mock", "Mock Schedule")} keeps a goal of its own for each year, so you can plan for numbers AGCO hasn't announced yet.`]]
+];

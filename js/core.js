@@ -821,6 +821,67 @@ function cabTile(label, value, sub, { colour = "slate", data = "", on = false, h
   </button>`;
 }
 
+// "How this page works", at the foot of every tab of the Admin, Training, Safety
+// and Location dashboards: what each part of the page does, who it reaches and
+// what it leaves alone. A tab's words are kept with the code they describe, in its
+// feature's file (HOW_IT_WORKS.payroll in hr.js): change one, change the other.
+// Each is a list of sections, [title, [line, line…]], in HTML; one that's false
+// is left out, for what the company has switched off. The smoke test fails a
+// tab with none.
+const HOW_IT_WORKS = {};
+// A link in those words, or a hero's, to a tab of any dashboard: just the words
+// for someone who can't open it, or with its feature switched off.
+const cabTab = (tab) => document.querySelector(`.sidebar .tabs [data-tab="${tab}"]`);
+const DASHBOARDS = {
+  adminNav: { open: () => showAdmin(), may: () => isOwner() }, trainingNav: { open: (tab) => showTraining(tab), may: () => isTrainingManager() },
+  safetyNav: { open: (tab) => showSafety(tab), may: () => isSafetyManager() }, locationNav: { open: () => showLocation(), may: () => isLocationAdmin() }
+};
+function cabGoto(tab, text) {
+  const to = cabTab(tab);
+  const may = to && DASHBOARDS[to.closest(".tabs").id].may() && !(to.dataset.feature && !companyHas(to.dataset.feature));
+  return may ? `<button type="button" class="cab-goto" data-goto-tab="${tab}">${text}</button>` : text;
+}
+function drawHowItWorks(tab) {
+  const page = $(`tab-${tab}`);
+  if (!page || !HOW_IT_WORKS[tab]) return;
+  let box = page.querySelector(":scope > .how");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "sx cab-admin how";
+    page.append(box);
+  }
+  box.innerHTML = howPanel(HOW_IT_WORKS[tab](), HELP_TABS[tab]);
+}
+// `topic` is the part of the Field Guide it's from.
+function howPanel(parts, topic) {
+  return `<section class="sx-panel" style="${lit("slate")}"><header><h3>How this page works</h3></header>
+    <div class="how-grid">${parts.filter(Boolean).map(([title, lines]) =>
+      `<div><h4 class="how-title">${title}</h4><ul>${lines.filter(Boolean).map(l => `<li>${l}</li>`).join("")}</ul></div>`).join("")}</div>
+    <p class="how-more"><a href="field-guide.html#${topic}" target="_blank" rel="noopener">This page in the Field Guide</a></p></section>`;
+}
+
+// The arrows on one line of a list kept in order, and Edit, which opens the line
+// under itself. `act` is the page's own data attribute for the arrows.
+const cabArrows = (act, name, first, last) => ["up", "down"].map(way =>
+  `<button type="button" class="ghost cab-arrow" ${act}="${way}" aria-label="Move ${esc(name)} ${way}"${
+    (way === "up" ? first : last) ? " disabled" : ""}>${way === "up" ? "&uarr;" : "&darr;"}</button>`).join("");
+const cabEdit = (data, open) => `<button type="button" class="pdf" ${data} aria-expanded="${open}">${open ? "Close" : "Edit"}</button>`;
+
+// Moves one row of a list kept by sort_order past its neighbor. `rows` is the
+// list as shown. Spaced out first, so two never share a place; only what
+// changed is saved. Answers with what went wrong, or null.
+async function moveInOrder(table, rows, id, way) {
+  const order = rows.map((r, n) => ({ id: r.id, was: r.sort_order, sort_order: (n + 1) * 10 }));
+  const at = order.findIndex(r => r.id === id), a = order[at], b = order[way === "up" ? at - 1 : at + 1];
+  if (!a || !b) return null;
+  [a.sort_order, b.sort_order] = [b.sort_order, a.sort_order];
+  for (const row of order.filter(r => r.was !== r.sort_order)) {
+    const { data, error } = await db.from(table).update({ sort_order: row.sort_order }).eq("id", row.id).select("id");
+    if (error || !(data || []).length) return error || { message: "Not moved: you can't change this list." };
+  }
+  return null;
+}
+
 // A page's name in red. Opening a page, showView turns it into the band
 // across the top; anywhere else it's a red card.
 const hero = (title, blurb) => `

@@ -207,21 +207,6 @@ function rmHomeHtml() {
           <div class="cs-list">${here.map((r, i) => rmRowHtml(r, i, here.length)).join("")}</div>` : "";
       }).join("") || `<p class="sx-empty">${all.length ? "None of them. Every reminder shows the lot."
         : "No shared reminders yet. <b>Add a reminder</b> starts the list."}</p>`}
-    </section>
-
-    <section class="sx-panel" style="${lit("slate")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Daily, weekly, monthly</dt><dd>A daily reminder starts unticked every morning, a weekly one every Monday and a monthly
-          one on the 1st. The app lists them under those three, in the order here.</dd></div>
-        <div><dt>Order</dt><dd>The arrows move a reminder up or down its list.</dd></div>
-        <div><dt>Hide</dt><dd>Takes a reminder off every phone and keeps it here, for something seasonal. <b>Show</b> puts it back.</dd></div>
-        <div><dt>Tick themselves</dt><dd>The Safety Brief's, Safety Reports' and the fleet check's can't be ticked by hand: doing the
-          thing ticks them. One whose feature is switched off on Admin → Features shows to nobody.</dd></div>
-        <div><dt>Delete</dt><dd>Gone for good, and anyone who'd hidden it on their own list loses that. Hide is undone with a click;
-          Delete isn't.</dd></div>
-        <div><dt>People's own</dt><dd>Anyone can add their own reminders in the app. They're private, so they aren't listed here.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -434,3 +419,20 @@ $("admin").addEventListener("click", async (event) => {
   const save = $("rmSaveBtn");
   if (save && rmOpen === "new") save.textContent = d.is_active ? "Add the reminder" : "Add it, not showing";
 }));
+
+HOW_IT_WORKS.reminders = () => [
+  ["What they are", [
+    "The reminders everyone at the company shares, on their list in the app. Each person ticks their own.",
+    "Anyone can add reminders of their own too. Those are private, so they aren't listed here."]],
+  ["Daily, weekly, monthly", [
+    "A daily one starts unticked every morning, a weekly one every Monday, and a monthly one on the 1st.",
+    "The app lists them under those three, in the order here. The arrows move one up or down its list."]],
+  ["Some tick themselves", [
+    `Doing the thing ticks it: ${[companyHas("safety_desk") && "the Safety Brief", companyHas("safety_reports") && "sending a Safety Report", "the weekly fleet check"].filter(Boolean).join(", ")}. Those can't be ticked by hand.`,
+    `One whose feature is switched off on ${cabGoto("features", "Features")} shows to nobody.`]],
+  ["Hide or delete", [
+    "<b>Hide</b> takes one off every phone and keeps it here, for something seasonal. <b>Show</b> puts it back.",
+    "<b>Delete</b> is for good. Anyone who had hidden it on their own list loses that too."]],
+  ["When it reaches people", [
+    "The next time they open the app with signal. A reminder made here isn't a notification by itself."]]
+];

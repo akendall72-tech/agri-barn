@@ -182,18 +182,6 @@ function renderEvents() {
         ? (eventsAll ? "Nothing in the past yet." : "Nothing in the last 12 months.")
         : "Nothing coming up. <b>Add an event</b> puts the first one on."}</p>`}
       ${older}
-    </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Times</dt><dd>Entered as the clock reads where the event is held; each phone shows them in its own zone.</dd></div>
-        <div><dt>Drafts</dt><dd>Faded here and seen only by admins, until <b>Showing in the app</b> is Yes.</dd></div>
-        <div><dt>Sign-up</dt><dd>Open lets anyone sign themselves up; private means owners add people. <b>Who's going</b>
-          is on the event's own page.</dd></div>
-        <div><dt>Classes</dt><dd>A class on the Class Schedule is here as an event, and changes with the class.</dd></div>
-        <div><dt>Delete</dt><dd>Takes an event off everyone's Event Center. Anyone who added it to their own calendar keeps
-          their copy.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -976,3 +964,18 @@ $("view").addEventListener("click", (event) => {
   const e = companyEvents.find(x => x.id === button.dataset.ics);
   if (e) downloadICS(e);
 });
+
+HOW_IT_WORKS.events = () => [
+  ["Adding one", [
+    "Give it a name, a kind, a start and an end, and the location hosting it. Enter times as the clock reads where it's held: each phone shows them in its own time zone.",
+    "<b>Showing in the app</b> set to No keeps it as a draft, faded here and seen only by admins. Yes puts it on everyone's calendar.",
+    "Copy starts a new event from an old one, for something that comes around."]],
+  ["Signing up", [
+    "<b>Open</b> lets anyone sign themselves up. <b>Private</b> means owners add people. <b>None</b> is just a date on the calendar.",
+    "<b>Who's going</b> opens the event's own list."]],
+  ["Classes", [
+    `A class on the ${cabGoto("classschedule", "Class Schedule")} shows here as an event too, marked as one. It's changed on the Class Schedule, and this follows.`]],
+  ["Changing and deleting", [
+    "A change shows the next time someone opens the Event Center.",
+    "Delete takes it off everyone's Event Center, sign-ups and all. Anyone who added it to their own phone's calendar keeps their copy."]]
+];

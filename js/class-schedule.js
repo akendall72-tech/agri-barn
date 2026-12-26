@@ -248,20 +248,6 @@ function scListHtml() {
       ${done.length ? `<div class="cs-list">${done.map(scClassHtml).join("")}</div>`
         : `<p class="sx-empty">${scOlderLoaded ? "None yet." : `None in the last ${SC_DAYS} days.`}</p>`}
       ${scOlderLoaded ? "" : showOlderHtml("classes", "Show older classes", `Showing classes that ended in the last ${SC_DAYS} days.`)}
-    </section>
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>On the schedule</dt><dd>On the company calendar and the Open Seat Report at once, where people register
-          as the class allows. If you schedule classes in another system too, put each one in one place only, or it shows twice.</dd></div>
-        <div><dt>Drafts</dt><dd>Kept here only, to finish later. <b>Put it on the schedule</b> when it's ready.</dd></div>
-        <div><dt>Changes</dt><dd>Moving a class moves it everywhere and tells the people registered; each change goes in
-          its history.</dd></div>
-        <div><dt>Cancel</dt><dd>Takes a class off the calendar and the report, and <b>Put back on the schedule</b> brings it
-          back. Delete is for one made by mistake.</dd></div>
-        <div><dt>Grades</dt><dd>Once a class starts, <b>Grade</b> on it opens Grade Classes, where it goes on everyone's
-          training record.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -461,3 +447,23 @@ document.addEventListener("click", async (event) => {
     await scReload();
   }
 });
+
+HOW_IT_WORKS.classschedule = () => [
+  ["Scheduling a class", [
+    `Pick its course from the catalog, then when, where, how many seats and who can register. The hours${companyHas("agco") ? " and AGCO credit" : ""} come from the course, and can be changed for this class.`,
+    "Only in-person courses can be scheduled. A live class over video is still a class: choose <b>Online</b> for where, and add the link when you have it.",
+    "<b>Save as draft</b> keeps it here only. <b>Put it on the schedule</b> puts it on the company calendar and the Open Seat Report at once."]],
+  ["Registering", [
+    "People register themselves on the Open Seat Report, as the class allows. From <b>Roster</b> you can register anyone, cancel anyone, and see who's waiting.",
+    "A full class puts the rest on its waitlist, first come first served. When someone cancels, or you add seats, the next person moves up and is told."]],
+  ["Changing one", [
+    "Change it here and it changes everywhere. Moving it, canceling it or putting it back tells everyone on it, and each change goes in its History."]],
+  ["Canceling", [
+    "<b>Cancel class</b> takes it off the calendar and the report, and <b>Put back on the schedule</b> undoes it.",
+    "Delete is for a draft, or one that's been canceled."]],
+  ["After it starts", [
+    `<b>Grade</b> opens it on ${cabGoto("grades", "Grade Classes")}. Nobody gets credit until it's graded there and completed.`]],
+  ["Working out a whole year", [
+    companyHas("agco") && `Use the ${cabGoto("mock", "Mock Schedule")} first. Publishing it puts its classes here, with everyone registered.`,
+    "If you schedule classes in another system too, put each one in only one place, or it shows twice."]]
+];

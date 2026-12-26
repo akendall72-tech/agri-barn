@@ -412,21 +412,6 @@ function inspFormEditorHtml(form) {
         <button type="button" data-act="insp-add-question">Add a question</button>
         <span class="msg" id="inspQuestionMsg"></span>
       </div>
-    </section>
-
-    <section class="sx-panel" style="${lit("steel")}">
-      <header><h3>How it works</h3></header>
-      <dl class="cab-rules">
-        <div><dt>Changes</dt><dd>Reach phones the next time someone opens the Inspection Center. Past inspections keep the
-          questions they were answered with, so a change never alters an old record.</dd></div>
-        <div><dt>Hidden</dt><dd>A hidden question isn't asked, and can be shown again. A hidden form leaves the Inspection Center;
-          its inspections stay here.</dd></div>
-        ${form.has_after_class ? `<div><dt>After class</dt><dd><b>Asked again</b> repeats the question after class, with the
-          before-class answer beside it. <b>Carried over</b> copies the before-class answer, for things a class doesn't change,
-          like the make and model. Photos are always taken again.</dd></div>` : ""}
-        <div><dt>Titles</dt><dd>An inspection is named by its first two short answers, like "Fendt · 724 Vario", so put those
-          questions first.</dd></div>
-      </dl>
     </section>`;
 }
 
@@ -1486,3 +1471,22 @@ document.addEventListener("click", (event) => {
   const record = inspections.find(r => r.id === button.dataset.inspPdf);
   if (record) downloadInspectionPDF(record, button);
 });
+
+HOW_IT_WORKS.inspections = () => [
+  ["Forms", [
+    "A form is one kind of machine inspection. Add as many as you need: each shows in the Inspection Center, in the app and on this page.",
+    "With a <b>before-class and after-class part</b>, someone starts it before a class and finishes it after. Until then it's counted as After class to do.",
+    "A hidden form leaves the Inspection Center. The inspections made with it stay here."]],
+  ["Questions", [
+    "Edit one to change its wording, the kind of answer, whether it's required, or the hint under it. The arrows set the order.",
+    "<b>Asked again</b> repeats it after class, with the answer from before beside it. <b>Carried over</b> copies that answer, for things a class doesn't change, like the make and model. Photos are always taken again.",
+    "An inspection is named by its first two short answers, like \"Fendt · 724 Vario\", so put those two first."]],
+  ["What a change reaches", [
+    "Phones pick it up the next time the Inspection Center opens.",
+    "Inspections already made keep the questions they were answered with. Rewording, hiding or deleting one never changes an old record."]],
+  ["The inspections themselves", [
+    "Every one, at every location. Filter by what's left to do or by form, or search for a machine, a person or a location.",
+    "Open one to correct an answer, take out a photo, download its PDFs or delete it. Deleting is for good."]],
+  ["Not these", [
+    [companyHas("agco"), true].length && `Cranes, forklifts and vehicles have checks of their own: ${cabGoto("craneinspection", "Crane Inspection")} and ${cabGoto("forkliftinspection", "Forklift Inspection")} on the Safety dashboard, and ${cabGoto("fleetcheck", "Fleet Check")} here.`]]
+];

@@ -175,22 +175,22 @@ function renderAgcoImport(problems = []) {
   const orphaned = catalog ? new Set(agcoMarks.filter(m => !keys.has(m.course_key)).map(m => m.title)).size : 0;
   const file = catalog ? catalog.source.file : sessions.file;
   const dated = (catalog && catalog.source.dated) || (sessions && sessions.catalogDate) || "";
-  const tick = (ok) => ok ? `<span class="ok">✓</span>` : `<span class="note">—</span>`;
-  const line = (have, name, detail) => `<tr><td style="width:24px">${tick(have)}</td>
-    <td><b>${name}</b><div class="note">${have ? detail : "Not in this file. What's published now stays."}</div></td></tr>`;
+  const tick = (ok) => ok ? `<span class="badge b-current">Found</span>` : `<span class="badge">Not here</span>`;
+  const line = (have, name, detail) => `<tr><td><b>${name}</b><small>${have ? detail : "Not in this file. What's published now stays."}</small></td>
+    <td class="pl-do">${tick(have)}</td></tr>`;
   box.innerHTML = `${problems.map(p => `<p class="error" style="margin-top:12px">${esc(p)}</p>`).join("")}
-    <div class="role" style="margin-top:12px">
-      <b>Ready to publish</b>
-      <p class="note" style="margin:6px 0 4px">${esc(file)}${dated ? `, from ${esc(dated)}` : ""}.</p>
-      <table style="margin:4px 0 10px"><tbody>
+    <div id="agcoReady">
+      <h4 class="sub">Ready to publish</h4>
+      <p class="note" style="margin:0 0 8px">${esc(file)}${dated ? `, from ${esc(dated)}` : ""}.</p>
+      <div class="lc-scroll"><table class="lc-table"><tbody>
         ${line(!!sessions, "AGCO Academy sessions", sessions && `${agcoSessionsSummary(sessions.sessions)}, for the Open Seat Report's AGCO tab.`)}
         ${line(!!catalog, "AGCO Development courses", catalog && `${agcoLevelsSummary(levels)}${agcoAdded().length
           ? `, with the ${agcoAdded().length} added here` : ""}, for every technician's map.`)}
-      </tbody></table>
-      ${orphaned ? `<p class="note" style="margin:0 0 10px">${orphaned} ${orphaned === 1 ? "course that's" : "courses that are"} ticked
+      </tbody></table></div>
+      ${orphaned ? `<p class="note" style="margin:10px 0 0">${orphaned} ${orphaned === 1 ? "course that's" : "courses that are"} ticked
         for someone ${orphaned === 1 ? "isn't" : "aren't"} on this catalog. The ticks are kept, but they won't count toward a level
         until the course is back.</p>` : ""}
-      <div class="row"><button data-act="agco-publish">Publish${catalog && sessions ? " both" : ""}</button>
+      <div class="row" style="margin-top:12px"><button data-act="agco-publish">Publish${catalog && sessions ? " both" : ""}</button>
         <button class="ghost" data-act="agco-discard">Discard</button><span class="msg"></span></div>
     </div>`;
 }
@@ -211,10 +211,19 @@ function renderAgcoLive() {
     : levels.length ? `${esc(source.file || "Technical Training Catalog")}${source.dated ? `, from ${esc(source.dated)}` : ""}: ${agcoLevelsSummary(levels)}${
       agcoAdded().length ? `, the ${agcoAdded().length} added here included` : ""}.`
     : "No catalog yet.";
-  box.innerHTML = `<table><tbody>
-      <tr><td><b>AGCO Academy sessions</b><div class="note">${sessionsLine}</div></td></tr>
-      <tr><td><b>AGCO Development courses</b><div class="note">${coursesLine}</div></td></tr>
-    </tbody></table>
+  const sessions = (agco && agco.data.sessions) || [], today = todayISO();
+  const ahead = sessions.filter(s => s.startDate && s.startDate >= today);
+  $("agcoTiles").innerHTML = [
+    cabTile("Sessions", sxNum(ahead.length), "still to come", { colour: "teal" }),
+    cabTile("With seats", sxNum(ahead.filter(s => !s.full).length), "not full, when the file was made", { colour: "green" }),
+    cabTile("Courses", sxNum(levels.reduce((n, l) => n + l.courses.length, 0)), "across the six levels", { colour: "slate" }),
+    cabTile("Uploaded", agco ? new Date(agco.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Never",
+      agco ? esc(agco.source_note || "the sessions") : "no sessions yet", { colour: "steel" })
+  ].join("");
+  box.innerHTML = `<div class="lc-scroll"><table class="lc-table"><tbody>
+      <tr><td><b>AGCO Academy sessions</b><small>${sessionsLine}</small></td></tr>
+      <tr><td><b>AGCO Development courses</b><small>${coursesLine}</small></td></tr>
+    </tbody></table></div>
     ${agco || levels.length ? `<div class="row" style="margin:10px 0 0">
       ${agco ? `<button type="button" class="pdf" data-view="openseat">See the Open Seat Report</button>` : ""}
       ${levels.length ? `<button type="button" class="ghost" data-act="agco-export">${icon("doc", 15)}Export the courses to CSV</button>` : ""}
@@ -265,7 +274,7 @@ $("admin").addEventListener("click", async (event) => {
     renderAgcoTechs(); renderAgcoRules(); renderAgcoBales();
     return renderAgcoImport();
   }
-  const box = button.closest(".role");
+  const box = $("agcoReady");
   const sessions = agcoSessionsPending, catalog = agcoPending;
   button.disabled = true;
   speak(box, "Publishing…", false);
@@ -292,3 +301,24 @@ $("agcoFile").addEventListener("change", (e) => { if (e.target.files.length) agc
 ["dragleave", "drop"].forEach(type =>
   $("agcoDrop").addEventListener(type, () => $("agcoDrop").classList.remove("over")));
 $("agcoDrop").addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) agcoReadFiles([...e.dataTransfer.files]); });
+
+HOW_IT_WORKS.agcocatalog = () => [
+  ["What to upload", [
+    "The Technical Training Catalog, the Excel workbook AGCO sends its dealers. Drop it in as it comes: don't rename the sheets or save it as something else.",
+    "Its <b>Open Seat Report</b> sheet has AGCO Academy's sessions and their open seats. Its <b>LEVEL 1</b> to <b>LEVEL 6</b> sheets have the courses at each level."]],
+  ["What happens", [
+    "It's read right here first, and says how many sessions and how many courses at each level it found. Check those look right.",
+    "Nothing changes until you press <b>Publish</b>. Discard forgets the file.",
+    "A file with only one of the two parts publishes that one, and what's there for the other stays."]],
+  ["Where it goes", [
+    "The sessions replace the last ones on the Open Seat Report's AGCO tab, in the app and on this page.",
+    `The courses go to ${cabGoto("agco", "AGCO Development")}, and every technician's map is worked out again from them.`]],
+  ["What's kept", [
+    "Everyone's ticks, and the courses you've added there.",
+    "A course that's ticked for someone but isn't in the new catalog keeps its tick, and doesn't count until the course is back. It says how many before you publish."]],
+  ["How often", [
+    "Each time AGCO sends a new one. The seats change from week to week, and what's here is only as fresh as the last upload.",
+    "Nobody signs up for an AGCO session here. The report shows what's open; registering is with AGCO."]],
+  ["Taking it out again", [
+    "<b>Export the courses to CSV</b> gives you a spreadsheet of what's published: each course's level, name and AGCO code, and how many technicians are ticked for it."]]
+];

@@ -1433,42 +1433,47 @@ document.addEventListener("visibilitychange", () => {
 
 // ---- the Safety dashboard's table ---------------------------------------------
 
+// What the tiles narrow the list to: a status, or "all".
+let planShow = "all";
+const PLAN_STATES = { submitted: ["Waiting for approval", "b-expiring", "read and approve these", "amber"],
+  changes_requested: ["Sent back", "b-expired", "waiting on whoever wrote it", "red"], approved: ["Approved", "b-current", "good to lift", "green"] };
+
 function renderPlans() {
   const q = $("planSearch").value.trim().toLowerCase();
-  const rows = plans.filter(r => !q ||
+  const rows = plans.filter(r => (planShow === "all" || r.status === planShow) && (!q ||
     (r.job_description || "").toLowerCase().includes(q) ||
     (r.location || "").toLowerCase().includes(q) ||
-    (r.created_by_name || "").toLowerCase().includes(q));
+    (r.created_by_name || "").toLowerCase().includes(q)));
 
-  const pending = plans.filter(p => p.status === "submitted").length;
-  $("planStats").innerHTML =
-    `<span class="stat"><b>${plans.length}</b>total</span>` +
-    `<span class="stat"><b style="color:var(--red)">${pending}</b>awaiting approval</span>`;
-
-  const badge = { submitted: ["Awaiting", "b-expiring"],
-                  changes_requested: ["Changes requested", "b-expired"],
-                  approved: ["Approved", "b-current"] };
+  $("planStats").innerHTML = Object.entries(PLAN_STATES).map(([id, [label, , sub, colour]]) => {
+    const n = plans.filter(p => p.status === id).length;
+    return cabTile(label, sxNum(n), sub, { colour, data: `data-plan-show="${id}"`, on: planShow === id, hot: id === "submitted" && n > 0 });
+  }).join("");
+  $("planTitle").textContent = planShow === "all" ? "Every plan" : PLAN_STATES[planShow][0];
+  $("planCount").textContent = rows.length;
 
   $("planTable").querySelector("tbody").innerHTML = rows.map(r => {
-    const [label, cls] = badge[r.status] || ["—", "b-none"];
+    const [label, cls] = PLAN_STATES[r.status] || ["—", "b-none"];
     const pct = lpPlanPercent(r) == null ? "—" : Math.round(lpPlanPercent(r)) + "%";
     return `<tr>
       <td>${r.submitted_at ? new Date(r.submitted_at).toLocaleDateString() : "—"}</td>
-      <td>${esc(r.created_by_name || "—")}</td>
-      <td><b>${esc(r.job_description || "Untitled lift")}</b></td>
+      <td><b>${esc(r.job_description || "Untitled lift")}</b><small>${esc(r.created_by_name || "—")}</small></td>
       <td>${esc(r.location || "—")}</td>
       <td>${esc(locations[r.location_id] || "—")}</td>
       <td>${esc(lpWeight(r.total_weight, r.weight_unit) || "—")}</td>
       <td>${pct}</td>
       <td><span class="badge ${cls}">${label}</span></td>
-      <td><div class="row" style="flex-wrap:nowrap;gap:6px">
-        <button class="ghost" data-lp-open="${esc(r.id)}">Open</button>
-        <button class="ghost pdf" data-plan="${esc(r.id)}">PDF</button></div></td>
+      <td><span class="cab-actions"><button type="button" class="pdf" data-lp-open="${esc(r.id)}">Open</button>
+        <button type="button" class="pdf" data-plan="${esc(r.id)}">PDF</button></span></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="9" class="note">No lift plans yet.</td></tr>`;
+  }).join("") || `<tr><td colspan="8">${plans.length ? "None here." : "No lift plans yet."}</td></tr>`;
   $("planOlder").innerHTML = plansOlderHtml();
 }
 
+$("planStats").addEventListener("click", (event) => {
+  const tile = event.target.closest("[data-plan-show]");
+  if (tile) { planShow = planShow === tile.dataset.planShow ? "all" : tile.dataset.planShow; renderPlans(); }
+});
 $("planSearch").addEventListener("input", renderPlans);
 
 document.addEventListener("click", async (event) => {
@@ -1708,3 +1713,23 @@ async function downloadPlanPDF(plan) {
   const who = clean(plan.created_by_name).replace(/[^\w -]/g, "");
   doc.save(["Lift Plan", stamp, who].filter(Boolean).join(" - ") + ".pdf");
 }
+
+HOW_IT_WORKS.plans = () => [
+  ["Where they come from", [
+    "Anyone can write one in the Crane Center, in the app or on this page. It isn't here until they send it: a draft is seen only by whoever is writing it.",
+    "This page shows every location's."]],
+  ["Approving", [
+    "<b>Open</b> one, read it, and approve it or send it back with what needs changing. A location's admins can do it for their own location, and owners for anyone.",
+    "Whoever wrote it is told either way. If they send it in again while you're reading, the approval stops until you've read the new one.",
+    "An approved plan can't be changed after that, nor can its photos."]],
+  ["Sent back", [
+    "It's with whoever wrote it. When they've changed it and sent it again, it's back under <b>Waiting for approval</b>."]],
+  ["Capacity", [
+    "The load as a share of what the crane can lift the way it's set up. The closer to 100%, the closer the plan needs reading."]],
+  ["Standard plans", [
+    "For a lift that comes around again. Open an approved plan and press <b>Make a standard plan</b>: its crane, load, rigging and hazards are kept for anyone to start from.",
+    "Someone starting from one still inspects the rigging and has their own plan approved. Their plan says which parts they changed."]],
+  ["Finding one", [
+    "Click a tile to narrow the list, a heading to sort, or type a job, a site or a name.",
+    "The last 12 months are listed, and every one still waiting. <b>Show older lift plans</b> brings back the rest. <b>PDF</b> is the same page the app prints."]]
+];
