@@ -86,16 +86,18 @@ function ocStanding(c) {
 // ---- Online Courses, in the Training Center ------------------------------------------------
 
 function onlineCoursesView() {
-  setTimeout(async () => { await loadOnlineCourses(); const box = $("ocList"); if (box) box.innerHTML = ocListHtml(); });
+  setTimeout(async () => { await Promise.all([loadOnlineCourses(), loadCourse609()]); const box = $("ocList"); if (box) box.innerHTML = ocListHtml(); });
   return hero("Online Courses", "Courses you take right here or in the app. Your place is saved as you go, so you can stop and pick up again on any device.")
     + `<div class="oc" id="ocList">${ocListHtml()}</div>`;
 }
 
-function ocListHtml() {
+// Section 609, for a company that has it (course-609.js), then its own courses.
+const ocListHtml = () => { const s609 = s6CourseCard(); return s609 + ocOwnListHtml(!!s609); };
+function ocOwnListHtml(quiet) {
   if (ocNotSetUp) return `<div class="ev-card ev-note" style="${lit("teal")}"><b>Not switched on yet</b><p>Online courses open once the database is ready for them.</p></div>`;
   if (ocError) return `<div class="ev-card ev-note" style="${lit("red")}"><b>Couldn't load the courses</b><p>Try again in a minute.</p></div>`;
   const list = ocCourses.filter(c => c.is_published && c.current_version);
-  if (!list.length) return `<div class="ev-card ev-note" style="${lit("teal")}"><b>No courses yet</b><p>New courses show up here as soon as they're added.</p></div>`;
+  if (!list.length) return quiet ? "" : `<div class="ev-card ev-note" style="${lit("teal")}"><b>No courses yet</b><p>New courses show up here as soon as they're added.</p></div>`;
   return list.map(c => {
     if (c.kind === "curriculum") return cuCardHtml(c);
     const s = ocStanding(c);

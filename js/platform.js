@@ -17,7 +17,7 @@ async function loadPlatform() {
   if (!platformOwner) return;
   const [companies, waiting, log, agreements] = await Promise.all([
     db.rpc("platform_companies"), db.rpc("platform_people", { target: null }), db.rpc("platform_recent_log", { how_many: 40 }),
-    db.rpc("platform_agreements", { target: null }), mfaLoadList()]);
+    db.rpc("platform_agreements", { target: null }), mfaLoadList(), loadProgram609()]);
   pfError = (companies.error || waiting.error || log.error || {}).message || null;
   pfCompanies = companies.data || [];
   pfWaiting = waiting.data || [];
@@ -28,6 +28,8 @@ async function loadPlatform() {
     : /platform_agreements|does not exist|schema cache/i.test(agreements.error.message)
       ? "Run migration 0184_usage_agreements.sql in the SQL editor to keep usage agreements here." : agreements.error.message;
   if (pfOpen) await pfLoadPeople(pfOpen);
+  // How many IDs wait on the 609 Program page, in the sidebar.
+  if (noCompany()) renderAppNav(viewShown);
 }
 
 async function pfLoadPeople(id) {
@@ -96,6 +98,9 @@ const PF_HOW = [
     "Its people are signed out and see nothing: no new accounts, no join slips, no notifications. Nothing is deleted, and Reactivate puts it all back."]],
   [INSPECT_APP_NAME, [
     `A company that uses both can be linked by its organization's id there. ${INSPECT_APP_NAME} has to name the company back before anyone gets in.`]],
+  ["Section 609 program", [
+    "Prime Theory Labs' own certification. Each company has its own switch, off until you turn it on here.",
+    `The IDs to check, the people, the course and the test are on the <button type="button" class="cab-goto" data-view="program609">609 Program page</button>.`]],
   ["Signing in here", [
     "It takes your password and a code from an authenticator app. Keep a second authenticator, so losing a phone doesn't lock you out."]]
 ];
@@ -141,6 +146,7 @@ function pfCompanyDetail(c) {
       </div>
       ${pfActiveSection(c)}
       ${pfInspectSection(c)}
+      ${pf609Section(c)}
       <h4 class="sub">People</h4>
       ${!people ? `<p class="note">Loading…</p>` : !people.length ? `<p class="note">Nobody yet. Place its first owner from Accounts waiting.</p>` : `
       <div class="lc-scroll grows"><table class="lc-table pf-table">
@@ -298,6 +304,23 @@ function pfInspectSection(c) {
     </div>`;
 }
 
+// Prime Theory Labs' Section 609 program (0205): on, the company's people find
+// it in Online Courses on the web page. The 609 Program page runs it.
+function pf609Section(c) {
+  if (!("course_609" in c)) {
+    return `<p class="note pf-switch">Run migration 0205_section_609_program.sql to give a company the Section 609 program.</p>`;
+  }
+  const inIt = s6pPeople.filter(r => r.company_id === c.id).length;
+  return `<div class="pf-switch">
+      <div><b>Section 609 program: ${c.course_609 ? "on" : "off"}</b>
+        <p class="note">${c.course_609 ? "Its people can register, study and take the test in Online Courses, on the web page."
+          : "On, its people can register for Section 609 certification in Online Courses, on the web page."}
+          ${inIt ? `${s6Count(inIt, "person has", "people have")} registered.` : ""} ${c.course_609 ? "Off, nothing is deleted."
+            : s6p && (!s6p.slides || !s6p.test) ? "Add the slides and questions on the 609 Program page first." : ""}</p></div>
+      <button type="button" class="ghost" data-pf-course="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>${c.course_609 ? "Switch it off" : "Switch it on"}</button>
+    </div>`;
+}
+
 function pfWaitingCard() {
   return `<section class="sx-panel" style="${lit("amber")}">
       <header><h3>Accounts waiting</h3><span>${pfWaiting.length}</span></header>
@@ -354,6 +377,8 @@ function pfWhat(l) {
     : l.action === "company reactivated" ? "Company reactivated"
     : l.action === "agreement added" ? `Usage agreement added${d.expires_on ? `, ending ${newsDate(d.expires_on)}` : ""}`
     : l.action === "agreement removed" ? "Usage agreement removed"
+    : l.action === "609 program on" ? "Section 609 program switched on"
+    : l.action === "609 program off" ? "Section 609 program switched off"
     : l.action === "visit started" ? `Visit started${d.reason ? `: ${d.reason}` : ""}`
     : l.action === "visit ended" ? "Visit ended"
     : ["added", "changed", "removed"].includes(l.action)
@@ -437,6 +462,13 @@ document.addEventListener("click", (e) => {
       + `until it's linked again. The ticks stay.`)) return;
     pfRun(() => db.rpc("platform_link_inspect", { target: id, org: org || null }),
       org ? `${c.name} is linked to ${INSPECT_APP_NAME}.` : `${c.name} isn't linked to ${INSPECT_APP_NAME}.`);
+    return;
+  }
+  const s609 = e.target.closest("[data-pf-course]");
+  if (s609) {
+    const id = s609.dataset.pfCourse, c = pfCompanies.find(x => x.id === id) || { name: id };
+    if (c.course_609 && !confirm(`Switch Section 609 off for ${c.name}? Its people can't study or take the test until it's on again. Nothing is deleted.`)) return;
+    pfRun(() => db.rpc("platform_set_609", { target: id, turn_on: !c.course_609 }), `Section 609 is ${c.course_609 ? "off" : "on"} for ${c.name}.`);
     return;
   }
   const off = e.target.closest("[data-pf-off]");

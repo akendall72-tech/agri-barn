@@ -173,6 +173,8 @@ const planCount = () => isAdmin()
   ? plans.filter(p => p.status === "submitted" && p.created_by !== me.id).length
   : plans.filter(p => p.status === "changes_requested").length;
 
+// The Training Center's own pages, under it in the crumbs and the sidebar.
+const TRAINING_PAGES = ["openseat", "myclasses", "catalog", "olt", "course609", "article", "skills", "trainingstatus", "coursereport", "agcomap"];
 // The Support Center's own pages, under it in the crumbs and the sidebar.
 const SUPPORT_PAGES = ["requests", "request", "newrequest", "tools", "tool", "toolform", "manuals"];
 // Social's: Events, the Company community, the Fitness Challenge and Trivia.
@@ -205,7 +207,7 @@ function showView(name) {
   $("admin").classList.add("hidden");
   const host = $("view");
   host.classList.remove("hidden");
-  setMode("app", ["openseat", "myclasses", "catalog", "olt", "article", "skills", "trainingstatus", "coursereport", "agcomap"].includes(name) ? "training"
+  setMode("app", TRAINING_PAGES.includes(name) ? "training"
     : name === "newspost" ? "news" : ["payroll", "inventory", "mycerts", "myonboarding"].includes(name) ? "hr" : FORKLIFT_PAGES.includes(name) ? "forklift" : name === "inspform" ? "inspection"
     : CRANE_PAGES.includes(name) ? "rigging" : FLEET_PAGES.includes(name) ? "fleet" : SUPPORT_PAGES.includes(name) ? "support" : SOCIAL_PAGES.includes(name) ? "social" : SAFETY_PAGES.includes(name) ? "safety" : name);
   if (name !== "safetybrief" && briefTimer) { clearInterval(briefTimer); briefTimer = null; }
@@ -249,7 +251,8 @@ function showView(name) {
     ${["tool", "toolform"].includes(name) ? `<button data-view="tools">Special Tools</button><span>/</span>` : ""}
     ${name === "toolform" && toolDraft && toolDraft.mode === "edit"
       ? `<button data-view="tool">${esc(toolDraft.name)}</button><span>/</span>` : ""}
-    ${["openseat", "myclasses", "catalog", "olt", "article", "skills", "trainingstatus", "coursereport", "agcomap"].includes(name) ? `<button data-view="training">Training Center</button><span>/</span>` : ""}
+    ${TRAINING_PAGES.includes(name) ? `<button data-view="training">Training Center</button><span>/</span>` : ""}
+    ${name === "course609" ? `<button data-view="olt">Online Courses</button><span>/</span>` : ""}
     <span>${esc(title)}</span></nav>` + page;
   // A page that opens with its title gets the red band across the top, like
   // the app's title bar, with the way back inside it.
@@ -392,6 +395,7 @@ const VIEWS = {
   toolform: () => toolFormView(),
   manuals: () => manualsView(),
   platform: () => platformView(),
+  program609: () => program609View(),
   account: () => accountView(),
   nocompany: () => hero("Not part of a company yet",
     "This account doesn't belong to a company on Agri-Barn yet, so there's nothing to show. Ask whoever made it for you to have it added, then sign in again."),
@@ -421,6 +425,7 @@ const VIEWS = {
   openseat: () => openSeatView(),
   catalog: () => catalogView(),
   olt: () => onlineCoursesView(),
+  course609: () => course609View(),
   skills: () => skillsView(),
   trainingstatus: () => trainingStatusView(),
   // The Course Report is Training Status's Classes tab now; an old link lands there.
@@ -471,6 +476,7 @@ const COMPANY_PAGES = [
 
 const pageTitle = (id) => (FEATURES.find(f => f.id === id) || COMPANY_PAGES.find(p => p.id === id)
   || { openseat: { title: "Open Seat Report" }, catalog: { title: "Course Catalog" }, olt: { title: "Online Courses" },
+       course609: { title: "Section 609 Certification" }, program609: { title: "609 Program" },
        skills: { title: "Skills" },
        platform: { title: "Platform" },
        account: { title: "Your Account" },
@@ -525,10 +531,14 @@ function navButton(id, title, iconName, count, attr) {
     ${count ? `<span class="nav-count">${count}</span>` : ""}</button>`;
 }
 
+// A platform owner's own: the companies, and the Section 609 program (0205).
+const platformNav = () => !platformOwner ? "" : navButton("platform", "Platform", "building", 0, "data-view")
+  + navButton("program609", "609 Program", "checkCircle", s6pWaiting().length, "data-view");
+
 function renderAppNav(active) {
   // In no company: the Platform page for a platform owner, and Help.
   if (noCompany()) {
-    $("appNav").innerHTML = (platformOwner ? navButton("platform", "Platform", "building", 0, "data-view") : "")
+    $("appNav").innerHTML = platformNav()
       + `<a class="nav-item" href="support.html" target="_blank" rel="noopener">${icon("info", 18)}<span>Help and Support</span></a>`
       + navButton("account", "Your Account", "person", 0, "data-view");
     document.querySelectorAll("#appNav [data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === active));
@@ -547,7 +557,7 @@ function renderAppNav(active) {
     + navButton("account", "Your Account", "person", 0, "data-view")
     + (isOwner() || platformOwner ? `<div class="nav-group">Manage</div>` : "")
     + (isOwner() ? `<button class="nav-item" data-open-admin>${icon("settings", 18)}<span>Admin</span></button>` : "")
-    + (platformOwner ? navButton("platform", "Platform", "building", 0, "data-view") : "")
+    + platformNav()
     + (isTrainingManager() ? `<button class="nav-item" data-open-training>${icon("training", 18)}<span>Training</span></button>` : "")
     + (isSafetyManager() ? `<button class="nav-item" data-open-safety>${icon("safety", 18)}<span>Safety</span>${
         (n => n ? `<span class="nav-count">${n}</span>` : "")(srReports.filter(srPending).length)}</button>` : "")
