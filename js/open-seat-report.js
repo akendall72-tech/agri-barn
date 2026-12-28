@@ -194,6 +194,7 @@ function openSeatView() {
       <div class="osr-desc">Seat availability across AGCO Academy's national technical training catalog${
         agcoDoc.catalogDate ? ` as of ${esc(agcoDoc.catalogDate)}` : ""} — ${sessions.length} sessions,
         ${agcoOpen} with open seats. Use "Request" to ask the training team to sign someone up.</div>
+      ${AGCO_NOTE}
       <div class="osr-controls">
         <input type="text" id="osrSearch" placeholder="Search by class title or location...">
         <select id="osrFilter">

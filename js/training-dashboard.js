@@ -9,7 +9,7 @@
 // against AGCO's 65%, how many more it takes, and each location's share. Then who
 // has it and who doesn't, where ticking someone plans them to get there (the
 // same plan as Training Status's Planning tab, saved to this account). Then
-// the Mock Schedule's year, AGCO Development by level, and how fresh each
+// the Mock Schedule's year, Technician Development by level, and how fresh each
 // upload is. Every number opens the tab behind it. The Cab look, in teal.
 
 let txStore = "all";
@@ -210,7 +210,7 @@ function renderTrainingOverview() {
   // The Mock Schedule's year.
   let mock = null;
   try { if (!mockError) { const st = mockStats(); mock = { st, year: mockYear, courses: mockCourses().filter(mockInYear).length }; } } catch { mock = null; }
-  // AGCO Development, by the level each technician has reached.
+  // Technician Development, by the level each technician has reached.
   const tally = agcoError ? null : agcoTally(agcoPeople);
   const stale = uploads.filter(u => u.stale);
 
@@ -283,10 +283,10 @@ function renderTrainingOverview() {
       </section>
 
       <section class="sx-panel" style="${lit("deep")}">
-        <header><h3>AGCO Development</h3><button type="button" class="sx-link" data-tx-go="agco">Open &rsaquo;</button></header>
+        <header><h3>Technician Development</h3><button type="button" class="sx-link" data-tx-go="agco">Open &rsaquo;</button></header>
         ${tally && agcoPeople.length ? sxRankHtml([6, 5, 4, 3, 2, 1, 0].map(n => [n ? `Level ${n}` : "Not started", tally[n]]), "")
           + `<p class="sx-sub">The highest level each technician has completed in order.</p>`
-          : `<p class="sx-empty">No development maps yet. Upload the AGCO Training Catalog, then tick courses on AGCO Development.</p>`}
+          : `<p class="sx-empty">No development maps yet. Upload the AGCO Training Catalog, then tick courses on Technician Development.</p>`}
       </section>
 
       <section class="sx-panel" style="${lit("slate")}">
@@ -367,7 +367,7 @@ HOW_IT_WORKS.trainingoverview = () => companyHas("agco") ? [
     "Tick <b>Plan</b> beside anyone who'll get there another way, such as a class at AGCO. The projection changes as you tick.",
     "It's one plan, shared: Training Status's Planning tab and the Location Dashboard show the same ticks."]],
   ["Below that", [
-    `Next year's plan from the ${cabGoto("mock", "Mock Schedule")}, how far everyone has got on ${cabGoto("agco", "AGCO Development")}, and each Skill Stack by level.`,
+    `Next year's plan from the ${cabGoto("mock", "Mock Schedule")}, how far everyone has got on ${cabGoto("agco", "Technician Development")}, and each Skill Stack by level.`,
     `Then how fresh AGCO's catalog is. An old one is flagged: upload the next on ${cabGoto("agcocatalog", "AGCO Training Catalog")}.`]],
   ["If someone looks wrong", [
     `Missing hours are usually a class nobody has graded (${cabGoto("grades", "Grade Classes")}), or a course that doesn't count as AGCO credit (${cabGoto("coursecredits", "Course Credits")}).`,

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-27.eac835a">
+<meta name="app-version" content="2026-12-28.bd9c8ec">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and Apple's maps, and the page talks only to this site and Supabase, so a script that got in
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=a943247f33">
+<link rel="stylesheet" href="css/app.css?v=6a54ddd94b">
 </head>
 <body>
 
@@ -141,7 +141,7 @@
       <button data-feature="agco" data-tab="mock"><i data-icon="calendarCheck"></i><span>Mock Schedule</span></button>
 
       <div class="nav-group">Development</div>
-      <button data-feature="agco" data-tab="agco" data-title="AGCO Development"><i data-icon="level"></i><span>AGCO Development</span></button>
+      <button data-feature="agco" data-tab="agco" data-title="Technician Development"><i data-icon="level"></i><span>Technician Development</span></button>
       <button data-tab="skillsadmin"><i data-icon="level"></i><span>Skills</span></button>
 
       <div class="nav-group">Content</div>
@@ -919,7 +919,7 @@
 
     <section id="tab-handbook" class="hidden"><div id="handbookAdmin"></div></section>
 
-    <!-- AGCO Development Map -->
+    <!-- Technician Development Map -->
     <!-- AGCO's Technical Training Catalog: one upload for its sessions and its
          courses, drawn and wired by agco-catalog.js -->
     <section id="tab-agcocatalog" class="hidden">
@@ -929,7 +929,7 @@
           <span class="sx-kicker">Uploads · AGCO Training Catalog</span>
           <h2>AGCO's catalog, in one upload</h2>
           <p>The workbook AGCO sends its dealers. It fills in AGCO Academy's sessions on the Open Seat Report, and the courses at
-            each level on AGCO Development.</p>
+            each level on Technician Development.</p>
         </div>
       </section>
       <div class="sx-tiles" style="--n:4" id="agcoTiles"></div>
@@ -954,9 +954,9 @@
       <div class="sx cab-admin agx" style="--accent:var(--lit-green)">
       <section class="sx-hero">
         <div class="sx-hero-text">
-          <span class="sx-kicker">Development · AGCO Development</span>
+          <span class="sx-kicker">Development · Technician Development</span>
           <h2>How far everyone has got</h2>
-          <p>The ticks behind every technician's AGCO development map, Level 1 to Level 6. Tick a course and their map changes with
+          <p>The ticks behind every technician's development map, Level 1 to Level 6. Tick a course and their map changes with
             it, in the app and on this page.</p>
         </div>
       </section>
@@ -1186,15 +1186,15 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=84fef89dc4"></script>
+<script src="js/core.js?v=b5e075ce9e"></script>
 <script src="js/checklists.js?v=52b4431711"></script>
-<script src="js/shell.js?v=a9851a3390"></script>
-<script src="js/location-dashboard.js?v=20c75f3a1e"></script>
+<script src="js/shell.js?v=d6ccf9eec8"></script>
+<script src="js/location-dashboard.js?v=64d021f651"></script>
 <script src="js/location-certifications.js?v=45db5d8b80"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
 <script src="js/operator-manuals.js?v=1824279427"></script>
 <script src="js/crane-qualifications.js?v=5fdf2ac384"></script>
-<script src="js/training-status.js?v=a266dc5cd3"></script>
+<script src="js/training-status.js?v=654124086f"></script>
 <script src="js/forklift.js?v=9a52755f35"></script>
 <script src="js/crane.js?v=745f10c137"></script>
 <script src="js/lift-plans.js?v=4bd9ab6cb5"></script>
@@ -1217,30 +1217,30 @@
 <script src="js/fleet.js?v=64f420e56a"></script>
 <script src="js/fleet-map.js?v=ea11d7ade2"></script>
 <script src="js/safety-reports.js?v=05444fb20e"></script>
-<script src="js/training-dashboard.js?v=7fbe9407a7"></script>
+<script src="js/training-dashboard.js?v=0f5bdb7032"></script>
 <script src="js/safety-dashboard.js?v=d53548dae7"></script>
 <script src="js/safety-desk.js?v=c14c233aec"></script>
 <script src="js/safety-records.js?v=929883bd2e"></script>
-<script src="js/mock-schedule.js?v=8dc7616df6"></script>
+<script src="js/mock-schedule.js?v=a4b5b52e49"></script>
 <script src="js/groups-and-locations.js?v=71625e876a"></script>
-<script src="js/open-seat-report.js?v=ee977e263a"></script>
+<script src="js/open-seat-report.js?v=22e88bc0cd"></script>
 <script src="js/inspections.js?v=cf6529745a"></script>
 <script src="js/hr.js?v=d1f4419b96"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=8a36297ca6"></script>
 <script src="js/course-catalog.js?v=d969ed044a"></script>
-<script src="js/training-credits.js?v=0f95de8d7e"></script>
+<script src="js/training-credits.js?v=49306e9525"></script>
 <script src="js/class-schedule.js?v=55c763b455"></script>
 <script src="js/class-registration.js?v=34bacc4d14"></script>
-<script src="js/class-grades.js?v=cdd30ad21d"></script>
+<script src="js/class-grades.js?v=30a9823eb8"></script>
 <script src="js/epa-609.js?v=f11ac53f96"></script>
 <script src="js/safety-data-sheets.js?v=04a4c6b85d"></script>
 <script src="js/shared-logins.js?v=54447e5fc6"></script>
-<script src="js/skills.js?v=44b5cfc3b7"></script>
+<script src="js/skills.js?v=92e1fe2722"></script>
 <script src="js/training-articles.js?v=07ee3e58a6"></script>
 <script src="js/news.js?v=18dd4e943d"></script>
-<script src="js/agco-map.js?v=b3dbb5fc18"></script>
-<script src="js/agco-catalog.js?v=60cd81e1da"></script>
+<script src="js/agco-map.js?v=e288a70c5b"></script>
+<script src="js/agco-catalog.js?v=6fc9d77386"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=9f26f01ad1"></script>
 <script src="js/course-609.js?v=85949edcb9"></script>
@@ -1251,17 +1251,17 @@
 <script src="js/training-reports.js?v=9771e0288f"></script>
 <script src="js/imports.js?v=d93101f310"></script>
 <script src="js/company.js?v=cc2745299a"></script>
-<script src="js/people-list.js?v=3a7eb9d908"></script>
+<script src="js/people-list.js?v=69a08ccf40"></script>
 <script src="js/people-upload.js?v=d80d7a82b2"></script>
 <script src="js/people-picker.js?v=2497b14410"></script>
-<script src="js/jobs.js?v=9acd61a3ed"></script>
+<script src="js/jobs.js?v=edd8f6691b"></script>
 <script src="js/join.js?v=f5b019d979"></script>
 <script src="js/platform.js?v=36eed255b2"></script>
 <script src="js/course-609-platform.js?v=d527b04b9a"></script>
 <script src="js/two-step.js?v=ccc8772467"></script>
 <script src="js/usage-agreement.js?v=b505fabe34"></script>
 <script src="js/programs.js?v=9c13bb7d9d"></script>
-<script src="js/features.js?v=4c7ce292be"></script>
+<script src="js/features.js?v=8dc2133d1a"></script>
 <script src="js/onboarding.js?v=449effa1e9"></script>
 <script src="js/who-does-what.js?v=477a5629de"></script>
 <script src="js/help.js?v=bf3e0f1e0a"></script>

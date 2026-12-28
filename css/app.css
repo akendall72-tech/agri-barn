@@ -1217,6 +1217,10 @@ button.osr-tab:hover, button.osr-subtab:hover { background: #fff; color: var(--i
 button.osr-tab.on, button.osr-subtab.on, button.osr-tab.on:hover, button.osr-subtab.on:hover {
   background: linear-gradient(var(--cab-top), var(--cab-bottom)); border-color: var(--cab-edge); color: #fff; }
 .osr-tab.on span, .osr-subtab.on span { color: var(--accent); opacity: 1; }
+/* Whose AGCO's names are, under what's about AGCO (AGCO_NOTE). */
+.agco-legal { margin: 14px 2px 0; color: var(--cab-heading); font-size: 12.5px; }
+.sx-panel .agco-legal { color: var(--cab-sub); }
+.osr .agco-legal { margin: -6px 0 14px; }
 .osr-desc { color: var(--cab-heading); font-size: 13.5px; margin-bottom: 14px; max-width: 80ch; }
 .osr-card { position: relative; overflow: hidden; margin-bottom: 12px; border: 1px solid var(--cab-edge); border-radius: 14px;
   background: linear-gradient(var(--cab-top), var(--cab-bottom)); color: #fff; box-shadow: 0 4px 14px rgba(20,28,34,.2); }
@@ -3570,7 +3574,7 @@ input.mono { font-family: var(--font-mono); }
 .st-help { display: block; margin: -8px 0 12px; font-size: 12.5px; }
 .st-form .req { color: var(--muted); font-weight: 400; }
 
-/* ---- AGCO Development Map: a road on a guidance display, a sign for each
+/* ---- Technician Development Map: a road on a guidance display, a sign for each
    level, the tractor where the technician is. Teal, the map's own colour;
    signs green when done, amber in progress, slate not yet. ---- */
 .agco { --accent: var(--lit-teal); max-width: 1100px; }

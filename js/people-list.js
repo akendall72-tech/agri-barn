@@ -71,7 +71,7 @@ async function plTrainingFollows() {
   renderTsLive();
   if (companyHas("agco") && agcoMapsOutOfStep()) {
     const problem = await agcoRebuild();
-    if (problem) console.error("redrawing the AGCO maps", problem);
+    if (problem) console.error("redrawing the development maps", problem);
     renderAgcoLive(); renderAgcoTechs();
   }
 }

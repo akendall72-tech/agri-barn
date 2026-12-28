@@ -2,7 +2,7 @@
 //
 // Admin → People → Jobs: what each job title counts as. Technician, parts,
 // sales, or everyone else. Technicians are who the dealer metric, Training
-// Status, the Location Dashboard, the AGCO maps, the Mock Schedule and the
+// Status, the Location Dashboard, the development maps, the Mock Schedule and the
 // reports count, so every technician's title has to count as one; parts and
 // sales are picked out by the reports' ticks, the Safety Manager's Required by
 // job boxes and In-Person Training's averages (0180 marks each record).
@@ -133,7 +133,7 @@ function renderJobs() {
         <h2>Who counts as what</h2>
         <p>Every job title on the People list and Training Status counts as a technician, parts, sales or everyone else.
           <b>Technicians are who the dealer metric counts</b>, and Training Status, the Location Dashboard${companyHas("agco")
-          ? ", the AGCO maps and the Mock Schedule" : ""} with it, so every technician's title has to count as one. A title
+          ? ", the Technician Development Map and the Mock Schedule" : ""} with it, so every technician's title has to count as one. A title
           nobody has set is guessed from its words: Technician, Parts or Sales. Set it to be sure; a change counts at once,
           with no new upload.</p>
       </div>

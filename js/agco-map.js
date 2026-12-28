@@ -1,9 +1,9 @@
-// The AGCO Development Map
+// The Technician Development Map
 //
 // The catalog, each technician's map and its levels, and the admin tabs for
 // ticking courses, the level rules and publishing.
 
-// ---------------------------------------------------------------- AGCO development map
+// ---------------------------------------------------------------- the map
 //
 // Where each technician is on AGCO's six levels of technical training
 // (migration 0073), drawn as a road: a sign for each level, and a tractor
@@ -264,7 +264,7 @@ async function agcoRepairMaps() {
   agcoChecked = true;
   if (!agcoMapsOutOfStep()) return;
   const problem = await agcoRebuild();
-  if (problem) return console.error("redrawing the AGCO maps", problem);
+  if (problem) return console.error("redrawing the development maps", problem);
   renderAgcoLive(); renderAgcoTechs();
   refreshShown();
 }
@@ -949,25 +949,28 @@ function agcoPeopleRows(list) {
   </button>`).join("");
 }
 
-function agcoMapView() {
+// The page, with whose the names are under it.
+const agcoMapView = () => agcoMapPage() + AGCO_NOTE;
+
+function agcoMapPage() {
   const blurb = "Where you are on AGCO's six levels of technical training, as a road from the first online course to Expert.";
   if (agcoError) {
-    return hero("AGCO Development Map", blurb) + `<p class="st-empty">${/does not exist|schema cache/i.test(agcoError)
-      ? "The AGCO Development Map isn't switched on yet." : esc(agcoError)}</p>`;
+    return hero("Technician Development Map", blurb) + `<p class="st-empty">${/does not exist|schema cache/i.test(agcoError)
+      ? "The Technician Development Map isn't switched on yet." : esc(agcoError)}</p>`;
   }
   if (!agcoCatalog || !(agcoCatalog.levels || []).length) {
-    return hero("AGCO Development Map", blurb) + `<p class="st-empty">Nothing has been published yet. The training department
+    return hero("Technician Development Map", blurb) + `<p class="st-empty">Nothing has been published yet. The training department
       uploads AGCO's catalog and ticks each technician's courses on the Training dashboard.</p>`;
   }
   const chooser = isAdmin() && (agcoPeople.length > 1 || !agcoMine());
   const person = agcoPeople.find(p => p.person_key === agcoState.person) || (chooser ? null : agcoMine() || agcoPeople[0]);
   if (!person) {
-    return hero("AGCO Development Map", "Each technician's road through AGCO's six levels. Pick one to see their map.")
+    return hero("Technician Development Map", "Each technician's road through AGCO's six levels. Pick one to see their map.")
       + (agcoPeople.length || chooser ? agcoChooserHtml()
-        : `<p class="st-empty">The AGCO Development Map is for technicians.</p>`);
+        : `<p class="st-empty">The Technician Development Map is for technicians.</p>`);
   }
   const own = agcoMine() && agcoMine().person_key === person.person_key;
-  return hero("AGCO Development Map", own ? blurb : `${agcoName(person)} · ${person.store || "No store"}`)
+  return hero("Technician Development Map", own ? blurb : `${agcoName(person)} · ${person.store || "No store"}`)
     + agcoPersonHtml(person, chooser);
 }
 
@@ -1018,10 +1021,10 @@ function agcoLinkCard() {
   const mine = agcoMine();
   const reached = mine ? mine.reached || 0 : null;
   const sub = mine ? (reached >= 6 ? "Every level complete — Expert" : `Level ${reached} reached · next, Level ${reached + 1}`)
-    : "Where each technician is on AGCO's six levels";
+    : "Follows AGCO's six training levels";
   return `<button type="button" class="link-card agco-link" data-view="agcomap" style="${lit("teal")}">
     <span class="well">${icon("map")}</span>
-    <span><b>AGCO Development Map</b><span>${esc(sub)}</span>
+    <span><b>Technician Development Map</b><span>${esc(sub)}</span>
       <span class="agco-strip" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(n => {
         const state = mine ? ((mine.levels || []).find(l => l.level === n) || {}).state : null;
         const cls = state === "done" ? "on" : state === "missing" ? "missing"

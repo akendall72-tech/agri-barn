@@ -184,7 +184,7 @@ function renderAgcoImport(problems = []) {
       <p class="note" style="margin:0 0 8px">${esc(file)}${dated ? `, from ${esc(dated)}` : ""}.</p>
       <div class="lc-scroll"><table class="lc-table"><tbody>
         ${line(!!sessions, "AGCO Academy sessions", sessions && `${agcoSessionsSummary(sessions.sessions)}, for the Open Seat Report's AGCO tab.`)}
-        ${line(!!catalog, "AGCO Development courses", catalog && `${agcoLevelsSummary(levels)}${agcoAdded().length
+        ${line(!!catalog, "Technician Development courses", catalog && `${agcoLevelsSummary(levels)}${agcoAdded().length
           ? `, with the ${agcoAdded().length} added here` : ""}, for every technician's map.`)}
       </tbody></table></div>
       ${orphaned ? `<p class="note" style="margin:10px 0 0">${orphaned} ${orphaned === 1 ? "course that's" : "courses that are"} ticked
@@ -222,7 +222,7 @@ function renderAgcoLive() {
   ].join("");
   box.innerHTML = `<div class="lc-scroll"><table class="lc-table"><tbody>
       <tr><td><b>AGCO Academy sessions</b><small>${sessionsLine}</small></td></tr>
-      <tr><td><b>AGCO Development courses</b><small>${coursesLine}</small></td></tr>
+      <tr><td><b>Technician Development courses</b><small>${coursesLine}</small></td></tr>
     </tbody></table></div>
     ${agco || levels.length ? `<div class="row" style="margin:10px 0 0">
       ${agco ? `<button type="button" class="pdf" data-view="openseat">See the Open Seat Report</button>` : ""}
@@ -312,7 +312,7 @@ HOW_IT_WORKS.agcocatalog = () => [
     "A file with only one of the two parts publishes that one, and what's there for the other stays."]],
   ["Where it goes", [
     "The sessions replace the last ones on the Open Seat Report's AGCO tab, in the app and on this page.",
-    `The courses go to ${cabGoto("agco", "AGCO Development")}, and every technician's map is worked out again from them.`]],
+    `The courses go to ${cabGoto("agco", "Technician Development")}, and every technician's map is worked out again from them.`]],
   ["What's kept", [
     "Everyone's ticks, and the courses you've added there.",
     "A course that's ticked for someone but isn't in the new catalog keeps its tick, and doesn't count until the course is back. It says how many before you publish."]],

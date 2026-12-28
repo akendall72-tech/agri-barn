@@ -350,6 +350,6 @@ HOW_IT_WORKS.grades = () => [
     "Open the class under Completed and change it. The credit follows: not passed or no-show takes it off their record, and passed puts it back."]],
   ["What else it does", [
     (companyHas("crane_qualification") || companyHas("forklift_certification")) && `Passing a course that counts for it ${[companyHas("crane_qualification") && "qualifies someone for crane work", companyHas("forklift_certification") && "opens the forklift driving test"].filter(Boolean).join(", or ")}, at once.`,
-    companyHas("agco") && `AGCO's development map isn't ticked from here. Do that on ${cabGoto("agco", "AGCO Development")}.`,
+    companyHas("agco") && `The Technician Development Map isn't ticked from here. Do that on ${cabGoto("agco", "Technician Development")}.`,
     `Only the Training Manager grades. A class that was never on the schedule goes through ${cabGoto("givecredit", "Give Credit")} instead.`]]
 ];

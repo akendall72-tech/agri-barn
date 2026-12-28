@@ -147,8 +147,9 @@ function tsYearPick() {
 }
 
 // The tab, for the year picked.
-function tsShownBody() {
-  if (!tsYearTab()) return tsBody(tsModel());
+const tsShownBody = () => tsYearTab() ? tsYearBody() + AGCO_NOTE : tsBody(tsModel());
+
+function tsYearBody() {
   const y = tsShownYear(), now = tsThisYear();
   if (y === now) return tsBody(tsModel());
   const data = tsYears.get(y);
@@ -327,6 +328,7 @@ function tsSelfView(m) {
             : `<span class="badge b-expired">${Math.max(0, mine.required - mine.hours)} more hours to reach ${mine.required}</span>`}
           ${mine.epa609 ? `<span class="badge b-current">EPA 609</span>` : `<span class="badge b-expired">No EPA 609 yet</span>`}</span>`}` : ""}
       </div></div>
+    ${mine.isTech && companyHas("agco") ? AGCO_NOTE : ""}
     <div class="card"><h2>Classes completed</h2>
       ${Object.keys(years).length ? Object.keys(years).sort().reverse().map(y => `<div class="ts-year">${y}
         <span>${years[y].length}</span></div><ul class="ts-classes">${years[y].map(c =>

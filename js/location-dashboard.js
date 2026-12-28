@@ -553,6 +553,7 @@ function lxDealerHtml({ name, m, goal, need, notMet, met, close, metGoal, plan, 
             : `<p class="sx-empty sx-clear">${icon("checkCircle", 18)} Every technician here has ${need} hours.</p>`),
         lxDrop("dealer-met", "green", met.length, `Have ${need}+ hours`,
           met.length ? `<div class="tx-who-list">${met.map(t => txWhoRow(t, false)).join("")}</div>` : `<p class="sx-empty">Nobody here yet.</p>`))}`}
+    ${AGCO_NOTE}
   </section>`;
 }
 

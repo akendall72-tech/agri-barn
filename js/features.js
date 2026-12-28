@@ -36,7 +36,7 @@ const FEATURE_GROUPS = [
 
 // Some companies' and not others', off until switched on (0147, 0149).
 const FEATURE_EXTRAS = [
-  { id: "agco", name: "AGCO dealer", what: "Everything that's AGCO's: the AGCO Development Map and catalog, AGCO's training-hours requirement (the dealer metric on Training Status, the Training dashboard and the Location Dashboard, the Mock Schedule, the AGCO Training Hours report), AGCO Academy's sessions on the Open Seat Report, and AGCO credit on courses." },
+  { id: "agco", name: "AGCO dealer", what: "Everything about AGCO's training: the Technician Development Map, AGCO's catalog, the training-hours requirement it sets its dealers (the dealer metric on Training Status, the Training dashboard and the Location Dashboard, the Mock Schedule, the AGCO Training Hours report), AGCO Academy's sessions on the Open Seat Report, and AGCO credit on courses." },
   { id: "apparel", name: "Apparel tab", what: "The app's Apparel tab, which opens your company's apparel store signed in. Set up the store's address and password under Shared Logins." }
 ];
 
@@ -112,7 +112,7 @@ HOW_IT_WORKS.features = () => [
     "What was due while it was off isn't made up. If the Safety Desk is off for a month, nobody was asked for that month's brief."]],
   ["Extras", [
     "These two are for some companies and not others, so they start off.",
-    "<b>AGCO dealer</b> brings AGCO's 24-hour requirement, its development map and its catalog. Leave it off if you don't sell AGCO's brands.",
+    "<b>AGCO dealer</b> brings the training-hours requirement AGCO sets its dealers, the Technician Development Map and AGCO's catalog. Leave it off if you don't sell AGCO's brands.",
     `The <b>Apparel tab</b> needs your store's address and password first, on ${cabGoto("logins", "Shared Logins")}.`]],
   ["Who can change it", [
     "Owners only. If something has gone missing from the app, look here first: another owner may have switched it off."]]

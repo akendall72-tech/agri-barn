@@ -37,7 +37,7 @@ let mockAddView = { search: "", shop: "", who: "short" };
 let mockCandKeys = [];
 let mockDrag = null, mockMarked = "";
 
-// The level colours, as the AGCO map and Skills use them.
+// The level colours, as the development map and Skills use them.
 const MOCK_COLOR = { 0: "#6B5B95", 1: "#6E6763", 2: "#6E6763", 3: "#2F5D7C", 4: "#CC0033", 5: "#B8760D", 6: "#137026" };
 const mockLevelName = (n) => Number(n) ? `Level ${n}` : "No level";
 const mockColor = (c) => MOCK_COLOR[Number(c.level) || 0] || MOCK_COLOR[0];

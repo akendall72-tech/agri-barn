@@ -54,7 +54,7 @@ const TRAINING_LINKS = [
   // class (it was the Course Report). See trainingStatusView.
   { title: "Training Status", sub: "Training hours, 609 and history", view: "trainingstatus", tint: "slate",
     icon: "training" },
-  // The AGCO Development Map follows, as one wide button (agcoLinkCard), then
+  // The Technician Development Map follows, as one wide button (agcoLinkCard), then
   // the articles from the Training dashboard's Training Articles tab.
 ];
 
@@ -291,7 +291,7 @@ function showAdmin() {
 let adminTab = "peoplelist", safetyTab = "safetyoverview", trainingTab = "trainingoverview";
 
 // The Training dashboard: the 24-hour metric and who has it, the planning, the
-// Mock Schedule, AGCO Development and Skills, with the uploads that keep them
+// Mock Schedule, Technician Development and Skills, with the uploads that keep them
 // current grouped together. For Training Managers; it shares the admin
 // workspace and its handlers, like Safety.
 function showTraining(tab) {
@@ -484,7 +484,7 @@ const pageTitle = (id) => (FEATURES.find(f => f.id === id) || COMPANY_PAGES.find
        trainingstatus: { title: "Training Status" },
        coursereport: { title: "Training Status" },
        myclasses: { title: "My Classes" },
-       agcomap: { title: "AGCO Development Map" },
+       agcomap: { title: "Technician Development Map" },
        newspost: { title: (newsPosts.find(p => p.id === openNewsId) || {}).title || "News" },
        hr: { title: "HR" }, payroll: { title: "Payroll Calendar" }, mycerts: { title: "My Certifications" },
        myonboarding: { title: isOwner() || isLocationAdmin() ? "On-boarding" : "My On-boarding" },

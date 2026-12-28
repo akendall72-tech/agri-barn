@@ -9,7 +9,7 @@
 // forklift driving test count it at once. It keeps the hours and AGCO setting
 // it was given with: changing a course later only changes what's given after.
 // Each Training Status upload puts the credits back on the records it rebuilds.
-// The AGCO development map isn't touched; it stays ticked by hand.
+// The Technician Development Map isn't touched; it stays ticked by hand.
 
 let tcCredits = [], tcError = null, tcNotSetUp = false, tcOlderLoaded = false, tcShowRemoved = false, tcSearch = "";
 // The form in progress: the people picked, by their record's key.

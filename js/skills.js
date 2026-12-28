@@ -733,5 +733,5 @@ HOW_IT_WORKS.skillsadmin = () => [
     "<b>Retire</b> takes a skill, or a whole stack, off everyone's screen and keeps every sign-off. <b>Restore</b> brings it back.",
     "Changes reach phones the next time Skills opens."]],
   ["What it doesn't touch", [
-    `Skills aren't training hours, and don't change anyone's job. ${companyHas("agco") ? `AGCO's levels are separate, on ${cabGoto("agco", "AGCO Development")}.` : "Classes and credit go on training records by themselves."}`]]
+    `Skills aren't training hours, and don't change anyone's job. ${companyHas("agco") ? `AGCO's levels are separate, on ${cabGoto("agco", "Technician Development")}.` : "Classes and credit go on training records by themselves."}`]]
 ];

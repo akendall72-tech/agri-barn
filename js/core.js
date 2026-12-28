@@ -821,6 +821,11 @@ function cabTile(label, value, sub, { colour = "slate", data = "", on = false, h
   </button>`;
 }
 
+// Under everything that's about AGCO's training: whose the names are, and that
+// Agri-Barn isn't AGCO's. The apps say the same words (AgcoNote), and so does
+// section 7 of the terms.
+const AGCO_NOTE = `<p class="agco-legal">Agri-Barn isn't affiliated with or endorsed by AGCO. AGCO's names are its trademarks.</p>`;
+
 // "How this page works", at the foot of every tab of the Admin, Training, Safety
 // and Location dashboards: what each part of the page does, who it reaches and
 // what it leaves alone. A tab's words are kept with the code they describe, in its
@@ -850,7 +855,9 @@ function drawHowItWorks(tab) {
     box.className = "sx cab-admin how";
     page.append(box);
   }
-  box.innerHTML = howPanel(HOW_IT_WORKS[tab](), HELP_TABS[tab]);
+  // The tabs only an AGCO dealer has, and the dashboard that leads with its metric.
+  const agco = companyHas("agco") && (tab === "trainingoverview" || cabTab(tab).dataset.feature === "agco");
+  box.innerHTML = howPanel(HOW_IT_WORKS[tab](), HELP_TABS[tab]) + (agco ? AGCO_NOTE : "");
 }
 // `topic` is the part of the Field Guide it's from.
 function howPanel(parts, topic) {
