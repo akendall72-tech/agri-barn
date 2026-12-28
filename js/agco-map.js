@@ -20,8 +20,7 @@
 // WHEN A LEVEL IS COMPLETE — agcoLevels below
 //
 //   1 and 2  every course on that tab of the catalog
-//   3        either Application of Technical Theory or its online test-out
-//   4 and 6  any one course at that level
+//   3, 4, 6  any one course at that level
 //   5        as many as the owner's setting says: any one today
 //            ({ "5": 1 } in agco_catalog.rules), a number, or all of them
 //
@@ -40,21 +39,19 @@ const agcoState = { person: null, level: null, query: "", store: "all" };
 const agcoEdit = { person: null, query: "", store: "all", mode: "people", course: null, courseQuery: "",
   courseSort: "level", show: "all" };
 
-// What each level is, from the Training Center's requirements article.
+// The six levels. The words on what each one takes aren't here, since anyone can
+// read this file: they're kept with the company's published catalog, which only
+// its own people can read, and a new catalog keeps them (agcoWithRules).
 const AGCO_LEVELS = [
-  { level: 1, name: "Online System Foundations",
-    takes: "Every Level 1 online course: the systems and theory behind AGCO's machines. Assigned to every service technician." },
-  { level: 2, name: "Online System Foundations",
-    takes: "Every Level 2 online course, building on Level 1 with components, operation and an introduction to diagnostics." },
-  { level: 3, name: "Advanced Systems Training",
-    takes: "Application of Technical Theory — five days, instructor-led at an AGCO facility — or its online test-out. Either one completes Level 3." },
-  { level: 4, name: "Machine-Specific Training",
-    takes: "A Level 4 course on a machine you work on: instructor-led and hands-on, at AGCO or here (Fendt tractors, large square balers, windrowers)." },
-  { level: 5, name: "Advanced Technical Training",
-    takes: "One of the two Level 5 courses — Electrical & Hydraulics, or Engines & Powertrains. Four days at an AGCO facility. Required before any Level 6 course." },
-  { level: 6, name: "Expert Machine-Specific Training",
-    takes: "A Level 6 Expert course: three days of advanced diagnostics, troubleshooting and repair on one machine." }
+  { level: 1, name: "Online System Foundations" },
+  { level: 2, name: "Online System Foundations" },
+  { level: 3, name: "Advanced Systems Training" },
+  { level: 4, name: "Machine-Specific Training" },
+  { level: 5, name: "Advanced Technical Training" },
+  { level: 6, name: "Expert Machine-Specific Training" }
 ];
+// What a level takes for a company with no words of its own: how it's worked out here.
+const agcoPlainTakes = (level) => level <= 2 ? `Every Level ${level} course.` : `Any one Level ${level} course.`;
 
 async function loadAgco() {
   const [people, catalog, marks] = await Promise.all([
@@ -133,35 +130,40 @@ function agcoBaleAuto(title) {
 const agcoBaleLabel = (course, rules = agcoRules()) =>
   String((rules.bales || {})[agcoCourseKey(course)] || "").trim() || agcoBaleAuto(course.title);
 
-// What Level 5 takes, in words that follow the setting.
-function agcoLevel5Takes(courses, rule) {
-  const names = (courses || []).map(c => agcoCourseName(c.title)).filter(Boolean);
+// What Level 5 takes: a first sentence that follows the setting, then whatever
+// else the company's own words (`saved`) said after theirs. No name in it has a
+// ". ", so the first one is always where that sentence ends.
+function agcoLevel5Takes(courses, rule, saved) {
+  const names = (courses || []).map(c => agcoCourseName(c.title).replace(/\.\s+/g, " ")).filter(Boolean);
   const n = names.length;
   const need = rule === "all" ? n : Math.min(rule, n || rule);
   const joined = n > 1 ? `${names.slice(0, -1).join(", ")} ${need === 1 ? "or" : "and"} ${names[n - 1]}` : names[0] || "";
   const lead = n > 1 && need >= n ? (n === 2 ? "Both Level 5 courses" : `All ${n} Level 5 courses`)
     : need === 1 ? (n === 2 ? "One of the two Level 5 courses" : n > 2 ? `One of the ${n} Level 5 courses` : "The Level 5 course")
     : `${need} of the ${n} Level 5 courses`;
-  return `${lead}${joined ? ` — ${joined}` : ""}. Four days each at an AGCO facility. Required before any Level 6 course.`;
+  const end = String(saved || "").indexOf(". ");
+  return `${lead}${joined ? ` — ${joined}` : ""}.${end < 0 ? "" : saved.slice(end + 1)}`;
 }
 
-// Courses an owner added on the admin page — the Level 3 online test-out, a
-// class AGCO hasn't listed yet (migration 0076). Kept apart from the
-// catalog's own, so a new catalog keeps them.
+// Courses an owner added on the admin page — an online test-out, a class AGCO
+// hasn't listed yet (migration 0076). Kept apart from the catalog's own, so a
+// new catalog keeps them.
 const agcoAdded = () => (agcoCatalog && agcoCatalog.added_courses) || [];
 
 // The levels as they're used: in order, the catalog's courses with the added
-// ones after them (marked added), and today's words — AGCO_LEVELS, then the
-// owner's rules — so a change to either needs no new upload.
+// ones after them (marked added), the words on what each takes from the
+// published catalog when a new one has none, and Level 5's by the owner's rule,
+// so a change to it needs no new upload.
 const agcoWithRules = (levels, rules = agcoRules(), added = agcoAdded()) =>
   levels.slice().sort((a, b) => a.level - b.level).map(l => {
     const words = AGCO_LEVELS.find(a => a.level === l.level) || {};
+    const saved = l.takes || (((agcoCatalog && agcoCatalog.levels) || []).find(s => s.level === l.level) || {}).takes || "";
     const own = (l.courses || []).filter(c => !c.added);
     const keys = new Set(own.map(agcoCourseKey));
     const courses = [...own, ...added.filter(c => c.level === l.level && !keys.has(agcoCourseKey(c)))
       .map(c => ({ title: c.title, code: c.code || "", added: true }))];
-    const level = { ...l, courses, name: words.name || l.name, takes: words.takes || l.takes };
-    return l.level === 5 ? { ...level, takes: agcoLevel5Takes(courses, agcoLevel5Rule(rules)) } : level;
+    const level = { ...l, courses, name: words.name || l.name, takes: saved || agcoPlainTakes(l.level) };
+    return l.level === 5 ? { ...level, takes: agcoLevel5Takes(courses, agcoLevel5Rule(rules), saved) } : level;
   });
 
 // The levels to tick against: a catalog waiting to publish, else the published one.
@@ -868,7 +870,7 @@ function agcoLevelPanel(person, n) {
       <div><span class="agco-panel-level">Level ${n} · ${esc(AGCO_STATE_TEXT[level.state] || "Not started")}</span>
         <h2>${esc(info.name)}</h2></div>
     </div>
-    <p class="agco-takes">${esc(info.takes || (AGCO_LEVELS.find(l => l.level === n) || {}).takes || "")}</p>
+    <p class="agco-takes">${esc(info.takes || agcoPlainTakes(n))}</p>
     ${level.need > 1 ? `<div class="agco-meter"><span><i style="width:${Math.round(100 * level.have / Math.max(1, level.need))}%"></i></span>
       <b>${level.have} of ${level.need}</b></div>` : ""}
     ${level.state === "missing" ? `<p class="agco-note required">${icon("info", 15)}<span>Level ${n} is required before
@@ -1050,7 +1052,7 @@ HOW_IT_WORKS.agco = () => [
     "Level 5 is your setting, under <b>Level rules</b>, since AGCO has changed it before. Saving it works every map out again."]],
   ["Courses", [
     `They come from AGCO's own catalog, uploaded on ${cabGoto("agcocatalog", "AGCO Training Catalog")}.`,
-    "<b>Courses added here</b> are for what AGCO's catalog doesn't list: the Level 3 online test-out, or a new class before AGCO adds it. A new catalog keeps them.",
+    "<b>Courses added here</b> are for what AGCO's catalog doesn't list: an online test-out, or a new class before AGCO adds it. A new catalog keeps them.",
     "One added to Level 1 or 2 is one more that everyone needs, so some people's maps will go back a step.",
     "Removing one keeps its ticks. Add it back and they count again."]],
   ["The haystack", [
