@@ -11,7 +11,7 @@
 
 // Each page in VIEWS. A function, where what's on it depends on what's open.
 const HELP_PAGES = {
-  training: "training-center", article: "training-articles", catalog: "course-catalog", olt: "online-courses", course609: "section-609",
+  training: "training-center", article: "training-articles", catalog: "course-catalog", olt: "online-courses", course609: "online-courses",
   openseat: "open-seat", myclasses: "my-classes", agcomap: "agco-map",
   skills: () => skillsState.personId ? "skills-sign-off" : "techlevels",
   trainingstatus: () => isAdmin() ? "training-status-tabs" : "my-training",
@@ -42,7 +42,7 @@ const HELP_PAGES = {
   hr: "hr", payroll: "payroll", mycerts: "my-certifications", myonboarding: "onboarding", inventory: "inventory",
   directory: "experts", news: "news", newspost: "news", reminders: "reminders",
 
-  account: "your-account", platform: "platform-page", program609: "program-609", nocompany: "no-company"
+  account: "your-account", platform: "platform-page", program609: "platform-page", nocompany: "no-company"
 };
 
 // Each tab of the Admin, Training, Safety and Location dashboards.
