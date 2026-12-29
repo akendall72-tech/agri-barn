@@ -57,7 +57,7 @@ const HELP_TABS = {
   org: "admin-locations", company: "admin-company", features: "admin-features",
 
   trainingoverview: "training-overview", classschedule: "class-schedule", mock: "mock-schedule",
-  agco: "agco-development", skillsadmin: "skills-admin",
+  agco: "agco-development", depthchart: "depth-chart", skillsadmin: "skills-admin",
   courses: "course-catalog-admin", coursecredits: "course-credits", articles: "training-articles-admin",
   grades: "grade-classes", givecredit: "give-credit", epa609: "epa-609-admin",
   rpagco: "report-agco-hours", rpclass: "report-class", rpytd: "report-in-person", rpout: "report-year-end",

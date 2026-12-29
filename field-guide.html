@@ -23,7 +23,7 @@
       <p>What the app does, how each screen works, on the phone and on the web page at
   agri-barn.com, who can do what, and how people get in. Written for everyone who uses it, from a
   technician's first sign-in to the owners who run it for their company.</p>
-      <p class="updated">Updated December 28, 2026</p>
+      <p class="updated">Updated December 29, 2026</p>
     </div>
     <nav class="card toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -61,8 +61,8 @@
       <dt>Training Manager</dt>
       <dd>Has the <strong>Training dashboard</strong>: the Class Schedule and grading, Give Credit, the
         courses' training hours, building online courses, EPA 609, Training Articles, the Skill
-        Stacks and their skills. For an AGCO dealer, also Training Settings (the dealer metric), the Technician Development Map, the
-        Mock Schedule and AGCO's uploads. Registers people for any class.</dd>
+        Stacks and their skills. For an AGCO dealer, also Training Settings (the dealer metric), the Technician Development Map and
+        its <a href="#depth-chart">Depth Chart</a>, the Mock Schedule and AGCO's uploads. Registers people for any class.</dd>
       <dt>Safety Manager</dt>
       <dd>Has the <strong>Safety dashboard</strong>: approves and publishes Safety Reports and is the only one
         who sees who sent them, writes the Safety Report form and each month's Safety Brief, keeps the
@@ -3583,7 +3583,7 @@
     number beside a tab is how many things wait there, and a <strong>!</strong> means an upload is out of date or missing. The
     parts marked <em>AGCO dealers</em> below are only there for one.</p>
 
-  <nav class="in-part" aria-label="In this part"><b>In this part</b><ul><li><a href="#training-overview">Overview</a></li><li><a href="#class-schedule">Class Schedule</a></li><li><a href="#mock-schedule">Mock Schedule</a></li><li><a href="#agco-development">Technician Development</a></li><li><a href="#skills-admin">Skills</a></li><li><a href="#course-catalog-admin">Course Catalog</a></li><li><a href="#building-a-course">Building an online course</a></li><li><a href="#course-video-test">Videos, documents and a test</a></li><li><a href="#course-scorm">One SCORM file</a></li><li><a href="#course-curriculum">A curriculum</a></li><li><a href="#online-before-class">Prerequisites: what people take first</a></li><li><a href="#course-loose">Online courses not in the catalog, and deleting one</a></li><li><a href="#course-credits">Course Credits</a></li><li><a href="#training-articles-admin">Training Articles</a></li><li><a href="#grade-classes">Grade Classes</a></li><li><a href="#give-credit">Give Credit</a></li><li><a href="#epa-609-admin">EPA 609</a></li><li><a href="#training-reports">Reports</a></li><li><a href="#report-agco-hours">AGCO Training Hours</a></li><li><a href="#report-class">Class Report</a></li><li><a href="#report-in-person">In-Person Training</a></li><li><a href="#report-year-end">Year-End Outlook</a></li><li><a href="#training-settings">Settings</a></li><li><a href="#agco-catalog">AGCO Training Catalog</a></li></ul></nav>
+  <nav class="in-part" aria-label="In this part"><b>In this part</b><ul><li><a href="#training-overview">Overview</a></li><li><a href="#class-schedule">Class Schedule</a></li><li><a href="#mock-schedule">Mock Schedule</a></li><li><a href="#agco-development">Technician Development</a></li><li><a href="#depth-chart">Depth Chart</a></li><li><a href="#skills-admin">Skills</a></li><li><a href="#course-catalog-admin">Course Catalog</a></li><li><a href="#building-a-course">Building an online course</a></li><li><a href="#course-video-test">Videos, documents and a test</a></li><li><a href="#course-scorm">One SCORM file</a></li><li><a href="#course-curriculum">A curriculum</a></li><li><a href="#online-before-class">Prerequisites: what people take first</a></li><li><a href="#course-loose">Online courses not in the catalog, and deleting one</a></li><li><a href="#course-credits">Course Credits</a></li><li><a href="#training-articles-admin">Training Articles</a></li><li><a href="#grade-classes">Grade Classes</a></li><li><a href="#give-credit">Give Credit</a></li><li><a href="#epa-609-admin">EPA 609</a></li><li><a href="#training-reports">Reports</a></li><li><a href="#report-agco-hours">AGCO Training Hours</a></li><li><a href="#report-class">Class Report</a></li><li><a href="#report-in-person">In-Person Training</a></li><li><a href="#report-year-end">Year-End Outlook</a></li><li><a href="#training-settings">Settings</a></li><li><a href="#agco-catalog">AGCO Training Catalog</a></li></ul></nav>
 
   <h3 id="training-overview">Overview</h3>
   <p>For a company that isn't an AGCO dealer: who's on Training Status, how many
@@ -3697,6 +3697,27 @@
       are the words on the bales; leave one blank for the automatic label.</li>
   </ul>
   <p>Maps update by themselves after a tick, a course added or removed, a rule change or a new catalog.</p>
+
+  <h3 id="depth-chart">Depth Chart</h3>
+  <p><em>For an AGCO dealer.</em> Which Level 4, 5 and 6 courses each location has someone trained in, who they are, and where
+    it's down to one person. It reads the same ticks as <a href="#agco-development">Technician Development</a>, and changes
+    nothing.</p>
+  <ul class="plain">
+    <li><strong>The locations across the top</strong> open one location: a card for every course with the names on it, who's
+      <strong>next up</strong> for each level, and <strong>The lineup</strong>, everyone there with the courses they have,
+      furthest along first. <strong>Every location</strong> goes back.</li>
+    <li><strong>The tiles</strong> say how many technicians have a course at each level and how many of its courses are covered.
+      Click one to see only that level, only the courses that are <strong>one person deep</strong> (a single technician at a
+      location has them), or only the ones <strong>nobody</strong> has. Click it again for everything.</li>
+    <li><strong>By location</strong> has a card for each, with a block for every course in the same order as the board: the
+      brighter the block, the more people have it, and an empty one is nobody. Click a card to open that location.</li>
+    <li><strong>The board</strong> is every course against every location, each square the number trained. Click a square to see
+      who's trained there and who's <strong>ready for it</strong>: anyone without the course who has every level before it
+      complete. The number under <strong>All</strong> does the same for the whole company.</li>
+    <li><strong>A name</strong> opens that technician's ticks on Technician Development.</li>
+  </ul>
+  <p>Each course is a line of its own, as the catalog lists it: two courses for the same machine at different levels aren't added
+    together. Someone counts at the location the People list has them at now, and a location with no technicians isn't shown.</p>
 
   <h3 id="skills-admin">Skills</h3>
   <p>The Skill Stacks and their skills: make a stack, set its levels, add, edit, move, reorder, retire and restore. See

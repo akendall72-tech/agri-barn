@@ -746,6 +746,7 @@ async function loadAll({ restInBackground = false } = {}) {
 // file people save to a desktop, and a missing font would leave holes.
 
 const ICONS = {
+  depth: '<path d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
   training: '<path d="M3 8 12 3l9 5-9 5-9-5Z"/><path d="M7 11v5c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5"/>',
   reminders: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   forklift: '<circle cx="7" cy="18" r="2"/><circle cx="15" cy="18" r="2"/><path d="M4 16V8h7v8"/><path d="M15 4v12M15 8h4"/>',

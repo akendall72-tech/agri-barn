@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-28.a80b7b4">
+<meta name="app-version" content="2026-12-29.3f7cdac">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and Apple's maps, and the page talks only to this site and Supabase, so a script that got in
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=b058d7b1b5">
+<link rel="stylesheet" href="css/app.css?v=b1f439cd11">
 </head>
 <body>
 
@@ -145,6 +145,7 @@
 
       <div class="nav-group">Development</div>
       <button data-feature="agco" data-tab="agco" data-title="Technician Development"><i data-icon="level"></i><span>Technician Development</span></button>
+      <button data-feature="agco" data-tab="depthchart" data-title="Depth Chart"><i data-icon="depth"></i><span>Depth Chart</span></button>
       <button data-tab="skillsadmin"><i data-icon="level"></i><span>Skills</span></button>
 
       <div class="nav-group">Content</div>
@@ -954,6 +955,8 @@
       </div>
     </section>
 
+    <section id="tab-depthchart" class="hidden"><div id="depthChart"></div></section>
+
     <section id="tab-agco" class="hidden">
       <div class="sx cab-admin agx" style="--accent:var(--lit-green)">
       <section class="sx-hero">
@@ -1190,9 +1193,9 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=c3319f9533"></script>
+<script src="js/core.js?v=142d8d7431"></script>
 <script src="js/checklists.js?v=52b4431711"></script>
-<script src="js/shell.js?v=18d84d3b9a"></script>
+<script src="js/shell.js?v=e96728ab3c"></script>
 <script src="js/location-dashboard.js?v=64d021f651"></script>
 <script src="js/location-certifications.js?v=45db5d8b80"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
@@ -1243,8 +1246,9 @@
 <script src="js/skills.js?v=92e1fe2722"></script>
 <script src="js/training-articles.js?v=07ee3e58a6"></script>
 <script src="js/news.js?v=18dd4e943d"></script>
-<script src="js/agco-map.js?v=d1ae868721"></script>
+<script src="js/agco-map.js?v=0044d6d8d2"></script>
 <script src="js/agco-catalog.js?v=6fc9d77386"></script>
+<script src="js/depth-chart.js?v=a3832a6b53"></script>
 <script src="js/my-classes.js?v=d871ed2833"></script>
 <script src="js/online-courses.js?v=4fa0073f53"></script>
 <script src="js/course-609.js?v=85949edcb9"></script>
@@ -1269,7 +1273,7 @@
 <script src="js/onboarding.js?v=449effa1e9"></script>
 <script src="js/who-does-what.js?v=477a5629de"></script>
 <script src="js/admin-overview.js?v=c9c71539a6"></script>
-<script src="js/help.js?v=7c2b3e132e"></script>
+<script src="js/help.js?v=50b62bd868"></script>
 <script src="js/boot.js?v=a6a254fead"></script>
 </body>
 </html>

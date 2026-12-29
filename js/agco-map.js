@@ -1042,7 +1042,8 @@ HOW_IT_WORKS.agco = () => [
     "<b>By technician</b> shows how far everyone has got. Open one to see every course at every level, and tick what they've completed.",
     "<b>By course</b> is quicker after a class: open the course and tick everyone who was there. It also shows who hasn't got it, by location.",
     `Only the Training Manager${agcoTrainingManager() ? ` (${esc(agcoTrainingManager())})` : ""} ticks. Other owners see the same lists with the boxes grayed out.`,
-    "Each tick saves by itself, with who ticked it and the day, and the technician's map changes with it."]],
+    "Each tick saves by itself, with who ticked it and the day, and the technician's map changes with it.",
+    `${cabGoto("depthchart", "Depth Chart")} shows Levels 4, 5 and 6 from the same ticks, by location.`]],
   ["What the signs mean", [
     "<b>Green</b> is a level that's complete, <b>amber</b> one they've started, <b>gray</b> one they haven't.",
     "<b>Red</b> is a level that isn't complete under one that is: they went on without something AGCO requires.",
