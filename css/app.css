@@ -4077,6 +4077,22 @@ p.srec-start { display: flex; align-items: center; gap: 9px; margin: 2px 4px; co
 .srec td.srec-bad { color: var(--lit-red); } .srec td.srec-none { color: var(--cab-detail); }
 .srec td.srec-do { width: 1%; text-align: right; }
 .srec td.srec-do button { margin: 0; padding: 4px 12px; font-size: 13px; }
+.srec h4 { margin: 16px 0 6px; color: var(--cab-sub); font: 600 13px/1.3 var(--font-cab); letter-spacing: .06em; text-transform: uppercase; }
+.srec p.srec-line { margin: 0 0 8px; color: #fff; font-size: 14px; }
+.srec p.srec-line.warn { color: var(--lit-amber); } .srec p.srec-line.bad { color: var(--lit-red); }
+.srec-test { margin: 0 0 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; background: rgba(255,255,255,.03); }
+.srec-test > summary { display: flex; align-items: center; gap: 12px; padding: 11px 0; cursor: pointer; list-style: none; }
+.srec-test > summary::-webkit-details-marker { display: none; }
+.srec-test > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.srec-test > summary span { flex: 1; min-width: 0; }
+.srec-test > summary b { display: block; color: #fff; font-size: 14.5px; }
+.srec-test > summary small { color: var(--cab-sub); font-size: 13px; }
+.srec-test > summary em { flex: none; font-style: normal; font-weight: 600; font-size: 14px; }
+.srec-test > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 3px 0 0; border: solid var(--cab-sub); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.srec-test[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.srec-test em.srec-ok { color: var(--lit-green); } .srec-test em.srec-no { color: var(--lit-amber); } .srec-test em.srec-bad { color: var(--lit-red); }
+.srec-test > button.ghost { display: inline-flex; align-items: center; gap: 7px; margin: 12px 0 14px; }
+.srec .lc-table .lc-pic { margin-left: 8px; }
 .srec-listhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 4px -4px; color: var(--cab-heading);
   font: 600 11.5px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .srec .srec-listhead button.pdf { margin: 0; background: linear-gradient(var(--cab-top), var(--cab-bottom)); border-color: var(--cab-edge); }

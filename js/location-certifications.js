@@ -57,6 +57,10 @@ function lcCardBook() {
     byName: new Map(cards.filter(r => !r.email).map(r => [tsNameKey(r.operator_name || "", ""), r])) };
 }
 
+// The certificates someone added themselves.
+const lcHeld = (x) => lcCerts.filter(c => (x.account && c.user_id === x.account.id)
+  || (c.employee_number && x.number && lcNum(c.employee_number) === x.number) || (c.email && x.email && lcMail(c.email) === x.email));
+
 // What one person holds, a cell per certification: x has their name, number,
 // email, Training Status row (roster) and account, whichever there are. Safety
 // Records reads the same cells.
@@ -86,8 +90,7 @@ function lcCells(x, cards) {
     ? { tone: "ok", text: epa && epa.certified_on ? `Since ${fmtDate(epa.certified_on)}` : "Certified", csv: "Certified" }
     : LC_NONE;
 
-  const mine = lcCerts.filter(c => (x.account && c.user_id === x.account.id)
-    || (c.employee_number && x.number && lcNum(c.employee_number) === x.number) || (c.email && x.email && lcMail(c.email) === x.email));
+  const mine = lcHeld(x);
   CERT_KINDS.forEach(k => {
     const c = mine.find(m => m.kind === k.id);
     if (!c) { cells[k.id] = LC_NONE; return; }
