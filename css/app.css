@@ -3884,6 +3884,12 @@ a.oc-go:focus-visible, button.oc-go:focus-visible { outline: 2px solid #fff; out
 .oc-choice button { margin: 0; padding: 2px 10px; font-size: 16px; line-height: 1; }
 .oc-q > button.linkish { justify-self: start; color: var(--lit-slate); }
 .oc-b-part > button.ghost { justify-self: start; margin: 0; }
+.oc-b-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.oc-b-add > button { margin: 0; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; font-size: 13px; }
+.oc-b-add > label { gap: 6px; }
+.cab-admin label.oc-upload.off { opacity: .4; pointer-events: none; }
+.oc-b-doc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; color: var(--cab-sub); font-size: 13.5px; }
+.oc-b-doc > span { overflow-wrap: anywhere; }
 .cu-far { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; margin: 4px 0 2px; color: var(--cab-sub);
   font-size: 13px; font-variant-numeric: tabular-nums; }
 .cu-far > span:last-child { flex: none; }
@@ -4549,6 +4555,10 @@ body.visiting { padding-bottom: 72px; }
 .pf-switch .note { margin: 4px 0 0; }
 .pf-switch.off { align-items: center; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--lit-red) 45%, transparent); border-radius: 10px;
   background: color-mix(in srgb, var(--lit-red) 12%, transparent); }
+.pf-scorm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.cab-admin .pf-scorm label { margin: 0; }
+.cab-admin .pf-scorm input { width: 84px; margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.pf-scorm button { margin: 0; }
 .pf-switch q { display: block; margin-top: 4px; color: var(--cab-sub); font-style: italic; }
 .cab-admin button.pf-danger { background: none; color: var(--lit-red); border: 1px solid color-mix(in srgb, var(--lit-red) 60%, transparent); box-shadow: none; }
 .cab-admin button.pf-danger:hover { background: var(--red); color: #fff; }
@@ -5141,6 +5151,9 @@ button.sk-stack .cab-chev { position: absolute; right: 16px; top: 50%; transform
 .cab-admin label.cs-who-option { border-color: var(--cab-edge); background: rgba(255,255,255,.04); color: #fff; }
 .cab-admin label.cs-who-option:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .cab-admin .cs-who-option small { color: var(--cab-sub); }
+.cab-admin label.cs-who-option.off { border-style: dashed; cursor: default; }
+.cab-admin label.cs-who-option.off b { opacity: .6; }
+.cab-admin label.cs-who-option.off a, .cu-way small a, .wt .note a { color: #fff; }
 .cab-admin .cs-save { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
 .evx .sx-panel header .ev-filter { display: inline-flex; gap: 6px; margin: 0 0 0 auto; }
 .evx .sx-panel header .ev-filter button.chip { margin: 0; }

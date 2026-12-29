@@ -101,6 +101,10 @@ const PF_HOW = [
   ["Section 609 program", [
     "Prime Theory Labs' own certification. Each company has its own switch, off until you turn it on here.",
     `The IDs to check, the people, the course and the test are on the <button type="button" class="cab-goto" data-view="program609">609 Program page</button>.`]],
+  ["SCORM courses", [
+    `Each company has its own switch, off until you turn it on, and a number of courses it can have. One course can be up to ${SCORM_MAX_MB} MB unzipped.`,
+    "Switched off, nothing new can be uploaded and no course can be given a newer version. What's there already still plays, and everyone's results stay.",
+    "Videos, documents and tests made on the page don't count, and every company has those."]],
   ["Signing in here", [
     "It takes your password and a code from an authenticator app. Keep a second authenticator, so losing a phone doesn't lock you out."]]
 ];
@@ -146,6 +150,7 @@ function pfCompanyDetail(c) {
       </div>
       ${pfActiveSection(c)}
       ${pfInspectSection(c)}
+      ${pfScormSection(c)}
       ${pf609Section(c)}
       <h4 class="sub">People</h4>
       ${!people ? `<p class="note">Loading…</p>` : !people.length ? `<p class="note">Nobody yet. Place its first owner from Accounts waiting.</p>` : `
@@ -304,6 +309,25 @@ function pfInspectSection(c) {
     </div>`;
 }
 
+// Whether the company can upload SCORM courses, and how many (0206). Ones over
+// the number, or there when it's switched off, stay and still play.
+function pfScormSection(c) {
+  if (!("scorm" in c)) {
+    return `<p class="note pf-switch">Run migration 0206_course_documents_and_scorm.sql to choose which companies can upload SCORM courses.</p>`;
+  }
+  const n = Number(c.scorm_courses || 0), id = esc(c.id);
+  return `<div class="pf-switch">
+      <div><b>SCORM courses: ${c.scorm ? "on" : "off"}</b>
+        <p class="note">${c.scorm ? `It has ${n} of the ${c.scorm_limit} it can have. One course can be up to ${SCORM_MAX_MB} MB unzipped.`
+          : n ? `Nothing new can be uploaded. The ${n === 1 ? "one it has still plays" : `${n} it has still play`}.`
+            : "On, it can upload courses made in Captivate and tools like it. It can make its own with videos, documents and tests either way."}</p>
+        ${c.scorm ? `<div class="pf-scorm"><label for="pfScorm-${id}">How many it can have</label>
+          <input type="number" id="pfScorm-${id}" min="1" max="100" step="1" value="${esc(c.scorm_limit)}">
+          <button type="button" class="ghost" data-pf-scorm-most="${id}" ${pfBusy ? "disabled" : ""}>Save number</button></div>` : ""}</div>
+      <button type="button" class="ghost" data-pf-scorm="${id}" ${pfBusy ? "disabled" : ""}>${c.scorm ? "Switch it off" : "Switch it on"}</button>
+    </div>`;
+}
+
 // Prime Theory Labs' Section 609 program (0205): on, the company's people find
 // it in Online Courses on the web page. The 609 Program page runs it.
 function pf609Section(c) {
@@ -377,6 +401,8 @@ function pfWhat(l) {
     : l.action === "company reactivated" ? "Company reactivated"
     : l.action === "agreement added" ? `Usage agreement added${d.expires_on ? `, ending ${newsDate(d.expires_on)}` : ""}`
     : l.action === "agreement removed" ? "Usage agreement removed"
+    : l.action === "scorm on" ? `SCORM courses on${d.courses ? `, up to ${d.courses}` : ""}`
+    : l.action === "scorm off" ? "SCORM courses switched off"
     : l.action === "609 program on" ? "Section 609 program switched on"
     : l.action === "609 program off" ? "Section 609 program switched off"
     : l.action === "visit started" ? `Visit started${d.reason ? `: ${d.reason}` : ""}`
@@ -462,6 +488,26 @@ document.addEventListener("click", (e) => {
       + `until it's linked again. The ticks stay.`)) return;
     pfRun(() => db.rpc("platform_link_inspect", { target: id, org: org || null }),
       org ? `${c.name} is linked to ${INSPECT_APP_NAME}.` : `${c.name} isn't linked to ${INSPECT_APP_NAME}.`);
+    return;
+  }
+  const scorm = e.target.closest("[data-pf-scorm]");
+  if (scorm) {
+    const id = scorm.dataset.pfScorm, c = pfCompanies.find(x => x.id === id) || { name: id }, n = Number(c.scorm_courses || 0);
+    if (c.scorm && !confirm(`Switch SCORM off for ${c.name}? It can't upload new courses or newer versions until it's on again.${n ? " The courses it has still play." : ""}`)) return;
+    pfRun(() => db.rpc("platform_set_scorm", { target: id, turn_on: !c.scorm, how_many: null }), `SCORM courses are ${c.scorm ? "off" : "on"} for ${c.name}.`);
+    return;
+  }
+  const most = e.target.closest("[data-pf-scorm-most]");
+  if (most) {
+    const id = most.dataset.pfScormMost, c = pfCompanies.find(x => x.id === id) || { name: id };
+    const many = Number($("pfScorm-" + id).value);
+    if (!Number.isInteger(many) || many < 1 || many > 100) {
+      pfProblem = "How many SCORM courses is a whole number from 1 to 100.";
+      pfMessage = "";
+      renderPlatformBody();
+      return;
+    }
+    pfRun(() => db.rpc("platform_set_scorm", { target: id, turn_on: null, how_many: many }), `${c.name} can have ${many} SCORM ${many === 1 ? "course" : "courses"}.`);
     return;
   }
   const s609 = e.target.closest("[data-pf-course]");

@@ -11,9 +11,9 @@
 // (0197), which is also what puts it on training records when it's finished,
 // and its title, description and whether people can see it follow the form's.
 //
-// Picking Online asks what people take: a curriculum (curriculums.js), a video
-// and a test or a SCORM file (online-courses.js), or nothing here, for a
-// course on another website that the catalog only lists.
+// Picking Online asks what people take: a curriculum (curriculums.js), videos,
+// documents and a test or a SCORM file (online-courses.js), or nothing here,
+// for a course on another website that the catalog only lists.
 //
 // An online course no Online catalog course has, as every one was before this,
 // is listed over the catalog, to be put in it or deleted.
@@ -26,8 +26,8 @@ let wtSource = null;       // the catalog course the form was filled in from
 let wtLooseOpen = false;
 
 const WT_KINDS = [
-  ["curriculum", "A curriculum", "Several modules put together as one course: SCORM files, videos and tests, with a final exam if you want one"],
-  ["built", "A video and a test", "A YouTube video, questions you write here, or both"],
+  ["curriculum", "A curriculum", "Several modules put together as one course: SCORM files, videos, documents and tests, with a final exam if you want one"],
+  ["built", "Videos, documents and a test", "YouTube videos to watch, PDFs to read and questions you write here, in any mix"],
   ["scorm12", "One SCORM file", "A single zip from Captivate or another authoring tool"],
   ["elsewhere", "It's on another website", "The catalog only lists it, and you give the credit yourself on Give Credit"]
 ];
@@ -111,9 +111,13 @@ function wtDraw(focus) {
   if (!box) return;
   if (!wtIsOnline()) { box.innerHTML = ""; return; }
   const c = wtCourse(), kept = c && c.current_version && !wtPart.fresh;
-  box.innerHTML = `${kept ? wtKeptHtml(c) : `<div class="cab-choices" role="radiogroup" aria-labelledby="courseTakesLabel">${WT_KINDS.map(([kind, title, sub]) =>
-      `<label class="cs-who-option"><input type="radio" name="courseTakes" value="${kind}"${wtPart.kind === kind ? " checked" : ""}>
-        <span><b>${title}</b><small>${sub}</small></span></label>`).join("")}</div>`}
+  // A SCORM file can't be picked by a company without SCORM, or with all it can have (0206).
+  const stop = wtPart.kind === "scorm12" ? "" : ocScormStop();
+  box.innerHTML = `${kept ? wtKeptHtml(c) : `<div class="cab-choices" role="radiogroup" aria-labelledby="courseTakesLabel">${WT_KINDS.map(([kind, title, sub]) => {
+      const no = kind === "scorm12" && stop;
+      return `<label class="cs-who-option${no ? " off" : ""}"><input type="radio" name="courseTakes" value="${kind}"${wtPart.kind === kind ? " checked" : ""}${no ? " disabled" : ""}>
+        <span><b>${title}</b><small>${no || sub}</small></span></label>`;
+    }).join("")}</div>`}
     ${wtBodyHtml(c)}
     <div class="oc-progress" id="ocProgress" role="status"${ocBusy ? "" : " hidden"}>${esc(ocBusy || "")}</div>`;
   const el = focus && box.querySelector(focus);
@@ -139,17 +143,19 @@ function wtBodyHtml(c) {
       : `${cuPlanHtml(c)}<button type="button" class="pdf" data-wt-act="change">Change the modules</button>`;
   }
   if (wtPart.kind === "built" && c) {
-    return ocEdits[c.id] ? ocBuildHtml(c.id) : `<button type="button" class="pdf" data-wt-act="change">Change the video or test</button>`;
+    return ocEdits[c.id] ? ocBuildHtml(c.id) : `<button type="button" class="pdf" data-wt-act="change">Change what's in it</button>`;
   }
   if (wtPart.kind === "scorm12") {
-    const v = c && ocVersion(c);
+    const v = c && ocVersion(c), stop = ocScormStop(!!c);
     return `<div class="cab-drop${v ? " picked" : ""}">
         <div class="cab-drop-text"><b>${v ? esc(v.title || c.title) : "Choose the zip"}</b>
           <small>${v ? `Version ${v.version} · ${ocBytes(v.total_bytes)}${v.mastery_score != null ? ` · passing score ${esc(v.mastery_score)}` : ""}. A newer zip is
               what people get as soon as it's uploaded; anyone partway through finishes the one they started.`
-            : `Published for <b class="wt-in">SCORM 1.2</b> (in Captivate: Publish, SCORM 1.2, zipped). Each file inside can be up to ${PLAN_FILE_MB} MB.`}</small></div>
-        <div class="cab-drop-do"><label class="pdf oc-upload">${v ? "Upload a newer zip" : "Choose the zip"}<input type="file" accept=".zip,application/zip" data-wt-act="zip" hidden></label></div>
+            : `Published for <b class="wt-in">SCORM 1.2</b> (in Captivate: Publish, SCORM 1.2, zipped). Up to ${SCORM_MAX_MB} MB
+              unzipped, and ${PLAN_FILE_MB} MB for any one file inside. ${ocScormUsed()}`}</small></div>
+        ${stop ? "" : `<div class="cab-drop-do"><label class="pdf oc-upload">${v ? "Upload a newer zip" : "Choose the zip"}<input type="file" accept=".zip,application/zip" data-wt-act="zip" hidden></label></div>`}
       </div>
+      ${stop && c ? `<p class="note">${stop} This one stays, and people can still take it.</p>` : ""}
       ${c ? ocOldVersions(c) : ""}`;
   }
   return "";
@@ -209,7 +215,7 @@ $("admin").addEventListener("click", async (event) => {
     const c = wtCourse();
     if (c.kind === "curriculum") cuDrafts[c.id] = cuDraftOf(c);
     else if (!await ocFillEditor(c, $("courseEditor"))) return;
-    return wtDraw(c.kind === "curriculum" ? '.cu-mods [data-cu="title"]' : '[data-ocb="youtube"]');
+    return wtDraw(c.kind === "curriculum" ? '.cu-mods [data-cu="title"]' : '.oc-build input');
   }
   const row = b.closest("[data-oc-course]"), c = row && ocCourses.find(x => x.id === row.dataset.ocCourse);
   if (!c) return;
@@ -240,7 +246,7 @@ function wtProblem(title, description) {
   return null;
 }
 
-// Its modules, or its video and test, ahead of the catalog's own row, so the
+// Its modules, or its videos, documents and test, ahead of the catalog's own row, so the
 // catalog never lists one with nothing in it. What to add to what's said, or
 // null when it wasn't saved, having said why.
 async function wtSavePart(editor, title) {

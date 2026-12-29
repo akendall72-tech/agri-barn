@@ -145,6 +145,13 @@ const PAGE_ROWS = 1000;
 // file_size_limit), and the Field Guide's numbers.
 const PLAN_FILE_MB = 50;
 const PLAN_STORAGE_BYTES = 1024 * 1024 * 1024;
+// The most one SCORM course can come to, unzipped, and what a course made here
+// can hold in documents. The database asks the same (0206): change both.
+const SCORM_MAX_MB = 150;
+const COURSE_DOC_MB = 20;
+const COURSE_DOCS_MB = 50;
+// Where a company writes to Agri-Barn, as on Help and Support.
+const SUPPORT_EMAIL = "support@primetheorylabs.com";
 async function allRows(query, upTo = Infinity) {
   let rows = [];
   while (rows.length < upTo) {

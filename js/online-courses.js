@@ -13,9 +13,15 @@
 // every file in the private online-courses bucket under <course>/<version>/. A new
 // upload is a new version; anyone partway through finishes the old one.
 //
-// Or made right here (0181): a YouTube video and a test of multiple choice,
-// select all that apply, and true or false questions, with a pass mark (80%
-// unless set). The right answers stay on the database: course.html asks
+// Which companies can upload SCORM, and how many courses, is the platform's to
+// say (0206): ocScormStop() says why one more can't go up.
+//
+// Or made right here (0181): YouTube videos and documents (PDFs, 0206) in any
+// order, then a test of multiple choice, select all that apply, and true or
+// false questions, with a pass mark (80% unless set). The test opens once I've
+// read it has been pressed for each document. A document is kept at
+// <course>/docs/<its own id>.pdf, so a new version doesn't copy it. The right
+// answers stay on the database: course.html asks
 // online_course_test() for the questions without them, and
 // finish_online_course_test() marks the answers and records the result. Saving
 // a course nobody has opened changes it; once someone has, it's the next
@@ -38,7 +44,7 @@ const OC_PASS_DEFAULT = 80;
 const OC_FILE_LIMIT = PLAN_FILE_MB * 1024 * 1024;
 
 async function loadOnlineCourses() {
-  const columns = "course_id, version, title, launch_path, mastery_score, total_bytes, uploaded_at, uploaded_by_name, youtube_id, question_count";
+  const columns = "course_id, version, title, launch_path, mastery_score, total_bytes, uploaded_at, uploaded_by_name, youtube_id, question_count, steps";
   const [courses, versions, attempts] = await Promise.all([
     db.from("online_courses").select("*").order("sort_order").order("title"),
     db.from("online_course_versions").select(columns),
@@ -62,6 +68,24 @@ const ocVersion = (c, v = c.current_version) => ocVersions.find(x => x.course_id
 const ocMine = (c) => ocAttempts.filter(a => a.course_id === c.id && a.user_id === me.id);
 const ocBytes = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 const ocLink = (c) => `course.html?c=${encodeURIComponent(c.id)}`;
+// A made course's videos and documents, in order. One saved before 0206 has a video alone.
+const ocSteps = (v) => !v ? [] : (v.steps || []).length ? v.steps : v.youtube_id ? [{ id: "video", kind: "video", title: "", youtube: v.youtube_id }] : [];
+
+// ---- SCORM, for the companies that have it (0206) --------------------------------------------
+
+const ocScormCount = () => ocCourses.filter(c => c.kind === "scorm12").length;
+const ocScormMost = () => company.scorm_limit || Infinity;
+// Why a SCORM file can't go up, or "". `newer` is one for a course that's here already.
+function ocScormStop(newer) {
+  const ask = `Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`;
+  if (company.scorm === false) return `SCORM isn't switched on for ${esc(companyName())}. ${ask} to add it.`;
+  if (!newer && ocScormCount() >= ocScormMost()) {
+    return `${esc(companyName())} has ${ocScormCount()} of the ${ocScormMost()} SCORM courses it can have. Delete one you don't use, or ${ask[0].toLowerCase()}${ask.slice(1)} for more.`;
+  }
+  return "";
+}
+// "2 of 3 SCORM courses used."
+const ocScormUsed = () => ocScormMost() === Infinity ? "" : `${ocScormCount()} of ${ocScormMost()} SCORM courses used.`;
 
 // Where this person stands: passed (and when), partway, didn't pass, or not started.
 function ocStanding(c) {
@@ -173,21 +197,38 @@ async function ocDeleteCourse(c, card, listed) {
     }
   }
   speak(card, "Deleting…", false);
-  // Every version's files, read before the versions go with the course.
+  // Every version's files and every document, read before the versions go with the course.
   const { data: versions, error: listError } = await db.from("online_course_versions").select("version, files").eq("course_id", c.id);
   if (listError) return refuse(listError.message);
   const paths = (versions || []).flatMap(v => Object.keys(v.files || {}).map(f => `${c.id}/${v.version}/${f}`));
+  if (c.kind === "built") {
+    const { data: docs } = await db.storage.from("online-courses").list(`${c.id}/docs`, { limit: 1000 });
+    paths.push(...(docs || []).map(f => `${c.id}/docs/${f.name}`));
+  }
   const gone = await db.from("online_courses").delete().eq("id", c.id).select("id");
   if (gone.error || !(gone.data || []).length) {
     return refuse(gone.error ? gone.error.message : "It wasn't deleted: only the Training Manager can.");
   }
-  let stuck = 0;
-  for (let i = 0; i < paths.length; i += 100) {
-    const removed = await db.storage.from("online-courses").remove(paths.slice(i, i + 100));
-    if (removed.error) stuck += paths.slice(i, i + 100).length;
-  }
+  const stuck = await ocRemoveFiles(paths);
   await loadOnlineCourses();
   return `Deleted ${c.title}.${stuck ? ` ${stuck} of its files couldn't be removed; they take up room but nothing uses them.` : ""}`;
+}
+
+// Files out of the bucket, a hundred at a time. How many wouldn't go.
+async function ocRemoveFiles(paths) {
+  let stuck = 0;
+  for (let i = 0; i < paths.length; i += 100) {
+    const gone = await db.storage.from("online-courses").remove(paths.slice(i, i + 100));
+    if (gone.error) stuck += paths.slice(i, i + 100).length;
+  }
+  return stuck;
+}
+
+// Documents a course no longer has and nobody's partway through, and files of
+// an upload that never finished, which the database names. Nobody has to hear about it.
+async function ocTidy(id) {
+  const { data } = await db.rpc("online_course_spare_files", { course: id });
+  if ((data || []).length) await ocRemoveFiles(data);
 }
 
 async function ocRemoveOld(c, version, card, button) {
@@ -252,9 +293,17 @@ async function ocUpload(file, course) {
 // One zip, read, sent and recorded: as a new course, not published, or as the
 // next version of `course`. Throws with what to say when it can't be.
 async function ocSendPackage(file, course, say) {
+  const stop = ocScormStop(!!course);
+  if (stop) throw new Error(stop.replace(/<[^>]+>/g, ""));
   say("Reading the zip…");
   const zip = await ocReadZip(file);
   const pkg = await ocReadPackage(zip);
+  const total = pkg.files.reduce((t, f) => t + f.size, 0);
+  if (total > SCORM_MAX_MB * 1024 * 1024) {
+    const biggest = [...pkg.files].sort((a, b) => b.size - a.size).slice(0, 3).map(f => `${f.path} (${ocBytes(f.size)})`).join(", ");
+    throw new Error(`It comes to ${ocBytes(total)} unzipped, and a SCORM course can be up to ${SCORM_MAX_MB} MB. The biggest in it: ${biggest}. `
+      + "Publish it again with a lower video quality or smaller pictures, or make it here with its videos on YouTube.");
+  }
   const big = pkg.files.filter(f => f.size > OC_FILE_LIMIT);
   if (big.length) {
     throw new Error(`${big.map(f => `${f.path} (${ocBytes(f.size)})`).join(", ")} ${big.length === 1 ? "is" : "are"} over the ${PLAN_FILE_MB} MB a file the ` +
@@ -266,8 +315,22 @@ async function ocSendPackage(file, course, say) {
     const made = await db.from("online_courses").insert({ id, title: pkg.title || file.name.replace(/\.zip$/i, ""), is_published: false });
     if (made.error) throw new Error(made.error.message);
   }
-  // Every file, four at a time.
-  const total = pkg.files.reduce((t, f) => t + f.size, 0);
+  try {
+    await ocSendFiles(id, version, pkg, total, say);
+  } catch (e) {
+    // Nothing half uploaded is left taking up room, or one of the company's courses.
+    await ocRemoveFiles(pkg.files.map(f => `${id}/${version}/${f.path}`));
+    if (!course) await db.from("online_courses").delete().eq("id", id).is("current_version", null);
+    throw e;
+  }
+  const current = await db.from("online_courses").update({ current_version: version }).eq("id", id);
+  if (current.error) throw new Error(current.error.message);
+  await ocTidy(id);
+  return { id, version };
+}
+
+// Every file, four at a time, and then the version they make.
+async function ocSendFiles(id, version, pkg, total, say) {
   let sent = 0, sentBytes = 0, next = 0;
   const worker = async () => {
     while (next < pkg.files.length) {
@@ -287,9 +350,6 @@ async function ocSendPackage(file, course, say) {
   const saved = await db.from("online_course_versions").insert({ course_id: id, version, launch_path: pkg.launch, title: pkg.title,
     mastery_score: pkg.mastery, files: Object.fromEntries(pkg.files.map(f => [f.path, f.size])), total_bytes: total });
   if (saved.error) throw new Error(saved.error.message);
-  const current = await db.from("online_courses").update({ current_version: version }).eq("id", id);
-  if (current.error) throw new Error(current.error.message);
-  return { id, version };
 }
 
 // The zip, read here with the browser's own unzip (DecompressionStream).
@@ -388,12 +448,14 @@ async function ocTakeBack(c) {
 
 const OC_Q_KINDS = [["one", "Multiple choice"], ["many", "Select all that apply"], ["truefalse", "True or false"]];
 
-// "Video · 10 questions · 80% to pass", from a version of a course made here.
+// "Video · 2 documents · 10 questions · 80% to pass", from a version of a course made here.
 function ocBuiltSummary(v, c) {
   if (!v) return "Not saved yet";
-  const n = v.question_count || 0;
-  return [v.youtube_id ? "Video" : "No video",
-    n ? `${n} question${n === 1 ? "" : "s"} · ${Number(v.mastery_score ?? OC_PASS_DEFAULT)}% to pass` : "No test: finished once watched",
+  const n = v.question_count || 0, steps = ocSteps(v);
+  const videos = steps.filter(s => s.kind === "video").length, docs = steps.length - videos;
+  return [videos && (videos === 1 ? "Video" : `${videos} videos`), docs && cuCount(docs, "document"),
+    n ? `${cuCount(n, "question")} · ${Number(v.mastery_score ?? OC_PASS_DEFAULT)}% to pass`
+      : `No test: finished once ${!docs ? "watched" : !videos ? "read" : "watched and read"}`,
     n && c && c.tries_allowed ? cuTriesText(c.tries_allowed) : ""].filter(Boolean).join(" · ");
 }
 
@@ -425,22 +487,31 @@ const ocBlankQuestion = (kind = "one") => ({ kind, prompt: "",
   choices: kind === "truefalse" ? [{ text: "True", correct: false }, { text: "False", correct: false }]
     : [0, 1, 2, 3].map(() => ({ text: "", correct: false })) });
 
-// A test's draft, as it was when opened (`was`), to tell whether it's changed.
-const ocKey = (d) => JSON.stringify([d.youtube, String(d.passMark), String(d.tries ?? ""), d.questions]);
+// A draft's videos and documents: a video has the link as it was typed, a
+// document its file's name there, or the PDF picked and not uploaded yet (`pick`).
+const ocBlankVideo = () => ({ id: crypto.randomUUID(), kind: "video", title: "", youtube: "" });
+
+// A course's draft, as it was when opened (`was`), to tell whether it's changed.
+const ocKey = (d) => JSON.stringify([d.steps.map(s => [s.id, s.title, s.youtube || "", s.file || "", s.pick ? s.pick.name : ""]),
+  String(d.passMark), String(d.tries ?? ""), d.questions]);
 const ocDraft = (d) => ({ ...d, was: ocKey(d) });
-const ocBlankDraft = (tries = "") => ocDraft({ youtube: "", passMark: OC_PASS_DEFAULT, tries, questions: [ocBlankQuestion()] });
+const ocBlankDraft = (tries = "") => ocDraft({ steps: tries ? [] : [ocBlankVideo()], passMark: OC_PASS_DEFAULT, tries, questions: [ocBlankQuestion()] });
 
 const ocBuildHtml = (id, more = "") =>
   `<div class="oc-build${more}" id="ocBuild-${esc(id)}" data-oc-course="${esc(id)}">${ocEditorInner(id)}</div>`;
 
 function ocEditorInner(id) {
-  const d = ocEdits[id];
+  const d = ocEdits[id], full = d.steps.length >= 20;
   return `<fieldset class="oc-b-part">
-      <legend>The video</legend>
-      <label for="ocYt-${esc(id)}">YouTube link</label>
-      <input type="url" id="ocYt-${esc(id)}" data-ocb="youtube" value="${esc(d.youtube)}" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
-      <div class="oc-b-vid" data-ocb-preview>${ocVideoPreview(d.youtube)}</div>
-      <p class="note">Leave it empty for a test alone. Public and unlisted videos play; private ones don't.</p>
+      <legend>What they watch and read</legend>
+      ${d.steps.map((s, i) => ocStepHtml(id, s, i, d.steps.length)).join("")
+        || `<p class="note">Nothing yet, so it's a test alone.</p>`}
+      <div class="oc-b-add">
+        <button type="button" class="ghost" data-oc-act="addvideo"${full ? " disabled" : ""}>${icon("plus", 15)}Add a video</button>
+        <label class="pdf oc-upload${full ? " off" : ""}">${icon("plus", 15)}Add a document<input type="file" accept=".pdf,application/pdf" multiple data-ocb="adddocs"${full ? " disabled" : ""} hidden></label>
+      </div>
+      <p class="note">They take these in this order, then the test. A document is a PDF, up to ${COURSE_DOC_MB} MB, read right in the course: in Word or
+        PowerPoint, save it as a PDF first. The test opens once they've pressed <b>I've read it</b> on each one.</p>
     </fieldset>
     <fieldset class="oc-b-part">
       <legend>The test</legend>
@@ -453,9 +524,55 @@ function ocEditorInner(id) {
           <p class="note">Empty means no limit. Out of tries, it locks for them until you give more.</p></div>
       </div>
       ${d.questions.map((q, i) => ocQuestionHtml(id, q, i, d.questions.length)).join("")}
-      ${d.questions.length ? "" : `<p class="note">No questions, so there's no test: it's finished once someone has watched the video and pressed Done.</p>`}
+      ${d.questions.length ? "" : `<p class="note">No questions, so there's no test: it's finished once someone has been through what's above and pressed Done.</p>`}
       <button type="button" class="ghost" data-oc-act="addq"${d.questions.length >= 100 ? " disabled" : ""}>${icon("plus", 15)}Add a question</button>
     </fieldset>`;
+}
+
+function ocStepHtml(id, s, i, n) {
+  const video = s.kind === "video", at = `${esc(id)}-${esc(s.id)}`, what = `${video ? "video" : "document"}, number ${i + 1}`;
+  const title = `<label for="ocT-${at}">${video ? "What it's called, if you like" : "What it's called"}</label>
+      <input type="text" id="ocT-${at}" data-ocb="steptitle" maxlength="160" value="${esc(s.title)}">`;
+  return `<div class="oc-q" data-s="${i}">
+    <div class="oc-q-head">
+      <b>${i + 1}. ${video ? "Video" : "Document"}</b>
+      <span class="oc-q-tools">
+        <button type="button" class="ghost" data-oc-act="sup"${i ? "" : " disabled"} aria-label="Move the ${what}, up">↑</button>
+        <button type="button" class="ghost" data-oc-act="sdown"${i < n - 1 ? "" : " disabled"} aria-label="Move the ${what}, down">↓</button>
+        <button type="button" class="ghost" data-oc-act="sremove" aria-label="Remove the ${what}">Remove</button>
+      </span>
+    </div>
+    ${video ? `<label for="ocYt-${at}">YouTube link</label>
+      <input type="url" id="ocYt-${at}" data-ocb="youtube" value="${esc(s.youtube)}" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+      <div class="oc-b-vid" data-ocb-preview>${ocVideoPreview(s.youtube)}</div>
+      ${n > 1 ? title : ""}
+      <p class="note">Public and unlisted videos play; private ones don't.</p>`
+    : `${title}
+      <div class="oc-b-doc"><span>PDF · ${ocBytes(s.bytes || 0)}${s.pick ? ` · ${esc(s.pick.name)}, uploaded when you save` : ""}</span>
+        <label class="pdf oc-upload">Choose another PDF<input type="file" accept=".pdf,application/pdf" data-ocb="doc" hidden></label></div>`}
+  </div>`;
+}
+
+// PDFs picked for a course: as new documents, or in place of number `at`. They
+// upload when the course is saved, so one that's never saved leaves nothing behind.
+async function ocPickDocs(id, files, at = null) {
+  const d = ocEdits[id], editor = $("courseEditor"), refused = [];
+  speak(editor, "", false);
+  for (const file of files) {
+    const head = await file.slice(0, 1024).text().catch(() => "");
+    if (!head.includes("%PDF-")) { refused.push(`${file.name} isn't a PDF. In Word or PowerPoint, save it as a PDF and add that.`); continue; }
+    if (file.size > COURSE_DOC_MB * 1024 * 1024) { refused.push(`${file.name} is ${ocBytes(file.size)}, and a document can be up to ${COURSE_DOC_MB} MB.`); continue; }
+    const named = file.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim().slice(0, 160);
+    const step = { id: crypto.randomUUID(), kind: "document", title: named, file: null, bytes: file.size, pick: file };
+    if (at !== null) d.steps[at] = { ...step, title: d.steps[at].title || named };
+    else if (d.steps.length < 20) {
+      // The blank video a new course starts with makes way.
+      if (d.steps.length === 1 && d.steps[0].kind === "video" && !d.steps[0].youtube.trim() && !d.steps[0].title) d.steps.pop();
+      d.steps.push(step);
+    } else refused.push(`${file.name}: a course can have up to 20 videos and documents.`);
+  }
+  ocRedrawEditor(id, `[data-s="${at ?? d.steps.length - 1}"] [data-ocb="steptitle"]`);
+  if (refused.length) speak(editor, refused.join(" "), true);
 }
 
 function ocQuestionHtml(id, q, i, n) {
@@ -504,16 +621,32 @@ async function ocFillEditor(c, card) {
     questions = (data || []).map(q => ({ kind: q.kind, prompt: q.prompt,
       choices: (q.choices || []).map(ch => ({ text: ch.text, correct: (q.correct || []).includes(ch.id) })) }));
   }
-  ocEdits[c.id] = ocDraft({ youtube: v && v.youtube_id ? `https://youtu.be/${v.youtube_id}` : "",
+  const steps = ocSteps(v).map(s => s.kind === "video" ? { ...s, youtube: `https://youtu.be/${s.youtube}` } : { ...s });
+  ocEdits[c.id] = ocDraft({ steps,
     passMark: v && v.mastery_score != null ? Number(v.mastery_score) : OC_PASS_DEFAULT,
     tries: c.tries_allowed || "",
-    questions: questions.length || (v && v.youtube_id) ? questions : [ocBlankQuestion()] });
+    questions: questions.length || steps.length ? questions : [ocBlankQuestion()] });
   return true;
 }
 
 function ocBuildClick(c, b) {
   const act = b.dataset.ocAct, d = ocEdits[c.id];
   if (!d) return;
+  if (act === "addvideo") {
+    d.steps.push(ocBlankVideo());
+    return ocRedrawEditor(c.id, `[data-s="${d.steps.length - 1}"] [data-ocb="youtube"]`);
+  }
+  const at = Number((b.closest("[data-s]") || {}).dataset?.s), s = d.steps[at];
+  if (s && (act === "sup" || act === "sdown")) {
+    const to = act === "sup" ? at - 1 : at + 1;
+    [d.steps[at], d.steps[to]] = [d.steps[to], d.steps[at]];
+    return ocRedrawEditor(c.id, `[data-s="${to}"] [data-oc-act="${act}"]:not([disabled]), [data-s="${to}"] [data-oc-act="sremove"]`);
+  }
+  if (s && act === "sremove") {
+    if ((s.kind === "document" || s.youtube.trim()) && !confirm(`Take ${s.title ? `"${s.title}"` : "this video"} out of the course?`)) return;
+    d.steps.splice(at, 1);
+    return ocRedrawEditor(c.id, '[data-oc-act="addvideo"]');
+  }
   const i = Number((b.closest("[data-q]") || {}).dataset?.q);
   const q = d.questions[i];
   if (act === "addq") {
@@ -548,10 +681,12 @@ $("admin").addEventListener("input", (event) => {
   const card = el.closest("[data-oc-course]"), d = card && ocEdits[card.dataset.ocCourse];
   if (!d) return;
   const q = d.questions[Number((el.closest("[data-q]") || {}).dataset?.q)];
-  if (el.dataset.ocb === "youtube") {
-    d.youtube = el.value;
-    card.querySelector("[data-ocb-preview]").innerHTML = ocVideoPreview(el.value);
-  } else if (el.dataset.ocb === "pass") d.passMark = el.value;
+  const step = el.closest("[data-s]"), s = step && d.steps[Number(step.dataset.s)];
+  if (s && el.dataset.ocb === "youtube") {
+    s.youtube = el.value;
+    step.querySelector("[data-ocb-preview]").innerHTML = ocVideoPreview(el.value);
+  } else if (s && el.dataset.ocb === "steptitle") s.title = el.value;
+  else if (el.dataset.ocb === "pass") d.passMark = el.value;
   else if (el.dataset.ocb === "tries") d.tries = el.value;
   else if (el.dataset.ocb === "prompt" && q) q.prompt = el.value;
   else if (el.dataset.ocb === "choice" && q) q.choices[Number(el.dataset.c)].text = el.value;
@@ -561,6 +696,12 @@ $("admin").addEventListener("change", (event) => {
   const el = event.target.closest(".oc-build [data-ocb]");
   if (!el) return;
   const card = el.closest("[data-oc-course]"), id = card && card.dataset.ocCourse, d = id && ocEdits[id];
+  if (d && ["adddocs", "doc"].includes(el.dataset.ocb)) {
+    const files = [...el.files];
+    el.value = "";
+    if (files.length) ocPickDocs(id, files, el.dataset.ocb === "doc" ? Number(el.closest("[data-s]").dataset.s) : null);
+    return;
+  }
   const q = d && d.questions[Number((el.closest("[data-q]") || {}).dataset?.q)];
   if (!q) return;
   if (el.dataset.ocb === "correct") {
@@ -579,7 +720,7 @@ $("admin").addEventListener("change", (event) => {
   }
 });
 
-// The video and test, to the database: the current version if nobody has
+// The videos, documents and test, to the database: the current version if nobody has
 // opened it, otherwise the next. { version, fresh } when saved; null when not.
 // One started here gets its row first, and loses it again if this is refused.
 // `named` puts the course's name in front of what's wrong, for a test open
@@ -587,8 +728,17 @@ $("admin").addEventListener("change", (event) => {
 async function ocSaveBuild(c, card, named = "") {
   const d = ocEdits[c.id];
   const refuse = (text) => { speak(card, named ? `${named}: ${text}` : text, true); return null; };
-  const youtube = d.youtube.trim() ? ocYouTubeId(d.youtube) : null;
-  if (d.youtube.trim() && !youtube) return refuse("That YouTube link isn't one this page can read. Copy it from the video's Share button.");
+  // A video with no link is left out.
+  const kept = d.steps.filter(s => s.kind === "document" || s.youtube.trim());
+  for (const s of kept) {
+    const n = d.steps.indexOf(s) + 1;
+    if (s.kind === "video" && !ocYouTubeId(s.youtube)) return refuse(`Number ${n}: that YouTube link isn't one this page can read. Copy it from the video's Share button.`);
+    if (s.kind === "document" && !s.title.trim()) return refuse(`Number ${n}: give the document a title.`);
+  }
+  const docBytes = kept.reduce((t, s) => t + (s.kind === "document" ? s.bytes || 0 : 0), 0);
+  if (docBytes > COURSE_DOCS_MB * 1024 * 1024) {
+    return refuse(`The documents come to ${ocBytes(docBytes)}, and a course can hold ${COURSE_DOCS_MB} MB of them. Take one out or make them smaller.`);
+  }
   const mark = Number(d.passMark);
   if (!Number.isFinite(mark) || mark < 1 || mark > 100) return refuse("The pass mark is a percentage, from 1 to 100.");
   const tries = String(d.tries ?? "").trim() === "" ? null : Number(d.tries);
@@ -597,14 +747,35 @@ async function ocSaveBuild(c, card, named = "") {
   const questions = d.questions.map(q => ({ kind: q.kind, prompt: q.prompt.trim(),
     choices: (q.kind === "truefalse" ? q.choices : q.choices.filter(ch => ch.text.trim()))
       .map(ch => ({ text: ch.text.trim(), correct: !!ch.correct })) }));
+  if (!kept.length && !questions.length) return refuse("Add a video, a document or a question.");
   const before = c.current_version, started = !!c.local;
   const stopped = await ocPutThere(c);
   if (stopped) return refuse(stopped);
-  const { data, error } = await db.rpc("save_online_course_build", { course: c.id, youtube, pass_mark: mark, questions });
-  if (error) {
-    if (started) await ocTakeBack(c);
-    return refuse(error.message);
+  const sent = [];
+  const back = async (text) => {
+    // The documents go with a course that isn't kept, to be sent again next time.
+    if (started) {
+      await ocRemoveFiles(sent.map(x => `${c.id}/docs/${x.s.file}`));
+      sent.forEach(x => { x.s.file = null; x.s.pick = x.pick; });
+      await ocTakeBack(c);
+    }
+    return refuse(text);
+  };
+  for (const s of kept.filter(x => x.pick)) {
+    ocSay(`Uploading ${s.title.trim()} (${ocBytes(s.pick.size)})…`);
+    const file = `${crypto.randomUUID()}.pdf`;
+    const up = await db.storage.from("online-courses").upload(`${c.id}/docs/${file}`, s.pick, { contentType: "application/pdf", cacheControl: "31536000" });
+    ocSay(null);
+    if (up.error) return back(`${s.title.trim()} didn't upload: ${up.error.message}`);
+    sent.push({ s, pick: s.pick });
+    s.file = file;
+    s.pick = null;
   }
+  const { data, error } = await db.rpc("save_online_course_build", { course: c.id, youtube: null, pass_mark: mark, questions,
+    steps: kept.map(s => s.kind === "video" ? { id: s.id, kind: "video", title: s.title.trim(), youtube: ocYouTubeId(s.youtube) }
+      : { id: s.id, kind: "document", title: s.title.trim(), file: s.file }) });
+  if (error) return back(error.message);
+  await ocTidy(c.id);
   if (tries !== (c.tries_allowed ?? null)) {
     const kept = await db.from("online_courses").update({ tries_allowed: tries }).eq("id", c.id);
     if (kept.error) return refuse(kept.error.message);

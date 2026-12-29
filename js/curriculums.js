@@ -165,15 +165,15 @@ function cuPlanInner(id) {
   const optional = d.modules.filter(m => m.part === "optional").length;
   const exam = d.modules.some(m => m.part === "exam");
   const have = ocCourses.filter(c => c.kind !== "curriculum" && c.current_version && !d.modules.some(m => m.id === c.id));
-  const way = (title, sub, control) => `<div class="cu-way"><b>${title}</b><small>${sub}</small>${control}</div>`;
+  const way = (title, sub, control) => `<div class="cu-way"><b>${title}</b><small>${sub}</small>${control}</div>`, stop = ocScormStop();
   const order = (value, title, sub) => `<label class="cs-who-option"><input type="radio" name="cuOrder" data-cu="inOrder" value="${value}"${
     d.inOrder === (value === "yes") ? " checked" : ""}><span><b>${title}</b><small>${sub}</small></span></label>`;
   return `<fieldset class="oc-b-part">
       <legend>1. Add the modules</legend>
       <div class="cu-ways">
-        ${way("SCORM files", "One zip or several at once. They line up by file name, so Module 2 comes before Module 10.",
-          `<label class="pdf oc-upload">Choose the zips<input type="file" accept=".zip,application/zip" multiple data-cu-act="upload" hidden></label>`)}
-        ${way("A video or a test", "A YouTube video, questions you write here, or both.",
+        ${way("SCORM files", stop || `One zip or several at once, each up to ${SCORM_MAX_MB} MB unzipped. They line up by file name, so Module 2 comes before Module 10. ${ocScormUsed()}`,
+          stop ? "" : `<label class="pdf oc-upload">Choose the zips<input type="file" accept=".zip,application/zip" multiple data-cu-act="upload" hidden></label>`)}
+        ${way("Videos, documents or a test", "YouTube videos, PDFs, questions you write here, or any mix.",
           `<button type="button" class="pdf" data-cu-act="make">Make one</button>`)}
         ${way("A final exam", "A test that comes last and opens once everything else is done.",
           `<button type="button" class="pdf" data-cu-act="exam">${exam ? "Add another" : "Add one"}</button>`)}
@@ -221,8 +221,8 @@ function cuRowHtml(d, m, i) {
           <button type="button" class="ghost" data-cu-act="down"${same(i + 1) ? "" : " disabled"} aria-label="Move module ${n} down">↓</button>
           <button type="button" class="ghost" data-cu-act="remove" aria-label="Take module ${n} out">Take out</button>
         </span>
-        ${k && k.kind === "built" && !open ? `<button type="button" class="pdf" data-cu-act="test">Change the video or test</button>` : ""}
-        ${k && k.kind === "scorm12" ? `<label class="pdf oc-upload">Upload a newer zip<input type="file" accept=".zip,application/zip" data-cu-act="version" hidden></label>` : ""}
+        ${k && k.kind === "built" && !open ? `<button type="button" class="pdf" data-cu-act="test">Change what's in it</button>` : ""}
+        ${k && k.kind === "scorm12" && !ocScormStop(true) ? `<label class="pdf oc-upload">Upload a newer zip<input type="file" accept=".zip,application/zip" data-cu-act="version" hidden></label>` : ""}
       </div>
       ${k && k.kind === "built" && open ? ocBuildHtml(m.id, " cu-test") : k && k.kind === "scorm12" ? ocOldVersions(k) : ""}
     </li>`;
@@ -237,7 +237,7 @@ function cuPut(d, module) {
   else d.modules.splice(at, 0, module);
 }
 
-// A video and test, or an exam, started in the list with its editor open.
+// Videos, documents and a test, or an exam, started in the list with its editor open.
 function cuMakeModule(d, part) {
   const c = ocStart("built"), title = part === "exam" ? "Final exam" : "";
   ocEdits[c.id] = ocBlankDraft(part === "exam" ? 3 : "");

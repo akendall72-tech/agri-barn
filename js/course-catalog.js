@@ -553,7 +553,7 @@ HOW_IT_WORKS.courses = () => [
     "<b>Hide</b> keeps a course here and takes it out of the catalog. Delete is for good."]],
   ["In person or online", [
     `<b>In person</b> is anything taught as a class, a live one over video included. It goes on the ${cabGoto("classschedule", "Class Schedule")}, and people register for a seat.`,
-    "<b>Online</b> is taken any time, alone. Pick it and you build what people take, right in the form: a video and a test, a SCORM file, a curriculum of several courses, or nothing here because it's on another website.",
+    "<b>Online</b> is taken any time, alone. Pick it and you build what people take, right in the form: videos, documents and a test, a SCORM file, a curriculum of several courses, or nothing here because it's on another website.",
     "A course with a class coming up can't be changed to Online until the class is over or gone."]],
   ["What it's worth", [
     `Training hours${companyHas("agco") ? ", and whether they count as AGCO credit," : ""} go on someone's record when they complete it. ${cabGoto("coursecredits", "Course Credits")} has every course's on one page.`,
