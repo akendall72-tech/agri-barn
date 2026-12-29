@@ -52,7 +52,7 @@ function accountView() {
         ${noCompany() ? "" : line("Location", locations[profile && profile.location_id] || "No location set")}
         ${noCompany() ? "" : line("Company", companyName())}
         <p class="note" style="margin:12px 0 0">Your name and location come from your company's People list: ask the
-          training department if either needs changing. Your groups and password are in the app's Settings.</p>
+          training department if either needs changing. Your groups are in the app's Settings, and so is your password, unless you only sign in with Microsoft: your IT changes that one.</p>
       </div>`
     + `<div class="card acct">
         <h2>Delete My Account</h2>
