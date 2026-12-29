@@ -512,8 +512,7 @@ async function start() {
 
   // Back from IT approving Microsoft 365: an owner sees how it went, where it's kept.
   if (window.microsoftResult && isOwner()) {
-    showAdmin();
-    document.querySelector('.tabs button[data-tab="company"]').click();
+    showAdmin("company");
     setTimeout(() => $("coMicrosoft") && $("coMicrosoft").scrollIntoView({ block: "center" }), 0);
   } else showHome();
   // Sent from Field Status's Sign In with Agri-Barn: on there (inspections.js).
@@ -538,7 +537,7 @@ function refreshShown() {
   else if (page === "training") showTraining(trainingTab);
   else if (page === "safety") showSafety(safetyTab);
   else if (page === "location") showLocation();
-  else if (page === "admin") showAdmin();
+  else if (page === "admin") showAdmin(adminTab);
   window.scrollTo(0, y);
 }
 
@@ -845,7 +844,7 @@ const HOW_IT_WORKS = {};
 // for someone who can't open it, or with its feature switched off.
 const cabTab = (tab) => document.querySelector(`.sidebar .tabs [data-tab="${tab}"]`);
 const DASHBOARDS = {
-  adminNav: { open: () => showAdmin(), may: () => isOwner() }, trainingNav: { open: (tab) => showTraining(tab), may: () => isTrainingManager() },
+  adminNav: { open: (tab) => showAdmin(tab), may: () => isOwner() }, trainingNav: { open: (tab) => showTraining(tab), may: () => isTrainingManager() },
   safetyNav: { open: (tab) => showSafety(tab), may: () => isSafetyManager() }, locationNav: { open: () => showLocation(), may: () => isLocationAdmin() }
 };
 function cabGoto(tab, text) {

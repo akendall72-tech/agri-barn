@@ -340,7 +340,7 @@ $("admin").addEventListener("click", (event) => {
     // The People list is on Admin, the other side of the page.
     const here = document.querySelector(`#trainingNav [data-tab="${go.dataset.txGo}"]`);
     if (here) here.click();
-    else { showAdmin(); const there = document.querySelector(`#adminNav [data-tab="${go.dataset.txGo}"]`); if (there) there.click(); }
+    else showAdmin(go.dataset.txGo);
   }
 });
 document.addEventListener("keydown", (event) => {

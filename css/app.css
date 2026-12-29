@@ -5822,3 +5822,48 @@ button.s6-back:hover { background: rgba(0,0,0,.06); }
   .s6-option { margin-left: 0; }
   .s6p-two { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Admin's front page (admin-overview.js): the company's own photo behind the
+   greeting, as on the home page, then every tab as a card in its group's color. */
+.sx.ao { gap: 22px; }
+/* Its hero says which page this is, so the band the other tabs have is left out. */
+#admin:has(> #tab-adminoverview:not(.hidden)) .page-head { display: none; }
+.ao .ao-hero { padding: 34px 30px 36px; border-color: rgba(255,255,255,.14); background:
+    linear-gradient(90deg, rgba(18,23,26,.94), rgba(18,23,26,.88) 560px, rgba(18,23,26,.66) 720px, rgba(18,23,26,.25)),
+    var(--home-photo, none) 50% 45% / cover no-repeat,
+    radial-gradient(60% 90% at 88% 100%, rgba(255,103,40,.6), rgba(204,0,51,.2) 55%, transparent 80%),
+    linear-gradient(#141A1E, #20252A 55%, #3A2018); }
+#admin .ao .ao-hero h2 { margin: 8px 0 8px; font-size: 42px; }
+.ao .ao-hero p { color: rgba(255,255,255,.8); font-size: 16px; line-height: 1.5; }
+.ao .ao-hero p b { color: #fff; }
+.ao-attn { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); }
+.ao-attn .sx-go { white-space: nowrap; }
+.ao-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin: 0 2px 11px; }
+#admin .ao-heading b { color: var(--ink); font: 700 22px/1.1 var(--font-cab); letter-spacing: .05em; text-transform: uppercase; }
+.ao-heading span { color: var(--cab-heading); font: 400 14px system-ui, sans-serif; letter-spacing: 0; }
+.ao-cards { display: grid; gap: 12px; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+button.ao-card { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 7px; margin: 0; height: auto;
+  padding: 15px 16px 14px 26px; text-align: left; white-space: normal; font: 400 14px/1.45 system-ui, sans-serif; color: #fff; cursor: pointer;
+  border: 1px solid var(--cab-edge); border-radius: 14px; background: linear-gradient(var(--cab-top), var(--cab-bottom));
+  box-shadow: 0 4px 14px rgba(20,28,34,.2); transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+button.ao-card::before { content: ""; position: absolute; left: 11px; top: 14px; bottom: 14px; width: 3px; border-radius: 3px;
+  background: var(--accent); box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 65%, transparent); }
+button.ao-card:hover { transform: translateY(-2px); background: linear-gradient(#313B42, #262E34); box-shadow: 0 10px 24px rgba(20,28,34,.3);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--cab-edge)); }
+.ao-top { display: flex; align-items: center; gap: 10px; }
+.ao-top .cab-glyph { flex: none; margin: 0; }
+.ao-top b { flex: 1; min-width: 0; font: 600 17.5px/1.15 var(--font-cab); letter-spacing: .04em; text-transform: uppercase; }
+.ao-card:hover .cab-chev { color: var(--accent); }
+.ao-what { color: #C6CED3; }
+.ao-now { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: auto; padding-top: 5px; color: var(--accent); font: 600 11.5px/1.4 var(--font-mono); letter-spacing: .04em; }
+.ao-now .todo { color: var(--lit-amber); }
+.ao-now .todo::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--lit-amber);
+  box-shadow: 0 0 8px var(--lit-amber); vertical-align: 1px; }
+@container (max-width: 1000px) { .ao-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 820px) { .ao-attn { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 560px) {
+  .ao-cards { grid-template-columns: minmax(0, 1fr); }
+  .ao .ao-hero { padding: 24px 20px 26px; }
+  #admin .ao .ao-hero h2 { font-size: 32px; }
+  .ao-attn .sx-go { display: none; }
+}

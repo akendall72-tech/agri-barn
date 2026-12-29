@@ -47,6 +47,7 @@ const HELP_PAGES = {
 
 // Each tab of the Admin, Training, Safety and Location dashboards.
 const HELP_TABS = {
+  adminoverview: "admin-overview",
   peoplelist: "admin-people-list", people: "admin-accounts", jobs: "admin-jobs", onboarding: "admin-onboarding",
   inspections: "admin-inspections", programs: "admin-programs",
   news: "admin-news", events: "admin-events", fitness: "admin-fitness", trivia: "admin-trivia", handbook: "admin-handbook",

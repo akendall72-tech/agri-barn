@@ -264,7 +264,8 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-function showAdmin() {
+// Opens on its front page (admin-overview.js) unless a tab is asked for.
+function showAdmin(tab = "adminoverview") {
   viewShown = null; screenTouched = false;
   $("home").classList.add("hidden");
   $("view").classList.add("hidden");
@@ -281,14 +282,14 @@ function showAdmin() {
     renderSafetyReportAdmin, renderSafetyReportsAdmin, renderFitnessAdmin, renderTriviaAdmin, renderFleetCheckAdmin,
     renderVehicleMapAdmin, renderManualsAdmin, renderCompanyAdmin, renderFeaturesAdmin, renderPeopleList, renderJobs, renderProgramsAdmin, renderOnboardingAdmin);
   const open = [...document.querySelectorAll("#adminNav [data-tab]")].filter(b => !b.dataset.feature || companyHas(b.dataset.feature));
-  (open.find(b => b.dataset.tab === adminTab) || open[0]).click();
+  (open.find(b => b.dataset.tab === tab) || open[0]).click();
   window.scrollTo(0, 0);
 }
 
 // The Safety dashboard: forklift certifications, lift plans, Safety Reports,
 // the Safety Desk and the safety data sheets, for Safety Managers. It shares the admin workspace and
 // its handlers, with its own sidebar and a dashboard at the front.
-let adminTab = "peoplelist", safetyTab = "safetyoverview", trainingTab = "trainingoverview";
+let adminTab = "adminoverview", safetyTab = "safetyoverview", trainingTab = "trainingoverview";
 
 // The Training dashboard: the 24-hour metric and who has it, the planning, the
 // Mock Schedule, Technician Development and Skills, with the uploads that keep them
@@ -682,9 +683,11 @@ document.querySelectorAll(".tabs button[data-tab]").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll(".tabs button[data-tab]").forEach(b =>
       b.classList.toggle("active", b === btn));
-    ["certs", "plans", "people", "support", "payroll", "tools",
+    ["adminoverview", "certs", "plans", "people", "support", "payroll", "tools",
       "directory", "logins", "reminders", "fleetcheck", "vehiclemap", "events", "fitness", "trivia", "org", "inspections", "programs", "courses", "articles", "skillsadmin", "sds", "news", "handbook", "agco", "mock", "safetydesk", "safetyreportform", "safetyreports", "safetyoverview", "safetyrecords", "fkwaiting", "trainingoverview", "agcocatalog", "rpagco", "rpclass", "rpytd", "rpout", "locationoverview", "locationcerts", "locationprograms", "manuals", "cranequals", "fkrequired", "crrequired", "craneinspection", "forkliftinspection", "drivingtest", "drivingtesters", "givecredit", "coursecredits", "classschedule", "trainingsettings", "epa609", "grades", "company", "features", "peoplelist", "jobs", "locationslips", "onboarding", "locationonboarding"].forEach(name =>
       $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab));
+    // Its cards say how every other tab stands, so it's drawn afresh each time it's opened.
+    if (btn.dataset.tab === "adminoverview") safely(renderAdminOverview);
     safely(function howThisPageWorks() { drawHowItWorks(btn.dataset.tab); });
     $("adminTitle").textContent = btn.dataset.title || btn.querySelector("span").textContent.trim();
     if (btn.closest("#safetyNav")) safetyTab = btn.dataset.tab;

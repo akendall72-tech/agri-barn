@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-28.7f8555e">
+<meta name="app-version" content="2026-12-28.a263db8">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and Apple's maps, and the page talks only to this site and Supabase, so a script that got in
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=b1ad052d7e">
+<link rel="stylesheet" href="css/app.css?v=b058d7b1b5">
 </head>
 <body>
 
@@ -94,8 +94,11 @@
     <nav id="adminNav" class="tabs hidden" aria-label="Admin">
       <button class="nav-item" data-home><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span>Back to the app</span></button>
 
+      <div class="nav-group">Dashboard</div>
+      <button data-tab="adminoverview" data-title="Admin Dashboard" class="active"><i data-icon="settings"></i><span>Overview</span></button>
+
       <div class="nav-group">People</div>
-      <button data-tab="peoplelist" data-title="People list" class="active"><i data-icon="people"></i><span>People list</span></button>
+      <button data-tab="peoplelist" data-title="People list"><i data-icon="people"></i><span>People list</span></button>
       <button data-tab="people" data-title="Accounts"><i data-icon="key"></i><span>Accounts</span></button>
       <button data-tab="jobs" data-title="Jobs"><i data-icon="briefcase"></i><span>Jobs</span></button>
       <button data-tab="onboarding" data-title="On-boarding"><i data-icon="userPlus"></i><span>On-boarding</span></button>
@@ -245,8 +248,11 @@
 
     <div class="page-head">
       <div class="eyebrow" id="adminEyebrow">Admin</div>
-      <h1 id="adminTitle">People</h1>
+      <h1 id="adminTitle">Admin Dashboard</h1>
     </div>
+
+    <!-- Admin's front page, a card for every tab: drawn by renderAdminOverview (admin-overview.js) -->
+    <section id="tab-adminoverview"><div id="adminOverview"></div></section>
 
     <!-- The Training dashboard's front page: drawn by renderTrainingOverview -->
     <section id="tab-trainingoverview" class="hidden">
@@ -895,7 +901,7 @@
     </section>
 
     <!-- People list (0140): drawn by renderPeopleList -->
-    <section id="tab-peoplelist"><div id="peopleListAdmin"></div></section>
+    <section id="tab-peoplelist" class="hidden"><div id="peopleListAdmin"></div></section>
 
     <!-- Jobs (0150): drawn by renderJobs (jobs.js) -->
     <section id="tab-jobs" class="hidden">
@@ -1184,9 +1190,9 @@
      only names from an earlier file; boot.js starts the page and stays last.
      js/core.js has the rest. publish.sh adds ?v= to each, so a changed file is
      fetched fresh and an unchanged one comes from the browser's cache. -->
-<script src="js/core.js?v=c649854033"></script>
+<script src="js/core.js?v=37940dcd9e"></script>
 <script src="js/checklists.js?v=52b4431711"></script>
-<script src="js/shell.js?v=d6ccf9eec8"></script>
+<script src="js/shell.js?v=18d84d3b9a"></script>
 <script src="js/location-dashboard.js?v=64d021f651"></script>
 <script src="js/location-certifications.js?v=45db5d8b80"></script>
 <script src="js/my-certifications.js?v=f85a6b04cd"></script>
@@ -1213,9 +1219,9 @@
 <script src="js/fitness.js?v=f872d64c1d"></script>
 <script src="js/trivia.js?v=3f915dda5a"></script>
 <script src="js/fleet.js?v=64f420e56a"></script>
-<script src="js/fleet-map.js?v=ea11d7ade2"></script>
+<script src="js/fleet-map.js?v=546fddda64"></script>
 <script src="js/safety-reports.js?v=05444fb20e"></script>
-<script src="js/training-dashboard.js?v=0f5bdb7032"></script>
+<script src="js/training-dashboard.js?v=d065d86d50"></script>
 <script src="js/safety-dashboard.js?v=d53548dae7"></script>
 <script src="js/safety-desk.js?v=c14c233aec"></script>
 <script src="js/safety-records.js?v=929883bd2e"></script>
@@ -1258,11 +1264,12 @@
 <script src="js/course-609-platform.js?v=d527b04b9a"></script>
 <script src="js/two-step.js?v=ccc8772467"></script>
 <script src="js/usage-agreement.js?v=b505fabe34"></script>
-<script src="js/programs.js?v=9c13bb7d9d"></script>
+<script src="js/programs.js?v=b3efa7d6c7"></script>
 <script src="js/features.js?v=8dc2133d1a"></script>
 <script src="js/onboarding.js?v=449effa1e9"></script>
 <script src="js/who-does-what.js?v=477a5629de"></script>
-<script src="js/help.js?v=30093bb98d"></script>
+<script src="js/admin-overview.js?v=c9c71539a6"></script>
+<script src="js/help.js?v=7c2b3e132e"></script>
 <script src="js/boot.js?v=a6a254fead"></script>
 </body>
 </html>

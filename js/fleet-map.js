@@ -315,7 +315,7 @@ function renderVehicleMapAdmin() {
   if (!box) return;
   if (!fmaLoaded) {
     box.innerHTML = `<div class="card"><p class="note">Loading…</p></div>`;
-    fmaLoad().then(renderVehicleMapAdmin).catch(e => { box.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; });
+    fmaLoad().then(() => { renderVehicleMapAdmin(); aoRefresh(); }).catch(e => { box.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; });
     return;
   }
   const connected = !!(company && company.motive_company);

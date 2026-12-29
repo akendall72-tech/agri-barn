@@ -396,7 +396,7 @@ function renderProgramsAdmin() {
   if (!box) return;
   if (!progLoaded) {
     box.innerHTML = `<div class="card"><p class="note">Loading…</p></div>`;
-    loadPrograms().then(renderProgramsAdmin).catch(e => { box.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; });
+    loadPrograms().then(() => { renderProgramsAdmin(); aoRefresh(); }).catch(e => { box.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; });
     return;
   }
   if (progList === null) {
