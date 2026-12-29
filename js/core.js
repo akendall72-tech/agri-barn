@@ -873,6 +873,18 @@ function howPanel(parts, topic) {
     <p class="how-more"><a href="field-guide.html#${topic}" target="_blank" rel="noopener">This page in the Field Guide</a></p></section>`;
 }
 
+// A long list scrolls in a box of its own, and a page drawn again would start its
+// new copy at the top. Called before drawing, this answers with what puts it back
+// where it was, called after. `list` says which list is showing: another
+// filter, search or location does start at the top.
+function listPlace(box, list) {
+  const at = box.dataset.list === list ? [...box.querySelectorAll(".lc-scroll")].map(s => [s.scrollTop, s.scrollLeft]) : [];
+  return () => {
+    box.dataset.list = list;
+    box.querySelectorAll(".lc-scroll").forEach((s, i) => { if (at[i]) [s.scrollTop, s.scrollLeft] = at[i]; });
+  };
+}
+
 // The arrows on one line of a list kept in order, and Edit, which opens the line
 // under itself. `act` is the page's own data attribute for the arrows.
 const cabArrows = (act, name, first, last) => ["up", "down"].map(way =>

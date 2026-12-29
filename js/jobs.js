@@ -13,7 +13,7 @@
 // jobKindGuess() here must say exactly what job_key() and job_kind_guess() say
 // there, so the upload's preview matches what's published.
 
-let jobKinds = [], jobKindsError = null, jobsQuery = "", jobsFilter = "all", jobsBusy = "";
+let jobKinds = [], jobKindsError = null, jobsQuery = "", jobsFilter = "all", jobsBusy = "", jobsSaid = "";
 
 const JOB_KINDS = [
   { id: "technician", label: "Technician", plural: "Technicians", colour: "teal", what: "Counted by the dealer metric and Training Status" },
@@ -132,6 +132,7 @@ function renderJobs() {
   const labels = { all: "Every title", guessed: "Not set yet" };
   JOB_KINDS.forEach(k => { labels[k.id] = k.plural; });
 
+  const place = listPlace(box, `${jobsFilter} ${jobsQuery}`);
   box.innerHTML = `<div class="sx cab-admin jobs" style="${lit("teal")}">
     <section class="sx-hero">
       <div class="sx-hero-text">
@@ -156,7 +157,8 @@ function renderJobs() {
     <section class="sx-panel" style="${lit("teal")}">
       <header><h3>${esc(labels[jobsFilter] || labels.all)}</h3><span>${sxNum(shown.length)} ${shown.length === 1 ? "title" : "titles"}</span>
         <input type="search" id="jobsSearch" class="cab-search" placeholder="Search a title" aria-label="Search job titles" value="${esc(jobsQuery)}"></header>
-      <span class="msg" role="status"></span>
+      <p class="note jobs-said" role="status">${esc(jobsSaid || (unset.length ? "If a guess is right, press That's right. If it isn't, pick what it counts as."
+        : "Pick what a title counts as, and it's saved at once."))}</p>
       ${!shown.length ? `<p class="sx-empty">${all.length ? "No title matches." : "No job titles yet: they come from the People list and Training Status."}</p>` : `
       <div class="lc-scroll"><table class="lc-table jobs-table">
         <thead><tr><th>Job title</th><th>People</th><th>Counts as</th><th></th></tr></thead>
@@ -173,6 +175,7 @@ function renderJobs() {
       </table></div>`}
     </section>
   </div>`;
+  place();
 }
 
 // Saved as soon as it's picked, and everyone with the title is marked again
@@ -180,10 +183,8 @@ function renderJobs() {
 async function jobsSaved(message) {
   await Promise.all([loadJobKinds(), loadTrainingStatus()]);
   if (companyHas("agco") && typeof agcoRebuild === "function") { try { await agcoRebuild(); } catch { /* maps catch up at the next upload */ } }
-  jobsBusy = "";
+  jobsBusy = ""; jobsSaid = message;
   renderJobs();
-  const msg = document.querySelector("#jobsAdmin .msg");
-  if (msg) speak(msg.parentElement, message, false);
 }
 
 document.addEventListener("change", async (e) => {
@@ -209,12 +210,11 @@ async function jobsKeep(titles) {
   await loadJobKinds();
   if (error) jobKindsError = error.message;
   jobsBusy = "";
+  jobsSaid = error ? "" : titles.length === 1
+    ? `${titles[0].job} is set as ${JOB_KINDS.find(k => k.id === titles[0].kind).label.toLowerCase()}.` : `${titles.length} titles are set.`;
   // The last of them set, there's nothing under Not set yet to look at.
   if (jobsFilter === "guessed" && jobsTitles().every(t => t.set)) jobsFilter = "all";
   renderJobs();
-  const msg = document.querySelector("#jobsAdmin .msg");
-  if (msg && !error) speak(msg.parentElement, titles.length === 1
-    ? `${titles[0].job} is set as ${JOB_KINDS.find(k => k.id === titles[0].kind).label.toLowerCase()}.` : `${titles.length} titles are set.`, false);
 }
 
 document.addEventListener("click", async (e) => {
@@ -229,6 +229,7 @@ document.addEventListener("click", async (e) => {
   const tile = e.target.closest("[data-jobs-filter]");
   if (tile) {
     jobsFilter = jobsFilter === tile.dataset.jobsFilter && tile.dataset.jobsFilter !== "all" ? "all" : tile.dataset.jobsFilter;
+    jobsSaid = "";
     return renderJobs();
   }
   const back = e.target.closest("[data-job-guess]");
@@ -243,7 +244,7 @@ document.addEventListener("click", async (e) => {
 
 document.addEventListener("input", (e) => {
   if (e.target.id !== "jobsSearch") return;
-  jobsQuery = e.target.value;
+  jobsQuery = e.target.value; jobsSaid = "";
   const at = e.target.selectionStart;
   renderJobs();
   const box = $("jobsSearch");

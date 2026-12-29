@@ -337,6 +337,7 @@ function renderVehicleMapAdmin() {
     r.conflict ? `<small class="fma-bad">${esc(r.conflict)}</small>` : ""}</td>`;
   const list = { waiting, matched, ignored }[fmaList] || waiting;
 
+  const place = listPlace(box, fmaList);
   box.innerHTML = `<div class="sx cab-admin fma" style="${lit("teal")}">
     <section class="sx-hero">
       <div class="sx-hero-text">
@@ -417,6 +418,7 @@ function renderVehicleMapAdmin() {
       </table></div>`}
     </section>
   </div>`;
+  place();
   if (fmaShowing()) fmMount();
 }
 

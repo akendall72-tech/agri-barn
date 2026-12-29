@@ -99,6 +99,7 @@ function renderPeopleList() {
   const upload = plFromMicrosoft() || !isOwner() ? "" : puCardHtml();
 
   // The slips sheet is printed, so it stays a plain white card, above the rest.
+  const place = listPlace(box, `${plFilter} ${plQuery}`);
   box.innerHTML = plSlipSheet() + `<div class="sx cab-admin pl" style="${lit("teal")}">
     <section class="sx-hero">
       <div class="sx-hero-text">
@@ -168,6 +169,7 @@ function renderPeopleList() {
           Owners' accounts are never switched off this way. Off, an owner switches accounts off by hand on Accounts.</span></label>
     </section>
   </div>`;
+  place();
 }
 
 // The locations to pick from, and the one someone's at even if it's closed.
@@ -403,6 +405,7 @@ function renderLocationSlips() {
     return `<label class="check" style="margin:6px 0 0;font-size:12.5px;white-space:nowrap">
       <input type="checkbox" data-inspect-for="${esc(a.id)}"${on ? " checked" : ""}> Opens ${esc(INSPECT_APP_NAME)}</label>`;
   };
+  const place = listPlace(box, loc);
   box.innerHTML = plSlipSheet() + `<div class="sx cab-admin lx" style="${lit("slate")}">
     <section class="sx-hero">
       <div class="sx-hero-text">
@@ -443,6 +446,7 @@ function renderLocationSlips() {
       </table></div>`}
     </section>
   </div>`;
+  place();
 }
 
 // ------------------------------------------------------------ Microsoft 365

@@ -84,6 +84,7 @@ function renderGiveCredit() {
   const typed = ($("tcCourse") || {}).value || "";
   const byHand = tcCredits.filter(c => c.source !== "class" && !c.removed_at), month = sinceDay(30);
   const recent = byHand.filter(c => String(c.given_at) >= month);
+  const place = listPlace(box, `removed ${tcShowRemoved}`);
   box.innerHTML = `<div class="sx cab-admin gcx" style="${lit("green")}">
     <section class="sx-hero">
       <div class="sx-hero-text">
@@ -120,6 +121,7 @@ function renderGiveCredit() {
     </section>
     ${tcListHtml()}
   </div>`;
+  place();
   tcFillFromCourse(false);
   tcDrawPicked();
 }
