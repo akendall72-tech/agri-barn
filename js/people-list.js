@@ -273,9 +273,14 @@ async function plEditSave(row, records) {
     return says.querySelector("button").focus();
   }
   box.close();
-  const now = { ...row, ...details };
+  const now = { ...row, ...details }, account = plAccount(row);
+  // An employee's account goes to their new location by itself (0207).
+  const went = details.location_id && account && account.role === "employee" && !data.account_at
+    && account.location_id !== details.location_id;
   await plReload(!data.changed ? `Nothing about ${plName(row)} changed.`
-    : `${plName(now)} is updated.${data.account_at ? ` Their account is still at ${data.account_at}: to move it, open Accounts.` : ""}`);
+    : `${plName(now)} is updated.${went ? ` Their account is at ${locations[details.location_id] || "their new location"} too.` : ""}${
+      data.account_at ? ` Their account is still at ${data.account_at}${account && account.role !== "employee"
+        ? `, since ${account.role === "owner" ? "an owner's" : "an admin's"} doesn't move by itself` : ""}: to move it, open Accounts.` : ""}`);
   // There's more to do, so it's brought into view.
   if (data.account_at) document.querySelector("#peopleListAdmin .sx > .pf-ok").scrollIntoView({ block: "center" });
 }
@@ -544,7 +549,8 @@ function plChangesHtml(pv, where) {
       ${plMore(`${plCount(pv.jobs.length, "person counts", "people count")} as something else by their job title ${where}`,
         pv.jobs.map(j => `<b>${esc(j.name)}</b>: ${esc(j.from || "no job")} (${esc(kind(j.was))}) to ${esc(j.to)} (${esc(kind(j.now))})`))}
       ${plMore(`${plCount(pv.moved.length, "person moves", "people move")} location`,
-        pv.moved.map(m => `<b>${esc(m.name)}</b>: ${place(m.from)} to ${place(m.to)}`))}
+        pv.moved.map(m => `<b>${esc(m.name)}</b>: ${place(m.from)} to ${place(m.to)}`).concat(pv.moved.length
+          ? ["An employee's account moves with them. An admin's or an owner's stays until you change it on Accounts."] : []))}
       ${plMore(`${plCount(pv.renamed.length, "name changes", "names change")}`, pv.renamed.map(m => `<b>${esc(m.from)}</b> to <b>${esc(m.to)}</b> (${esc(m.email || "")})`))}
       ${plMore(`${plCount((pv.sign_ins || []).length, "account signs", "accounts sign")} in with a new email`, (pv.sign_ins || []).map(s =>
         `<b>${esc(s.name)}</b>: ${esc(s.from)} to ${esc(s.to)}`).concat((pv.sign_ins || []).length ? ["They stay signed in. Whoever uses a password uses the new email with it from then on."] : []))}
@@ -697,8 +703,8 @@ async function plMsCall(body) {
 }
 
 // After an update from Microsoft, or undoing one (0196): the accounts whose
-// email changed take the new one, and the page reads the accounts again.
-// Answers what to say about it. What doesn't go through now is tried tonight.
+// email changed take the new one. Answers what to say about it. What doesn't
+// go through now is tried tonight.
 async function plAccountsFollow() {
   if (!company.microsoft_tenant) return "";
   let said = "";
@@ -707,10 +713,15 @@ async function plAccountsFollow() {
     said = (changed ? ` ${plCount(changed, "account signs", "accounts sign")} in with ${changed === 1 ? "its" : "their"} new email now.` : "")
       + (waiting ? ` ${plCount(waiting, "account")} couldn't take ${waiting === 1 ? "its" : "their"} new email yet: it's tried again every night.` : "");
   } catch (err) { console.warn("accounts taking their new email", err); }
+  return said;
+}
+
+// The accounts again: a change to the list can move one to another location
+// (0207), rename it or switch it off or on.
+async function plReadAccounts() {
   const { data, error } = await allRows(() => db.from("profiles")
     .select("id,full_name,email,role,location_id,groups,deactivated_at,created_at,employee_number,company_id").order("id"));
   if (!error && data) { people = data; renderPeople(); }
-  return said;
 }
 
 async function plMsLoadGroups() {
@@ -722,7 +733,7 @@ async function plMsLoadGroups() {
 }
 
 async function plReload(message) {
-  await loadEmployees();
+  await Promise.all([loadEmployees(), plReadAccounts()]);
   plMessage = message || ""; plAdding = false;
   // A check from before the list changed no longer says what it would do.
   plMsForget();
@@ -958,7 +969,8 @@ HOW_IT_WORKS.peoplelist = () => [
   ["What the list is", [
     "Everyone who works here. Training records, on-boarding, the pickers, the reports and who can sign in all go by it, so it's the first thing to get right.",
     "Someone on the list doesn't have an account yet, and an account isn't on the list by itself. <b>No account yet</b> is who still needs a way in.",
-    `Training Status's people are always this list's. Nothing else adds someone there or takes them off.`]],
+    `Training Status's people are always this list's. Nothing else adds someone there or takes them off.`,
+    `Move someone to another location and their account moves too, so their new location's admin gets their lift plans and inspections from then on. An admin's or an owner's account doesn't move by itself: change it on ${cabGoto("people", "Accounts")}.`]],
   plFromMicrosoft() ? ["Kept by Microsoft 365", [
     "Your company's Microsoft directory fills it, every night. Change someone's name, email, job, department or location in Microsoft: what it has comes back the next night.",
     "<b>Edit</b> here is for an employee number, and for anything Microsoft leaves blank. A blank there never wipes out what's here.",

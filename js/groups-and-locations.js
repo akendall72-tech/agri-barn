@@ -241,7 +241,7 @@ HOW_IT_WORKS.org = () => [
   ["What a location decides", [
     "<b>Whose records an admin sees.</b> A location admin looks after the people at their location: their training, lift plans, inspections, tools, vehicles and join slips. Owners see every location.",
     "<b>Its day.</b> The time zone says when its day starts, which the daily inspections go by, and it's the clock an event or a class held there is written in.",
-    `People pick their location once, at their first sign-in, and it's locked from then on. After that, an owner changes it on ${cabGoto("people", "Accounts")}.`]],
+    `Nobody picks their own location. It comes from the ${cabGoto("peoplelist", "People list")}, and an owner sets it on ${cabGoto("people", "Accounts")} for anyone the list has none for.`]],
   ["Names, and other names", [
     "Renaming a location is safe. Everything recorded against it stays with it, and everyone there sees the new name.",
     "The People list finds a location by its <b>name</b> or any of its <b>other names</b>. Add one when Microsoft 365 or your upload calls it something else, such as a store number. Capitals and punctuation don't matter.",

@@ -130,8 +130,8 @@
     </table>
   </div>
   <p>Nobody signs off their own Skills, approves their own lift plan, changes their own role or switches
-    off their own account, whatever their role. Nobody can change the name or location they set at their
-    first sign-in, or their employee number: an owner does.</p>
+    off their own account, whatever their role. Nobody can change their own name, location or employee number:
+    an owner does.</p>
 
   <h3 id="features">What your company has switched on</h3>
   <p>Not every company uses every part of Agri-Barn. An owner switches parts on and off on Admin →
@@ -289,9 +289,8 @@
   <h3 id="first-sign-in">Your first sign-in to the app</h3>
   <p>Signing in with a join slip or with Microsoft, your <strong>name, employee number and location come from
     the People list</strong>. The first time you open the app, on an iPhone or an Android phone, it shows you
-    them and asks for one thing, your <strong>groups</strong>, saying what they do. It asks for a name or a
-    location too only if the People list didn't have one (an account made by hand, or a store that matched no
-    location).</p>
+    them and asks for one thing, your <strong>groups</strong>, saying what they do. It asks for a name
+    too only if the People list didn't have one (an account made by hand).</p>
   <div class="plate">
     <h4>At first sign-in</h4>
     <dl>
@@ -299,8 +298,9 @@
       <dd>From the People list. How you appear on lift plans, support requests and your forklift card.
         <strong>Locked once set</strong>: only an owner can change it.</dd>
       <dt>Your location</dt>
-      <dd>From the People list. It decides which admin reviews your lift plans. <strong>Locked once set</strong>:
-        only an owner can move you.</dd>
+      <dd>From the People list. It decides which admin reviews your lift plans, so <strong>nobody picks their
+        own</strong>. If it says <em>None yet</em>, ask one of your company's owners to set it. You can use the app
+        meanwhile, and your lift plans go to the owners.</dd>
       <dt>Your groups</dt>
       <dd>Always asked: the groups your company works in, such as Service or Parts, and you pick every one you're
         in. They're how a support request reaches the right people: whoever asks for help picks the groups it's
@@ -401,8 +401,11 @@
   <p>Someone's records are kept under their employee number and work email. If there are any when you change either, <strong>Edit</strong>
     says what they are and asks: <strong>Bring them along</strong> moves their training, classes, certifications and plans to the new
     one, and <strong>Leave them there</strong> is for a number or email that was really somebody else's. It won't take one another person
-    on the list has. If someone's account signs in with that email, or with their number, that one can't be changed here. Moving someone on
-    the list doesn't move their account: its location is on <strong>Accounts</strong>, and the page says so when the two differ.</p>
+    on the list has. If someone's account signs in with that email, or with their number, that one can't be changed here.</p>
+  <p>Move someone to another location, here, in the sheet or in Microsoft, and an employee's <strong>account moves with them</strong>, so
+    their new location's admin gets their lift plans and inspections from then on. An admin's or an owner's account stays where it
+    is, since whose records an admin sees goes by it: change it on <strong>Accounts</strong>. <strong>Edit</strong> says so when it
+    leaves one behind. Lift plans and inspections they've already sent stay with the location they were sent from.</p>
   <div class="note">
     <b>The guard</b>
     <p>A Microsoft update that would take off more than a tenth of the list (at least 3 people), or everyone at a
@@ -570,7 +573,8 @@
 
   <h3 id="roles-names-numbers">Roles, names and numbers</h3>
   <p>On Admin → <strong>Accounts</strong>, an owner changes someone's role (never their own, and never the last
-    owner's), gives designations, and fills in the name and location of someone who only uses the web page.
+    owner's), gives designations, and sets the name or location of anyone who has none, or whose is wrong. Nobody picks
+    their own location; the <strong>No location</strong> tile is who's waiting for one.
     <strong>Employee #</strong> is what finds someone's training records; it fills itself in from the People list
     by work email, so type it only for someone who signs in with a different email from the one on the list. No
     two accounts can share one.</p>
@@ -656,8 +660,8 @@
       while it's open.</li>
     <li><strong>Working with no signal</strong> — the app keeps inspections, lift plans and the forms on
       the phone. The web page needs a connection.</li>
-    <li><strong>The first sign-in screen</strong>, where you pick your groups (and a name or location the
-      People list didn't have). On the web page, groups are under the Support Center's list.</li>
+    <li><strong>The first sign-in screen</strong>, where you pick your groups (and type your name, if the
+      People list didn't have it). On the web page, groups are under the Support Center's list.</li>
     <li><strong>Apparel</strong>, for a company that has switched it on.</li>
   </ul>
 
@@ -2967,23 +2971,24 @@
     <a href="#your-account">Your Account</a>.</p>
   <p>From top to bottom:</p>
   <ul class="plain">
-    <li><strong>Signed in as</strong> — the email or sign-in name you use.</li>
-    <li><strong>Your name</strong> — how you appear everywhere. It comes from your company's People list; ask the training
-      department if it needs changing.</li>
-    <li><strong>Your location</strong> — also from the People list. If you don't have one yet you can pick it here, once;
-      after that, ask the training department to move you. An admin's is set by an owner.</li>
+    <li><strong>You</strong> — your name as it appears everywhere, the email or sign-in name you use, and your location.
+      The name and location come from your company's People list; ask the training department if either needs changing. If
+      it says <em>No location yet</em>, ask one of your company's owners to set it.</li>
     <li><strong>Your groups</strong> — which support requests reach you. Tap one to join or leave; it saves
       straight away.</li>
-    <li><strong>Notifications</strong> — a switch for each part of the app, and a <strong>Test</strong> button
-      (<a href="#notification-switches">what each one sends</a>).</li>
+    <li><strong>Notifications</strong> — one line saying how many are on. Tap it for a switch for each part of the app
+      (<a href="#notification-switches">what each one sends</a>) and a <strong>Test</strong> button; tap it again to close
+      it. If the phone itself has the app's notifications switched off, it says so there and takes you to where to turn them
+      back on.</li>
     <li><strong>Help and Support</strong> — who to ask, signing in, and this guide. It's on the web, so it needs
       signal.</li>
-    <li><strong>Change password</strong> — type the new one twice, at least 8 characters, and press <strong>Update
+    <li><strong>Change password</strong> — tap it, type the new one twice, at least 8 characters, and press <strong>Update
       Password</strong>. There's no email to wait for.</li>
-    <li><strong>Sign Out</strong> — it asks first. Anything still <a href="#waiting-to-send">waiting to send</a> is worth sending
+    <li><strong>Sign out</strong> — it asks first. Anything still <a href="#waiting-to-send">waiting to send</a> is worth sending
       before you do.</li>
     <li><strong>Delete My Account</strong> (<a href="#delete-account">below</a>).</li>
   </ul>
+  <p>At the very bottom is which version of the app you have, which is worth telling whoever's helping you.</p>
 
   <nav class="in-part" aria-label="In this part"><b>In this part</b><ul><li><a href="#your-account">Your Account, on the web page</a></li><li><a href="#delete-account">Deleting your account</a></li></ul></nav>
 
@@ -3048,7 +3053,7 @@
       </tbody>
     </table>
   </div>
-  <p>To check push works on a phone, go to Settings → Notifications and tap
+  <p>To check push works on a phone, go to Settings, tap <strong>Notifications</strong> to open it, and tap
     <strong>Test</strong> on the Push notifications row. One should arrive within a
     few seconds. If it doesn't, check the app is switched on in iPhone Settings →
     Notifications, then contact support.</p>
@@ -3057,7 +3062,7 @@
     once.</p>
 
   <h3 id="notification-switches">The switches</h3>
-  <p>In the app's Settings, a switch for each area, with two more for the people they're for: <strong>Fleet Center</strong>
+  <p>In the app's Settings, tap <strong>Notifications</strong>: a switch for each area, with two more for the people they're for: <strong>Fleet Center</strong>
     for admins and owners, and <strong>Safety Reports</strong> for Safety Managers. Each covers everything that area sends:
     what arrives the moment it happens and what the phone reminds you of itself. Switching
     <strong>Training Center</strong> off, for example, stops class reminders and the

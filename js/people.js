@@ -469,8 +469,9 @@ HOW_IT_WORKS.people = () => [
     "<b>Employee</b> sees their own records. <b>Location admin</b> sees everyone at their locations. <b>Owner</b> sees everyone, and has these dashboards.",
     "Nobody changes their own role, and the last owner can't be made anything else, so one wrong click never locks everyone out."]],
   ["Name and location", [
-    "People choose theirs at their first sign-in in the app, and it's locked from then on: only an owner changes them, here.",
-    "An admin's location is always an owner's to give, since whose records they see goes by it."]],
+    `Both come from the ${cabGoto("peoplelist", "People list")} when the account is made. Nobody changes their own, and nobody picks their own location: an owner does, here. Someone with no name yet types it once, at their first sign-in in the app.`,
+    "Whoever the list had no location for is under <b>No location</b> until you pick one.",
+    "When someone's location changes on the People list, an employee's account moves with them. An admin's or an owner's stays until you change it here, since whose records an admin sees goes by it."]],
   ["Also covers", [
     "For an admin filling in at a location that has lost its own. They become its admin too: its lift plans, inspections, sign-offs, training, tools and join slips.",
     "Their own location doesn't change. &times; takes it away again."]],
