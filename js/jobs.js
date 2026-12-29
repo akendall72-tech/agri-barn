@@ -105,6 +105,13 @@ function jobsTitles() {
   }).sort((a, b) => b.people - a.people || a.job.localeCompare(b.job));
 }
 
+// The ones on the list: a tile's, and what's searched for.
+function jobsShown(all) {
+  const q = jobsQuery.trim().toLowerCase();
+  return all.filter(t => jobsFilter === "all" ? true : jobsFilter === "guessed" ? !t.set : t.kind === jobsFilter)
+    .filter(t => !q || t.job.toLowerCase().includes(q));
+}
+
 // Training Status's people, as published (training-status.js keeps them).
 const tsRows = () => (Array.isArray(tsPeople) ? tsPeople : []);
 
@@ -117,9 +124,8 @@ function renderJobs() {
   }
   const all = jobsTitles();
   const guessed = all.filter(t => !t.set);
-  const q = jobsQuery.trim().toLowerCase();
-  const shown = all.filter(t => jobsFilter === "all" ? true : jobsFilter === "guessed" ? !t.set : t.kind === jobsFilter)
-    .filter(t => !q || t.job.toLowerCase().includes(q));
+  const shown = jobsShown(all);
+  const unset = shown.filter(t => !t.set);
   const peopleOf = (kind) => all.filter(t => t.kind === kind).reduce((n, t) => n + t.people, 0);
   const tile = (id, label, n, sub, colour, hot) =>
     cabTile(label, sxNum(n), sub, { colour, data: `data-jobs-filter="${id}"`, on: jobsFilter === id, hot });
@@ -137,6 +143,8 @@ function renderJobs() {
           nobody has set is guessed from its words: Technician, Parts or Sales. Set it to be sure; a change counts at once,
           with no new upload.</p>
       </div>
+      ${unset.length ? `<button type="button" class="pg-new" data-job-keep-all ${jobsBusy ? "disabled" : ""}>${icon("check", 17)}${
+        unset.length === 1 ? "Set 1 guess" : `Set ${unset.length === guessed.length ? "all" : "these"} ${unset.length} guesses`}</button>` : ""}
     </section>
     ${jobKindsError ? `<p class="error">${esc(jobKindsError)}</p>` : ""}
     <div class="sx-tiles six">
@@ -159,7 +167,8 @@ function renderJobs() {
           <td><select data-job-kind="${esc(t.key)}" data-job-title="${esc(t.job)}" aria-label="What ${esc(t.job)} counts as" ${jobsBusy ? "disabled" : ""}>
             ${JOB_KINDS.map(k => `<option value="${k.id}"${t.kind === k.id ? " selected" : ""}>${esc(k.label)}</option>`).join("")}</select></td>
           <td class="pl-do">${t.set ? `<button type="button" class="pdf" data-job-guess="${esc(t.key)}" ${jobsBusy ? "disabled" : ""}>Use the guess (${esc(JOB_KINDS.find(k => k.id === jobKindGuess(t.job)).label)})</button>`
-            : `<span class="badge">Guessed</span>`}</td>
+            : `<button type="button" class="pdf" data-job-keep="${esc(t.key)}" aria-label="Set ${esc(t.job)} as ${esc(JOB_KINDS.find(k => k.id === t.kind).label)}" ${
+              jobsBusy ? "disabled" : ""}>${icon("check", 14)} That's right</button>`}</td>
         </tr>`).join("")}</tbody>
       </table></div>`}
     </section>
@@ -187,7 +196,36 @@ document.addEventListener("change", async (e) => {
   jobsSaved(`${title} counts as ${JOB_KINDS.find(k => k.id === kind).label.toLowerCase()} now.`);
 });
 
+// Guesses that are right, set as they are: picking what a drop-down already says
+// saves nothing. Nobody's counted any differently, so only the map is read again.
+// A few at a time, as the database marks each title's people again.
+async function jobsKeep(titles) {
+  jobsBusy = "all"; renderJobs();
+  let error = null;
+  for (let i = 0; i < titles.length && !error; i += 20) {
+    ({ error } = await db.from("job_kinds").upsert(titles.slice(i, i + 20).map(t => ({ job_key: t.key, job: t.job, kind: t.kind })),
+      { onConflict: "company_id,job_key" }));
+  }
+  await loadJobKinds();
+  if (error) jobKindsError = error.message;
+  jobsBusy = "";
+  // The last of them set, there's nothing under Not set yet to look at.
+  if (jobsFilter === "guessed" && jobsTitles().every(t => t.set)) jobsFilter = "all";
+  renderJobs();
+  const msg = document.querySelector("#jobsAdmin .msg");
+  if (msg && !error) speak(msg.parentElement, titles.length === 1
+    ? `${titles[0].job} is set as ${JOB_KINDS.find(k => k.id === titles[0].kind).label.toLowerCase()}.` : `${titles.length} titles are set.`, false);
+}
+
 document.addEventListener("click", async (e) => {
+  const keep = e.target.closest("[data-job-keep]");
+  if (keep) return jobsKeep(jobsTitles().filter(t => t.key === keep.dataset.jobKeep));
+  if (e.target.closest("[data-job-keep-all]")) {
+    const titles = jobsShown(jobsTitles()).filter(t => !t.set);
+    const counts = JOB_KINDS.map(k => [k.label, titles.filter(t => t.kind === k.id).length]).filter(([, n]) => n).map(([label, n]) => `${label}: ${n}`);
+    if (confirm(`Set ${titles.length === 1 ? "this title as it's" : `these ${titles.length} titles as they're`} guessed?\n\n${counts.join("\n")}\n\nYou can change any of them afterward.`)) return jobsKeep(titles);
+    return;
+  }
   const tile = e.target.closest("[data-jobs-filter]");
   if (tile) {
     jobsFilter = jobsFilter === tile.dataset.jobsFilter && tile.dataset.jobsFilter !== "all" ? "all" : tile.dataset.jobsFilter;
@@ -218,10 +256,11 @@ HOW_IT_WORKS.jobs = () => [
     "It goes by job title, so everyone with the same title counts the same."]],
   ["Setting one", [
     "Pick what a title counts as and it's saved at once. Everyone with that title is counted again straight away, in the app and on this page.",
+    "When the guess is already right, press <b>That's right</b> beside it, or <b>Set all</b> at the top for every guess on the list. Nobody is counted any differently: it says someone has checked.",
     "A title set to <b>Technician</b> counts whatever its words are. One set to anything else doesn't, even with Technician in it."]],
   ["A new title", [
     "It arrives with someone new, and is guessed from its words: Technician first, then Parts, then Sales. Anything else is Everyone else.",
-    "It waits under <b>Not set yet</b> until someone picks. A guess counts in the meantime, so this is worth a look after a lot of new people.",
+    "It waits under <b>Not set yet</b> until someone picks or says the guess is right. A guess counts in the meantime, so this is worth a look after a lot of new people.",
     "<b>Use the guess</b> takes your pick away and goes back to the words."]],
   ["Where it shows", [
     "Training Status, the Location Dashboard, the Training dashboard's reports, and Programs narrowed by job.",
