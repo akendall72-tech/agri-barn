@@ -102,6 +102,7 @@ function wtShow(focus) {
     $("courseForklift").checked = mode === "here" ? !!c && c.purpose === "forklift" : !!course && !!course.counts_for_forklift;
   }
   const other = ocCourses.find(x => x.purpose === "forklift" && x.id !== wtPart.id);
+  cpDraw();
   $("courseForkliftOther").textContent = other ? ` Only one online course can be the one: ticking this takes it off ${other.title}.` : "";
   wtDraw(focus);
 }

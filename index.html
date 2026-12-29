@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Which version this is. publish.sh stamps the date and commit here, and
      into version.json beside the page; "dev" is a copy that wasn't published. -->
-<meta name="app-version" content="2026-12-28.895197a">
+<meta name="app-version" content="2026-12-28.7f8555e">
 <!-- Where this page may load things from and send things to. GitHub Pages
      can't send security headers, so it's here. Scripts come only from this
      site and Apple's maps, and the page talks only to this site and Supabase, so a script that got in
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/app.css?v=b894288f3e">
+<link rel="stylesheet" href="css/app.css?v=b1ad052d7e">
 </head>
 <body>
 
@@ -827,15 +827,13 @@
           <div class="fields">
             <div class="wide"><label for="courseDescription">Description</label>
               <textarea id="courseDescription" data-c="description" rows="5"></textarea></div>
-            <div><label for="courseTopics">Key topics, one per line</label>
+            <div class="wide"><label for="courseTopics">Key topics, one per line</label>
               <textarea id="courseTopics" data-c="topics" rows="5"></textarea></div>
-            <div><label for="coursePrereqs">Prerequisites, one per line (blank for none)</label>
-              <textarea id="coursePrereqs" data-c="prerequisites" rows="5"></textarea></div>
-            <div class="wide" data-when="in_person" role="group" aria-labelledby="courseOnlineLabel"><label id="courseOnlineLabel">Online courses to finish first</label>
-              <div id="courseOnline" class="ca-online"></div>
-              <p class="note ca-help">Until someone has finished the ones ticked, they can't register for a class of this course, and their
-                admin can't register them. The Training Manager can still put anyone in. Only the Training Manager changes these.</p></div>
           </div>
+
+          <!-- What comes before it, drawn by course-prerequisites.js -->
+          <h4 id="courseBeforeLabel">Prerequisites: what people take first</h4>
+          <div id="courseBefore" role="group" aria-labelledby="courseBeforeLabel"></div>
 
           <h4>In the catalog</h4>
           <div class="fields">
@@ -1228,7 +1226,7 @@
 <script src="js/hr.js?v=d1f4419b96"></script>
 <script src="js/personal-inventory.js?v=e24b5aa871"></script>
   <script src="js/account.js?v=8a36297ca6"></script>
-<script src="js/course-catalog.js?v=4960560632"></script>
+<script src="js/course-catalog.js?v=ce4adf9ab2"></script>
 <script src="js/training-credits.js?v=49306e9525"></script>
 <script src="js/class-schedule.js?v=55c763b455"></script>
 <script src="js/class-registration.js?v=34bacc4d14"></script>
@@ -1246,8 +1244,8 @@
 <script src="js/course-609.js?v=85949edcb9"></script>
 <script src="js/course-609-certificate.js?v=387a3d17b9"></script>
 <script src="js/curriculums.js?v=9aeed69fd3"></script>
-<script src="js/course-prerequisites.js?v=1233205ec2"></script>
-<script src="js/catalog-online.js?v=4a8db65efe"></script>
+<script src="js/course-prerequisites.js?v=bfccf09432"></script>
+<script src="js/catalog-online.js?v=a71911af02"></script>
 <script src="js/training-reports.js?v=9771e0288f"></script>
 <script src="js/imports.js?v=d93101f310"></script>
 <script src="js/company.js?v=cc2745299a"></script>

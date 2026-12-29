@@ -303,8 +303,7 @@ function fillCourseForm(course, { copy = false, attach = null, online = false } 
   const own = attach || (!copy && (online || takenOnline(course)) ? wtOf(course) : null);
   set("description", (course && course.description) || (own && own.description));
   set("topics", course ? (course.topics || []).join("\n") : "");
-  set("prerequisites", course ? (course.prerequisites || []).join("\n") : "");
-  $("courseOnline").innerHTML = cpFormHtml(course && course.id);
+  cpFill(course);
   set("sort_order", course ? course.sort_order + (copy ? 1 : 0)
     : allCourses.reduce((m, c) => Math.max(m, c.sort_order || 0), 0) + 10);
   set("new_audience", "");
@@ -474,7 +473,7 @@ $("admin").addEventListener("click", async (event) => {
     audiences,
     description: get("description") || null,
     topics: lines(get("topics")),
-    prerequisites: lines(get("prerequisites")),
+    prerequisites: cpWordsToSave(),
     sort_order: parseInt(get("sort_order"), 10) || 0,
     is_active: open
   };
@@ -522,7 +521,8 @@ async function caSave(editor, row, { here, open, leaving, get }) {
 
   const added = !editingCourseId;
   const id = editingCourseId || data[0].id;
-  const refused = here ? null : await cpSaveForm(editor, id);
+  const was = added ? null : (allCourses.find(c => c.id === id) || {}).title;
+  const refused = await cpSaveForm(id) || await cpRename(id, was, row.title);
   const apart = here ? await wtLink(id, { title: row.title, description: get("description"), open, forklift })
     : leaving ? await wtUnlink(leaving) : null;
   await Promise.all([loadCourses(), here || leaving ? loadOnlineCourses() : null]);
@@ -539,7 +539,7 @@ async function caSave(editor, row, { here, open, leaving, get }) {
       ? "People can take it now, here and in the app, under Online Courses."
       : "Open it to check it, then edit it and set Who can see it to Everyone.") + saidOnline
     : row.is_active ? "Phones show it the next time the catalog is opened." : "It's hidden from the catalog until Showing is Yes."}${
-    refused ? ` The online courses to finish first weren't saved: ${refused}` : ""}`;
+    refused ? ` Its prerequisites weren't all saved: ${refused}` : ""}`;
   caJust = id;
   caCraneSettingsFromCatalog();
   caCloseForm(id);
@@ -559,8 +559,11 @@ HOW_IT_WORKS.courses = () => [
     `Training hours${companyHas("agco") ? ", and whether they count as AGCO credit," : ""} go on someone's record when they complete it. ${cabGoto("coursecredits", "Course Credits")} has every course's on one page.`,
     companyHas("forklift_certification") && "<b>Finishing it opens the forklift driving test</b> is for your forklift course. It opens the test for 30 days.",
     companyHas("crane_qualification") && "<b>Counts for the crane &amp; rigging qualification</b> makes everyone who passes it qualified, for as long as you say. Taking that tick away says how many people it affects first."]],
-  ["Online courses to finish first", [
-    "An in-person course can ask for online ones first. Nobody can register for its classes until they've passed them. The Training Manager can still register anyone."]],
+  ["Prerequisites", [
+    "What people take <b>before</b> a course. Pick courses from the catalog, or type something that isn't one, like a certification. The catalog lists them all under Prerequisites.",
+    "An in-person course can hold people to an online one: leave its tick on, and nobody can register for a class, or be registered by their admin, until they've finished it. The Training Manager can still put anyone in, and only they change the ticks.",
+    "In-person courses and anything typed are only listed. Nothing checks them.",
+    "Rename a course and it's renamed in every list it's in."]],
   ["Tries", [
     "A test made here can allow a set number of tries. Anyone who has used them all is listed at the top of this page, with a button to give them more."]],
   ["Who can change what", [

@@ -3564,7 +3564,7 @@
     number beside a tab is how many things wait there, and a <strong>!</strong> means an upload is out of date or missing. The
     parts marked <em>AGCO dealers</em> below are only there for one.</p>
 
-  <nav class="in-part" aria-label="In this part"><b>In this part</b><ul><li><a href="#training-overview">Overview</a></li><li><a href="#class-schedule">Class Schedule</a></li><li><a href="#mock-schedule">Mock Schedule</a></li><li><a href="#agco-development">Technician Development</a></li><li><a href="#skills-admin">Skills</a></li><li><a href="#course-catalog-admin">Course Catalog</a></li><li><a href="#building-a-course">Building an online course</a></li><li><a href="#course-video-test">Videos, documents and a test</a></li><li><a href="#course-scorm">One SCORM file</a></li><li><a href="#course-curriculum">A curriculum</a></li><li><a href="#online-before-class">An online course before a class</a></li><li><a href="#course-loose">Online courses not in the catalog, and deleting one</a></li><li><a href="#course-credits">Course Credits</a></li><li><a href="#training-articles-admin">Training Articles</a></li><li><a href="#grade-classes">Grade Classes</a></li><li><a href="#give-credit">Give Credit</a></li><li><a href="#epa-609-admin">EPA 609</a></li><li><a href="#training-reports">Reports</a></li><li><a href="#report-agco-hours">AGCO Training Hours</a></li><li><a href="#report-class">Class Report</a></li><li><a href="#report-in-person">In-Person Training</a></li><li><a href="#report-year-end">Year-End Outlook</a></li><li><a href="#training-settings">Settings</a></li><li><a href="#agco-catalog">AGCO Training Catalog</a></li></ul></nav>
+  <nav class="in-part" aria-label="In this part"><b>In this part</b><ul><li><a href="#training-overview">Overview</a></li><li><a href="#class-schedule">Class Schedule</a></li><li><a href="#mock-schedule">Mock Schedule</a></li><li><a href="#agco-development">Technician Development</a></li><li><a href="#skills-admin">Skills</a></li><li><a href="#course-catalog-admin">Course Catalog</a></li><li><a href="#building-a-course">Building an online course</a></li><li><a href="#course-video-test">Videos, documents and a test</a></li><li><a href="#course-scorm">One SCORM file</a></li><li><a href="#course-curriculum">A curriculum</a></li><li><a href="#online-before-class">Prerequisites: what people take first</a></li><li><a href="#course-loose">Online courses not in the catalog, and deleting one</a></li><li><a href="#course-credits">Course Credits</a></li><li><a href="#training-articles-admin">Training Articles</a></li><li><a href="#grade-classes">Grade Classes</a></li><li><a href="#give-credit">Give Credit</a></li><li><a href="#epa-609-admin">EPA 609</a></li><li><a href="#training-reports">Reports</a></li><li><a href="#report-agco-hours">AGCO Training Hours</a></li><li><a href="#report-class">Class Report</a></li><li><a href="#report-in-person">In-Person Training</a></li><li><a href="#report-year-end">Year-End Outlook</a></li><li><a href="#training-settings">Settings</a></li><li><a href="#agco-catalog">AGCO Training Catalog</a></li></ul></nav>
 
   <h3 id="training-overview">Overview</h3>
   <p>For a company that isn't an AGCO dealer: who's on Training Status, how many
@@ -3703,7 +3703,7 @@
     <li><strong>Counts for the crane &amp; rigging qualification</strong> — passing it qualifies someone for crane and rigging
       work. <strong>Qualification lasts</strong>, under it, says for how many months (empty: it doesn't run out). Before
       saving a change that would take the qualification away from anyone, it says how many.</li>
-    <li><strong>Online courses to finish first</strong>, on an in-person course (<a href="#online-before-class">more</a>).</li>
+    <li><strong>Prerequisites</strong> — what people take before this course (<a href="#online-before-class">more</a>).</li>
     <li><strong>Hide</strong> keeps a course here and out of the catalog. <strong>Delete</strong> is for good.</li>
   </ul>
   <p>Only the Training Manager changes hours, AGCO credit and the forklift and crane boxes. <strong>Out of tries</strong>, at
@@ -3790,10 +3790,17 @@
     modules</strong> opens them again later. Changing a curriculum changes it for anyone partway through, so a
     change can finish it for someone; saving says how many. Nobody who has finished loses it. One course can be in more
     than one curriculum, and one that's in a curriculum can't be deleted until it's taken out.</p>
-  <h3 id="online-before-class">An online course before a class</h3>
-  <p>On an in-person course's form, tick the online ones under
-    <em>Online courses to finish first</em>. From then on nobody can register for a class of that course until they've
-    finished them, and neither can their location admin register them. Someone also counts as finished if the online course
+  <h3 id="online-before-class">Prerequisites: what people take first</h3>
+  <p>On a course's form, <em>Prerequisites</em> reads from the top down: what people take <strong>first</strong>, an
+    arrow, then this course. <strong>Add a course they take first</strong> is a list of the catalog's courses: choose one and
+    it goes in above the arrow. For anything that isn't a course, like a certification, type it under <em>Or something that
+    isn't a course</em> and press <strong>Add</strong>. <strong>Remove</strong> takes one out. The catalog lists them all under
+    Prerequisites. A course that already comes after this one can't be picked, and a line underneath names any that ask for this
+    one first. Rename a course, and it's renamed in every list it's in.</p>
+  <p>An online course taken here has a tick on an in-person course's form, <strong>They can't register for a class until
+    they've finished it</strong>. While it's on, nobody can register for a class of that course until they've
+    finished the online one, and neither can their location admin register them. Untick it and it's only listed, as in-person
+    courses and anything typed always are: nothing checks those. Only the Training Manager changes the ticks. Someone also counts as finished if the online course
     is already on their training record. The Training Manager can still put anyone in, and people
     already registered keep their seats. One that's still a draft isn't asked for. Give the online part a catalog course of its
     own, as here: its credit is its own, not the class's.</p>

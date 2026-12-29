@@ -3953,8 +3953,28 @@ a.oc-go:focus-visible, button.oc-go:focus-visible { outline: 2px solid #fff; out
 .cat-online.done { color: var(--lit-green); }
 .cat-online a { color: #fff; font-weight: 600; }
 .osr-actions .cr-state { max-width: 190px; }
-.ca-online { display: grid; gap: 6px; }
-.ca-online .note { margin: 0; }
+/* Prerequisites on a course's form: what's taken first, the way to add one, and this course under them. */
+.cp-path { display: grid; gap: 10px; margin: 0 0 10px; padding: 14px; border-radius: 12px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.13); }
+.cp-when { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--cab-sub); font: 700 12px/1 var(--font-cab); letter-spacing: .08em; text-transform: uppercase; }
+.cp-steps + .cp-add + .cp-when, .cp-none + .cp-add + .cp-when { margin-top: 4px; }
+.cp-add + .cp-when::before { content: "\2193"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font: 700 14px/1 system-ui, sans-serif; }
+.cp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cp-step { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 14px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); }
+.cp-step > div { min-width: 0; }
+.cp-step b, .cp-this b { display: block; color: #fff; font-size: 15px; overflow-wrap: anywhere; }
+.cp-step small, .cp-this small { display: block; margin-top: 2px; color: var(--cab-sub); font-size: 13px; }
+.cp-step .tc-check { margin-top: 4px; line-height: 1.35; }
+.cp-step .cp-wait { color: var(--lit-amber); }
+.cp-step > button { margin: 0; flex: none; }
+.cp-step > button:disabled { opacity: .4; cursor: not-allowed; }
+.cp-none { margin: 0; padding: 12px; border-radius: 10px; border: 1px dashed rgba(255,255,255,.25); color: var(--cab-sub); font-size: 14px; }
+.cp-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 16px; }
+.cp-add select { width: 100%; margin: 0; }
+.cp-add .ca-audience-add { max-width: none; }
+.cp-this { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.cp-this small { margin: 0 0 2px; }
 
 /* ---- Reports, on the Training dashboard: AGCO Training Hours and the
    Class Report, each with a PDF and an Excel file. ---- */
