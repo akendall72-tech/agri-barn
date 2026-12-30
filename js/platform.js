@@ -83,6 +83,7 @@ function platformBody() {
     ${pfWaitingCard()}
     ${pfNewCompanyCard()}
     ${pfWalletCard()}
+    ${pfGoogleCard()}
     ${mfaCard()}
     ${pfLogCard()}
   </div>
@@ -111,9 +112,10 @@ const PF_HOW = [
     `Each company has its own switch, off until you turn it on, and a number of courses it can have. One course can be up to ${SCORM_MAX_MB} MB unzipped.`,
     "Switched off, nothing new can be uploaded and no course can be given a newer version. What's there already still plays, and everyone's results stay.",
     "Videos, documents and tests made on the page don't count, and every company has those."]],
-  ["Apple Wallet cards", [
+  ["Wallet cards", [
     "People add their forklift, crane and rigging, and EPA 609 certifications to Apple Wallet from My Certifications, on an iPhone. Every company has it.",
-    "The cards are signed with a certificate Apple gives us for about a year. Its panel here says until when, and turns amber 45 days before."]],
+    "Apple's cards are signed with a certificate Apple gives us for about a year. Its panel here says until when, and turns amber 45 days before.",
+    "On an Android phone or a computer it's Google Wallet instead, for the people named in Supabase until Google approves our cards. Its panel here asks Google each time this page opens."]],
   ["Signing in here", [
     "It takes your password and a code from an authenticator app. Keep a second authenticator, so losing a phone doesn't lock you out."]]
 ];
@@ -386,6 +388,23 @@ function pfWalletCard() {
           : `Run <code>tools/wallet/wallet-key.sh renew</code> and put the new secret in Supabase. ${days < 0 ? "Until then nobody can add a card, and cards already in Wallet don't update."
             : "Once it runs out nobody can add a card, and cards already in Wallet stop updating."}`}
         ${pfWallet.push ? "" : "Phones can't be told when a card changes: the certificate didn't open a connection to Apple."}</p>
+    </section>`;
+}
+
+// Google's are made with a key Prime Theory Labs has at Google. Until Google has
+// looked at our cards it calls each one a test, so only testers are offered one.
+function pfGoogleCard() {
+  const google = pfWallet && pfWallet.google;
+  if (!google) return "";
+  const open = google.for === "everyone";
+  return `<section class="sx-panel" style="${lit(google.ready ? open ? "green" : "amber" : google.why ? "red" : "steel")}">
+      <header><h3>Google Wallet cards</h3><span>${google.ready ? open ? "Working" : "Testing" : google.why ? "Not working" : "Not set up"}</span></header>
+      <p class="note">${google.why ? `Google can't be asked for cards: ${esc(google.why)}.`
+        : !google.ready ? "Put the service account's key in Supabase, as <code>GOOGLE_WALLET_KEY</code>."
+        : open ? "Google takes our key, and everyone with a certification is offered a card."
+        : `Google takes our key. ${google.for === "testers" ? "Only the emails in <code>GOOGLE_WALLET_FOR</code>, in Supabase, are offered a card."
+          : "Nobody is offered a card yet: put the testers' work emails in Supabase, as <code>GOOGLE_WALLET_FOR</code>."}
+          Once Google has approved publishing, make it <code>everyone</code>.`}</p>
     </section>`;
 }
 

@@ -2591,6 +2591,9 @@ div.inv-row::before { content: ""; position: absolute; left: 10px; top: 12px; bo
 /* Apple's badge: nothing drawn over or around it, and a tenth of its height kept clear. */
 .awc-row .awc-add, .awc-row .awc-add:is(:hover, :active, :disabled) { flex: 0 0 auto; margin: 0; padding: 5px; height: auto; background: none; border: 0; box-shadow: none; opacity: 1; filter: none; transform: none; }
 .awc-row .awc-add img { display: block; width: 152px; height: 48px; }
+/* Google's button asks for 8 clear on every side, and 48 high at least. */
+.awc-row .awc-google, .awc-row .awc-google:is(:hover, :active, :disabled) { padding: 8px; }
+.awc-row .awc-google img { width: 199px; height: 55px; }
 .awc-row .awc-add:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 10px; }
 @media (max-width: 520px) { .awc-row { flex-wrap: wrap; } .awc-row .inv-main { flex: 1 1 70%; } .awc-row .awc-add { margin: 0 auto; } }
 .myc-add { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
