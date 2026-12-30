@@ -385,7 +385,7 @@ function pfWalletCard() {
           : !soon ? "This turns amber 45 days before."
           : `Run <code>tools/wallet/wallet-key.sh renew</code> and put the new secret in Supabase. ${days < 0 ? "Until then nobody can add a card, and cards already in Wallet don't update."
             : "Once it runs out nobody can add a card, and cards already in Wallet stop updating."}`}
-        ${pfWallet.push ? "" : "The push key's secrets are missing, so phones aren't told when a card changes."}</p>
+        ${pfWallet.push ? "" : "Phones can't be told when a card changes: the certificate didn't open a connection to Apple."}</p>
     </section>`;
 }
 

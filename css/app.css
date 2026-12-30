@@ -2588,8 +2588,11 @@ div.inv-row::before { content: ""; position: absolute; left: 10px; top: 12px; bo
 .myc-row .cab-tag { flex: 0 0 auto; }
 .myc-row .myc-view { margin: 0; padding: 6px 12px; height: auto; font-size: 13px; }
 .awc-row .inv-main > span:empty { display: none; }
-.awc-row .awc-add { flex: 0 0 auto; margin: 0; color: #fff; background: #000; border: 1px solid #A6A6A6; border-radius: 9px; padding: 11px 16px; box-shadow: none; }
-@media (max-width: 520px) { .awc-row { flex-wrap: wrap; } .awc-row .awc-add { width: 100%; } }
+/* Apple's badge: nothing drawn over or around it, and a tenth of its height kept clear. */
+.awc-row .awc-add, .awc-row .awc-add:is(:hover, :active, :disabled) { flex: 0 0 auto; margin: 0; padding: 5px; height: auto; background: none; border: 0; box-shadow: none; opacity: 1; filter: none; transform: none; }
+.awc-row .awc-add img { display: block; width: 152px; height: 48px; }
+.awc-row .awc-add:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 10px; }
+@media (max-width: 520px) { .awc-row { flex-wrap: wrap; } .awc-row .inv-main { flex: 1 1 70%; } .awc-row .awc-add { margin: 0 auto; } }
 .myc-add { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
 .myc-note { padding-top: 0; font-size: 13.5px; max-width: 70ch; }
 .myc-form .check { margin-top: 6px; }

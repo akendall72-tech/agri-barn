@@ -30,6 +30,9 @@ function awcHolds() {
   return holds;
 }
 
+// Apple's own badge, unchanged, as its rules ask: never redrawn, dimmed or crowded.
+const AWC_BADGE = `<img src="images/add-to-apple-wallet.svg" width="152" height="48" alt="Add to Apple Wallet">`;
+
 function awcRowHtml() {
   const holds = awcHolds();
   if (!holds.length) return "";
@@ -39,7 +42,7 @@ function awcRowHtml() {
       <span class="myc-glyph">${icon("checkCircle", 20)}</span>
       <span class="inv-main"><b>Apple Wallet</b><span>${esc(said)}</span>${awcOpensWallet() ? ""
         : `<span>To add it, open this page or the app on your iPhone.</span>`}<span class="msg" data-awc-said></span></span>
-      ${awcOpensWallet() ? `<button type="button" class="awc-add" data-awc-add>Add to Apple Wallet</button>` : ""}
+      ${awcOpensWallet() ? `<button type="button" class="awc-add" data-awc-add>${AWC_BADGE}</button>` : ""}
     </div>`;
 }
 
