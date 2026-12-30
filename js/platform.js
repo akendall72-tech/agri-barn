@@ -2,7 +2,8 @@
 //
 // The page above every company, for platform owners: the companies, with
 // their people and when they were last in; a new company; the accounts
-// waiting to be placed in one; and the log of what was done here. A platform
+// waiting to be placed in one; and the log of what was done here. Building a
+// company, and the barn of each one being set up, are platform-setup.js's. A platform
 // owner belongs to no company, so this is all they see; the database decides
 // who that is (platform_owners), and every question here is a platform_*()
 // function that refuses anyone else.
@@ -21,7 +22,7 @@ async function loadPlatform() {
   const [companies, waiting, log, agreements, wallet] = await Promise.all([
     db.rpc("platform_companies"), db.rpc("platform_people", { target: null }), db.rpc("platform_recent_log", { how_many: 40 }),
     db.rpc("platform_agreements", { target: null }), db.functions.invoke("wallet", { body: { action: "setup" } }).catch(() => ({})),
-    mfaLoadList(), loadProgram609()]);
+    mfaLoadList(), loadProgram609(), psLoad()]);
   pfWallet = wallet.data && "ready" in wallet.data ? wallet.data : null;
   pfError = (companies.error || waiting.error || log.error || {}).message || null;
   pfCompanies = companies.data || [];
@@ -66,10 +67,11 @@ function platformBody() {
   }
   const people = pfCompanies.reduce((n, c) => n + Number(c.active || 0), 0);
   const unsigned = pfAgreementsNote ? 0
-    : pfCompanies.filter(c => !c.deactivated_at && pfAgreementState(c.id).kind !== "current").length;
+    : pfCompanies.filter(c => !c.deactivated_at && !psOf(c).practice && pfAgreementState(c.id).kind !== "current").length;
+  const practice = pfCompanies.filter(c => psOf(c).practice).length, real = pfCompanies.length - practice;
   return `<div class="sx cab-admin" style="${lit("teal")}">
     <div class="sx-tiles" style="--n:4">
-      ${cabTile(pfCompanies.length === 1 ? "Company" : "Companies", sxNum(pfCompanies.length), "on Agri-Barn", { colour: "teal" })}
+      ${cabTile(real === 1 ? "Company" : "Companies", sxNum(real), practice ? `on Agri-Barn, and ${practice} for practice` : "on Agri-Barn", { colour: "teal" })}
       ${cabTile("Active people", sxNum(people), "in all of them", { colour: "slate" })}
       ${cabTile("Accounts waiting", sxNum(pfWaiting.length), "to be put in a company", { colour: "amber", hot: pfWaiting.length > 0 })}
       ${cabTile("Agreements", sxNum(unsigned), "ending, ended or missing", { colour: "red", hot: unsigned > 0 })}
@@ -80,8 +82,8 @@ function platformBody() {
       <header><h3>Companies</h3><span>${pfCompanies.length}</span></header>
       <div class="pf-companies">${pfCompanies.map(pfCompanyCard).join("") || `<p class="sx-empty">None yet.</p>`}</div>
     </section>
+    ${psFormCard()}
     ${pfWaitingCard()}
-    ${pfNewCompanyCard()}
     ${pfWalletCard()}
     ${pfGoogleCard()}
     ${mfaCard()}
@@ -91,10 +93,20 @@ function platformBody() {
 }
 
 const PF_HOW = [
-  ["A new company", [
-    "Make it here. Its short name is its id everywhere, so it can't change later. The name and legal name can.",
-    "Then make its first owner's account in Supabase, under Authentication, with an email at one of its domains. That puts them in it by themselves. If not, they show under <b>Accounts waiting</b>.",
-    "From there it's theirs: they set up their own locations, people and logos on Admin."]],
+  ["Building a company", [
+    "Send the gather sheet before the call, then fill in the form while you talk. <b>Build it</b> makes all of it at once, or none of it.",
+    "Its short name is its id everywhere, so it can't change later. The name and legal name can.",
+    "Its first owner goes on its People list and gets a join slip. Whoever uses that slip runs the company, so send it only to them. It works once, for 14 days.",
+    "Every company starts with the weekly fleet check, the crane and forklift inspections, the driving test and the Safety Report form. Its Safety Manager reads them and makes them fit."]],
+  ["The barn", [
+    "What's left to set up, at the top of its owners' Admin page. The steps tick themselves from what's really there.",
+    "Each company's line here shows its barn and what it's waiting on. It turns red when nothing has moved for a week, or a slip ran out.",
+    "The doors are open once one location is in and everyone else has a way in. Thirty days later its owners look back on who hasn't signed in, and the barn is finished.",
+    "Put it away for an owner who doesn't want it, and back up any time. Companies from before it have none."]],
+  ["Practice companies", [
+    "Needs only a name. No barn, no setup reminders and no agreement, and it's marked Practice.",
+    "Filled with made-up people, it has two locations, staff, a class, machines and posts to try things on.",
+    "It can be deleted for good, with everything in it, once you type its name. A real company can only be deactivated."]],
   ["Opening a company as its owner", [
     "For helping, two hours at most. You see and can change what its owners can, on the web page only.",
     "Everything you change is logged, with why you came, and its owners read that on Admin, Company."]],
@@ -124,22 +136,24 @@ function pfCompanyCard(c) {
   const open = pfOpen === c.id;
   return `<div class="pf-company ${open ? "open" : ""}${c.deactivated_at ? " off" : ""}">
       <button type="button" class="pf-company-head" data-pf-open="${esc(c.id)}" aria-expanded="${open}">
-        <span class="pf-company-name"><b>${esc(c.name)}${c.deactivated_at ? ` <span class="badge b-expired">Deactivated</span>` : ""}</b><small>${esc(c.id)}${(c.email_domains || []).length ? ` · ${esc(c.email_domains.join(", "))}` : ""}</small></span>
+        <span class="pf-company-name"><b>${esc(c.name)}${psOf(c).practice ? ` <span class="badge b-none">Practice</span>` : ""}${c.deactivated_at ? ` <span class="badge b-expired">Deactivated</span>` : ""}</b><small>${esc(c.id)}${(c.email_domains || []).length ? ` · ${esc(c.email_domains.join(", "))}` : ""}</small></span>
         <span class="pf-company-facts">
           <span><b>${Number(c.active || 0)}</b> active</span>
           <span><b>${Number(c.owners || 0)}</b> ${Number(c.owners) === 1 ? "owner" : "owners"}</span>
           <span>last in ${esc(pfWhen(c.last_sign_in))}</span>
           <span>${esc(pfSize(Number(c.file_bytes || 0)))} of files</span>
-          ${pfAgreementsNote ? "" : (() => { const a = pfAgreementState(c.id); return `<span class="badge ${a.badge}">${esc(a.label)}</span>`; })()}
+          ${pfAgreementsNote || psOf(c).practice ? "" : (() => { const a = pfAgreementState(c.id); return `<span class="badge ${a.badge}">${esc(a.label)}</span>`; })()}
         </span>
+        ${psHeadHtml(c)}
       </button>
       ${open ? pfCompanyDetail(c) : ""}
     </div>`;
 }
 
 function pfCompanyDetail(c) {
-  const people = pfPeople[c.id];
+  const people = pfPeople[c.id], practice = !!psOf(c).practice;
   return `<div class="pf-detail">
+      ${psSection(c)}
       <div class="pf-fields">
         <div><label for="pfName-${esc(c.id)}">Name</label>
           <input type="text" id="pfName-${esc(c.id)}" maxlength="40" value="${esc(c.name)}"></div>
@@ -151,7 +165,7 @@ function pfCompanyDetail(c) {
       </div>
       <div class="pf-actions"><button type="button" data-pf-save="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>Save changes</button>
         <span class="note">Made ${esc(pfWhen(c.created_at))}</span></div>
-      ${pfAgreementSection(c)}
+      ${practice ? "" : pfAgreementSection(c)}
       <div class="pf-visit">
         <div><label for="pfWhy-${esc(c.id)}">Open it as its owner, to help</label>
           <input type="text" id="pfWhy-${esc(c.id)}" maxlength="300" placeholder="Why, for its owners: helping set up its locations">
@@ -159,12 +173,11 @@ function pfCompanyDetail(c) {
             for them, with why you came.</p></div>
         <button type="button" class="ghost" data-pf-visit="${esc(c.id)}" ${pfBusy ? "disabled" : ""}>Open as its owner</button>
       </div>
-      ${pfActiveSection(c)}
-      ${pfInspectSection(c)}
+      ${practice ? psPracticeSection(c) : pfActiveSection(c) + pfInspectSection(c)}
       ${pfScormSection(c)}
       ${pf609Section(c)}
       <h4 class="sub">People</h4>
-      ${!people ? `<p class="note">Loading…</p>` : !people.length ? `<p class="note">Nobody yet. Place its first owner from Accounts waiting.</p>` : `
+      ${!people ? `<p class="note">Loading…</p>` : !people.length ? `<p class="note">Nobody has signed in yet.</p>` : `
       <div class="lc-scroll grows"><table class="lc-table pf-table">
         <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Location</th><th>Last in</th></tr></thead>
         <tbody>${people.map(p => `<tr class="${p.deactivated_at ? "pf-gone" : ""}">
@@ -359,8 +372,8 @@ function pf609Section(c) {
 function pfWaitingCard() {
   return `<section class="sx-panel" style="${lit("amber")}">
       <header><h3>Accounts waiting</h3><span>${pfWaiting.length}</span></header>
-      <p class="note">Accounts that belong to no company yet: made under Supabase → Authentication → Users with an email no company
-        lists. Place each in its company, as an employee, an admin or its owner. Someone already in a company can't be moved.</p>
+      <p class="note">Accounts that belong to no company yet. People come in through their own company, with a join slip or Microsoft, so there's
+        rarely one. Place it in its company, as an employee, an admin or its owner. Someone already in a company can't be moved.</p>
       ${!pfWaiting.length ? `<p class="sx-empty">None waiting.</p>` : `
       <div class="pf-waiting">${pfWaiting.map(p => `<div class="pf-wait">
           <span class="pf-wait-who"><b>${esc(p.full_name || p.email || "An account")}</b><small>${esc(p.email || "")} · made ${esc(pfWhen(p.created_at))}</small></span>
@@ -408,22 +421,6 @@ function pfGoogleCard() {
     </section>`;
 }
 
-function pfNewCompanyCard() {
-  return `<section class="sx-panel" style="${lit("green")}">
-      <header><h3>New company</h3></header>
-      <p class="note">It starts empty. Then: make its first owner's account in Supabase (Authentication → Users), with an email at one of
-        its domains so it lands here, or place it from Accounts waiting as its owner. They set up its locations and people from the admin page.</p>
-      <div class="pf-fields">
-        <div><label for="pfNewName">Name</label><input type="text" id="pfNewName" maxlength="40" placeholder="Ridgeline Ag"></div>
-        <div><label for="pfNewLegal">Legal name</label><input type="text" id="pfNewLegal" maxlength="80" placeholder="Ridgeline Ag Supply, Inc."></div>
-        <div><label for="pfNewId">Short name</label><input type="text" id="pfNewId" maxlength="40" placeholder="ridgeline-ag">
-          <p class="note">Lower case and dashes. It can't change later.</p></div>
-        <div><label for="pfNewDomains">Email domains</label><input type="text" id="pfNewDomains" placeholder="ridgelineag.com"></div>
-      </div>
-      <div class="pf-actions"><button type="button" id="pfCreate" ${pfBusy ? "disabled" : ""}>Make the company</button></div>
-    </section>`;
-}
-
 function pfLogCard() {
   const name = (id) => (pfCompanies.find(c => c.id === id) || {}).name || id || "";
   const what = pfWhat;
@@ -447,6 +444,9 @@ function pfWhat(l) {
     : l.action === "company reactivated" ? "Company reactivated"
     : l.action === "agreement added" ? `Usage agreement added${d.expires_on ? `, ending ${newsDate(d.expires_on)}` : ""}`
     : l.action === "agreement removed" ? "Usage agreement removed"
+    : l.action === "barn put up" ? "The setup barn put up"
+    : l.action === "barn put away" ? "The setup barn put away"
+    : l.action === "practice company deleted" ? `Practice company deleted${d.name ? `: ${d.name}` : ""}`
     : l.action === "scorm on" ? `SCORM courses on${d.courses ? `, up to ${d.courses}` : ""}`
     : l.action === "scorm off" ? "SCORM courses switched off"
     : l.action === "609 program on" ? "Section 609 program switched on"
@@ -622,18 +622,4 @@ document.addEventListener("click", (e) => {
     db.rpc("platform_end_visit").then(() => location.reload());
     return;
   }
-  if (e.target.closest("#pfCreate")) {
-    const name = $("pfNewName").value.trim(), legal = $("pfNewLegal").value.trim();
-    const id = $("pfNewId").value.trim() || pfSlug(name);
-    if (!name || !legal) { pfProblem = "A new company needs a name and a legal name."; return renderPlatformBody(); }
-    pfOpen = id;
-    pfRun(() => db.rpc("platform_save_company", { target: id, new_name: name, new_legal_name: legal,
-      domains: pfDomains($("pfNewDomains").value), creating: true }), `${name} is made.`);
-  }
-});
-
-// The short name follows the name until it's typed into itself.
-document.addEventListener("input", (e) => {
-  if (e.target.id === "pfNewName" && $("pfNewId") && !$("pfNewId").dataset.typed) $("pfNewId").value = pfSlug(e.target.value);
-  if (e.target.id === "pfNewId") e.target.dataset.typed = "1";
 });

@@ -141,6 +141,8 @@ function uaLayout(footer) {
       text(label, x, y - 10, "F1", 7.5, 0.45);
     },
     down(h) { y -= h; },
+    // Lines and shapes, as a PDF draws them, for a sheet's own picture (setup-sheets.js).
+    draw(op) { ops.push(op); },
     // "Page n of N" and what this is, at the foot of every page.
     finish() {
       pages.forEach((p, n) => {
@@ -279,6 +281,11 @@ async function uaBuild(company, starts, ends) {
 
 async function uaDownload(company, starts, ends) {
   const { bytes, file } = await uaBuild(company, starts, ends);
+  return uaSave(bytes, file);
+}
+
+// Hands a PDF's bytes to the browser to save; answers with its name.
+function uaSave(bytes, file) {
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   const a = document.createElement("a");
   a.href = url;

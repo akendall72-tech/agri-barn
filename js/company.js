@@ -72,6 +72,7 @@ function renderCompanyAdmin() {
     <section class="sx-panel" style="${lit("amber")}">
       <header><h3>Logos and home photo</h3><span>${has} of ${COMPANY_LOGOS.length} added</span></header>
       <div class="co-logos">${COMPANY_LOGOS.map(coLogoSlot).join("")}</div>
+      ${lfHtml()}
     </section>
     ${coItCard()}
     ${coFiscalCard()}
@@ -398,6 +399,7 @@ HOW_IT_WORKS.company = () => [
   ["Logos and the home photo", [
     "The <b>color logo</b> sits on white, on the app's sign-in screens. The <b>one-color logo</b> is drawn in white on the app's red headers and certificates: everything in it that isn't clear turns white, so it needs a clear background.",
     "A logo is a PNG of up to 1 MB. Without one, your company's name shows in type.",
+    "<b>Look</b> reads your website and shows the pictures there that could be your logo. Pick one and it's saved for you: only one with a clear background can be the one-color logo. Nothing changes until you pick.",
     "The <b>home photo</b> is behind the home page, in the app and here: a JPEG or PNG of up to 3 MB. Without one, it's Agri-Barn's evening sky."]],
   ["IT tickets", [
     "<b>Submit an IT Ticket</b> in the Support Center opens an email to this address, with who's asking and their location filled in.",

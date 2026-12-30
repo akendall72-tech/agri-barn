@@ -201,6 +201,7 @@ function renderAdminOverview() {
     </section>`;
 
   box.innerHTML = `<div class="sx cab-admin ao" style="${lit("amber")}">
+    <div id="barnBox">${bnHtml()}</div>
     <section class="sx-hero ao-hero">
       <div class="sx-hero-text">
         <span class="sx-kicker">Admin · ${esc(companyName())}</span>
@@ -223,7 +224,10 @@ function renderAdminOverview() {
     }).join("")}
     ${others.length ? section("Other dashboards", "With menus of their own, and buttons in the bar across the top", "steel",
       others.map(d => aoCard(`data-open-${d.open} style="${lit(d.colour)}"`, icon(d.icon, 23), d.title, d.what))) : ""}
+    <div id="barnBack">${bnBackHtml()}</div>
   </div>`;
+  // A new company's setup, at the top (barn.js): a step may have been done since.
+  bnFresh();
 }
 
 // Programs and Motive's vehicles are read as Admin opens: their lines, once they're in.
@@ -232,6 +236,14 @@ function aoRefresh() {
 }
 
 HOW_IT_WORKS.adminoverview = () => [
+  bnBarn && !bnBarn.put_away && !bnBarn.checked && ["The barn", [
+    "What's left to set up, in five stages. A stage goes up on the drawing once every step in it is done, or isn't for you.",
+    "Steps tick themselves from what's really there: add a vehicle, and Your vehicles is done. <b>Do this next</b> marks one, but any order is fine.",
+    "<b>Later</b> means a step truly has to wait: job titles, choosing people and join slips wait for the People list, and the first class waits for a course. Nothing else in Agri-Barn waits for any of it.",
+    "The buttons that say a step isn't for you, such as <b>We have none</b>, count it as finished. <b>Change that</b> takes it back.",
+    "Someone you choose becomes an owner, a manager or an admin when they first sign in. Only an owner can make a join slip for them.",
+    "Hand a stage to another owner and it's theirs to do. They're told on their phone, and so are all of you when something you were waiting on comes in.",
+    "The doors are open once one location is in and everyone else has a way in. Thirty days later this shows who hasn't signed in and what nobody has used."]],
   ["This page", [
     "Everything on Admin has a card here, in the same groups and order as the menu on the left (☰ on a phone). Click one to open it.",
     "The line at the foot of a card is how it stands now. Amber means something there needs doing.",

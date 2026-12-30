@@ -122,9 +122,7 @@ function puPreviewHtml() {
         they have on the list, or they'll be on it twice.</p>` : ""}
       ${plMore(`${plCount(pv.joined.length, "new person", "new people")}`, pv.joined.map(p => `<b>${esc(p.name)}</b> ${tail(p)}`))}
       ${plChangesHtml(pv, "in the sheet")}
-      ${pv.unplaced.length ? `<p class="error">No location here is called ${esc(pv.unplaced.map(u => `${u.store} (${u.people})`).join(", "))}. Anyone new there
-        would have no location. Fix the name in the sheet, or add it to a location's other names on
-        <button type="button" class="cab-goto" data-goto-tab="org">Groups &amp; Locations</button>.</p>` : ""}
+      ${plPlacesHtml(pv, "upload", "Anyone new there would have no location.")}
       <div class="pl-actions">
         <button type="button" id="puApply" ${puBusy || !(pv.joined.length || changed) ? "disabled" : ""}>${puBusy === "apply" ? "Saving…"
           : pv.joined.length ? `Add ${plCount(pv.joined.length, "person", "people")}${changed ? ` and update ${changed}` : ""}`

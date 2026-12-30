@@ -47,7 +47,7 @@ const HELP_PAGES = {
 
 // Each tab of the Admin, Training, Safety and Location dashboards.
 const HELP_TABS = {
-  adminoverview: "admin-overview",
+  adminoverview: () => bnBarn && bnBarn.steps && !bnBarn.checked ? "the-barn" : "admin-overview",
   peoplelist: "admin-people-list", people: "admin-accounts", jobs: "admin-jobs", onboarding: "admin-onboarding",
   inspections: "admin-inspections", programs: "admin-programs",
   news: "admin-news", events: "admin-events", fitness: "admin-fitness", trivia: "admin-trivia", handbook: "admin-handbook",
@@ -86,7 +86,8 @@ function helpTopic() {
   }
   if (document.body.dataset.page === "home") return "home-web";
   const tab = document.querySelector(".tabs button[data-tab].active");
-  return (tab && HELP_TABS[tab.dataset.tab]) || "";
+  const part = tab && HELP_TABS[tab.dataset.tab];
+  return (typeof part === "function" ? part() : part) || "";
 }
 
 // Pointed at its part as it's reached for, by a mouse, a finger or the

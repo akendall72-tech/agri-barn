@@ -93,7 +93,9 @@ function showHome() {
   $("homeLocation").innerHTML = shop ? `${icon("pin", 14)}${esc(shop)}` : "";
   $("homeDate").textContent = new Date().toLocaleDateString(undefined,
     { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  safely(function homeSummary() {
+  safely(function homeBarn() {
+    $("homeBarn").innerHTML = bnHomeHtml();
+  }, function homeSummary() {
     $("homeStats").innerHTML = homeStats();
     $("homeStats").style.setProperty("--n", $("homeStats").children.length);
   }, function homeCenters() {

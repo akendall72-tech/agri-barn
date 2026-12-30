@@ -14,17 +14,21 @@ let plQuery = "", plFilter = "here", plAdding = false, plMessage = "", plProblem
 // Slips given while this page is open (0141). Their codes are shown only now:
 // the database keeps a fingerprint, never the code.
 let plSlips = [], plSlipBusy = false;
+// Who becomes an admin or an owner when they first sign in (0210): owners see it.
+let plChosen = new Map();
 
 async function loadEmployees() {
   // Owners see everyone; a location's admins their locations' people (the
   // database decides), for the Location Dashboard's Join slips tab.
   if (!me || !(isOwner() || isLocationAdmin())) return;
-  const [rows, runs, nights] = await Promise.all([
+  const [rows, runs, nights, chosen] = await Promise.all([
     allRows(() => db.from("employees").select("*").order("last_name").order("first_name").order("id")),
     db.from("employee_runs").select("*").order("at", { ascending: false }).limit(5),
     company.microsoft_tenant && isOwner()
-      ? db.from("microsoft_syncs").select("*").order("at", { ascending: false }).limit(1) : { data: [] }]);
+      ? db.from("microsoft_syncs").select("*").order("at", { ascending: false }).limit(1) : { data: [] },
+    isOwner() ? db.from("chosen_roles").select("employee_id,role").is("used_at", null) : { data: [] }]);
   plMsLast = (!nights.error && nights.data && nights.data[0]) || null;
+  plChosen = new Map((chosen.data || []).map(c => [c.employee_id, c.role]));
   plError = rows.error ? rows.error.message : null;
   plMissing = !!rows.error && /does not exist|schema cache/i.test(rows.error.message);
   plRows = rows.error ? [] : rows.data || [];
@@ -319,27 +323,32 @@ function plSlipButton(e) {
     ${plSlipBusy ? "disabled" : ""}>${a ? "Password slip" : "Join slip"}</button>`;
 }
 
+// One slip, to print or copy. `from` is the company it's for: the Platform page makes one for another's owner.
+function plSlipCard(s, from = companyName()) {
+  const until = new Date(s.expires_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return `<div class="pl-slip">
+        <div class="pl-slip-head"><b>${esc(from)}</b><span>${s.kind === "password" ? "Password slip" : "Join slip"}${s.location ? ` · ${esc(s.location)}` : ""}</span></div>
+        <div class="pl-slip-name">${esc(s.full_name)}</div>
+        <div class="pl-slip-code">${esc(s.code)}</div>
+        <div class="pl-slip-small">Sign in as <b>${esc(s.sign_in)}</b> · use by ${esc(until)} · works once</div>
+        <ol>
+          <li>Open the Agri-Barn app on your phone, or go to agri-barn.com.</li>
+          <li>Tap <b>Have a join slip?</b> on the sign-in screen and enter the code.</li>
+          <li>Check it's your name, then pick ${s.kind === "password" ? "a new" : "your own"} password. Keep this slip private.</li>
+        </ol>
+      </div>`;
+}
+
 // The slips given so far, to print or copy before leaving the page.
 function plSlipSheet() {
   if (!plSlips.length) return "";
-  const until = (at) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   return `<div class="card pl-sheet">
       <h2>Slips to hand out (${plSlips.length})</h2>
       <p class="note">These codes are shown only now. Print them, or copy them down, before leaving this page; a lost one is
         replaced by giving a new slip, which cancels the old.</p>
       <div class="pl-actions"><button type="button" data-pl-print>Print slips</button>
         <button type="button" class="btn-secondary" data-pl-clear>Done</button></div>
-      <div class="pl-print">${plSlips.map(s => `<div class="pl-slip">
-        <div class="pl-slip-head"><b>${esc(companyName())}</b><span>${s.kind === "password" ? "Password slip" : "Join slip"}${s.location ? ` · ${esc(s.location)}` : ""}</span></div>
-        <div class="pl-slip-name">${esc(s.full_name)}</div>
-        <div class="pl-slip-code">${esc(s.code)}</div>
-        <div class="pl-slip-small">Sign in as <b>${esc(s.sign_in)}</b> · use by ${esc(until(s.expires_at))} · works once</div>
-        <ol>
-          <li>Open the Agri-Barn app on your phone, or go to agri-barn.com.</li>
-          <li>Tap <b>Have a join slip?</b> on the sign-in screen and enter the code.</li>
-          <li>Check it's your name, then pick ${s.kind === "password" ? "a new" : "your own"} password. Keep this slip private.</li>
-        </ol>
-      </div>`).join("")}</div>
+      <div class="pl-print">${plSlips.map(s => plSlipCard(s)).join("")}</div>
     </div>`;
 }
 
@@ -363,6 +372,57 @@ async function plMakeSlips(list) {
   if (sheet) sheet.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// Names in a sheet or in Microsoft that no location here goes by. Each can be made
+// one right there (0210's plan); one that's nearly a name here is more likely a
+// slip of the keys, so it starts unticked.
+function plNearly(name) {
+  const near = (a, b) => {
+    let row = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  };
+  const key = storeKey(name);
+  return allLocations.find(l => near(key, storeKey(l.name)) <= (key.length > 6 ? 2 : 1)) || null;
+}
+let plPlacesBusy = false;
+function plPlacesHtml(pv, feed, also) {
+  if (!pv.unplaced.length) return "";
+  return `<div class="pl-places"><p><b>${plCount(pv.unplaced.length, "location")} ${feed === "microsoft" ? "in Microsoft" : "in the sheet"} ${pv.unplaced.length === 1 ? "isn't" : "aren't"} here yet.</b>
+      ${also} Tick the ones to make. For another name for a location you have, add it to that location's other names on
+      <button type="button" class="cab-goto" data-goto-tab="org">Groups &amp; Locations</button> instead.</p>
+    ${pv.unplaced.map(u => { const like = plNearly(u.store); return `<label class="check"><input type="checkbox" data-pl-place="${esc(u.store)}"${like ? "" : " checked"}${plPlacesBusy ? " disabled" : ""}>
+      <span><b>${esc(u.store)}</b> ${plCount(Number(u.people), "person", "people")}${like ? `. Nearly ${esc(like.name)}: a slip of the keys?` : ""}</span></label>`; }).join("")}
+    <div class="row"><button type="button" class="pdf" data-pl-places="${feed}"${plPlacesBusy ? " disabled" : ""}>Make the ticked ones locations</button><span class="msg" role="status"></span></div></div>`;
+}
+// Each on the time zone most of the others keep: Groups & Locations changes it.
+async function plMakePlaces(button) {
+  const feed = button.dataset.plPlaces, row = button.closest(".row");
+  const names = [...button.closest(".pl-places").querySelectorAll("[data-pl-place]:checked")].map(b => b.dataset.plPlace);
+  if (!names.length) return speak(row, "Tick at least one.", true);
+  const zones = {};
+  allLocations.forEach(l => { if (l.timezone) zones[l.timezone] = (zones[l.timezone] || 0) + 1; });
+  const timezone = Object.keys(zones).sort((a, b) => zones[b] - zones[a])[0] || "America/Boise";
+  const first = Math.max(0, ...allLocations.map(l => l.sort_order || 0));
+  plPlacesBusy = true; speak(row, "Making them…", false);
+  const { data, error } = await db.from("locations").insert(names.map((name, i) => ({ id: slugify(name, "-"), name, sort_order: first + (i + 1) * 10, is_active: true, timezone }))).select("id");
+  plPlacesBusy = false;
+  if (error || !(data || []).length) {
+    return speak(row, error ? /duplicate key/i.test(error.message) ? "One of them is a location's short name already. Look on Groups & Locations." : error.message : "Nothing made: only an owner can add locations.", true);
+  }
+  await loadAll();
+  renderOrg();
+  const zone = (EVENT_ZONES.find(z => z[0] === timezone) || [timezone, timezone])[1].split(" (")[0];
+  try {
+    if (feed === "microsoft") plMsPlan = await plCheck(plMsPeople(), "microsoft"); else puSheet.plan = await plCheck(puSheet.people, "upload");
+    plProblem = ""; plMessage = `Made ${names.join(", ")}, on ${zone} time. Groups & Locations changes that.`;
+  } catch (problem) { plProblem = problem.message; }
+  renderPeopleList();
+}
+
 // Wherever the slips were given from: the People list or the Location Dashboard.
 function plRedrawSlips() {
   renderPeopleList();
@@ -370,7 +430,8 @@ function plRedrawSlips() {
 }
 
 // What someone with no account yet does about it, in their row.
-const plNoAccountHtml = (e) => !e.employee_number && !e.email ? `<span class="note">None yet: needs a number or email first</span>`
+const plNoAccountHtml = (e) => plNoAccountYet(e) + (plChosen.has(e.id) ? `<small>Becomes ${plChosen.get(e.id) === "owner" ? "an owner" : "an admin"} when they sign in</small>` : "");
+const plNoAccountYet = (e) => !e.employee_number && !e.email ? `<span class="note">None yet: needs a number or email first</span>`
   : !plMicrosoftSignIn() ? `<span class="note">None yet</span>`
   : plCanUseMicrosoft(e) ? `<span class="note">None yet: can use Microsoft</span>` : `<span class="cab-tag pl-tag-slip">Needs a join slip</span>`;
 
@@ -615,9 +676,7 @@ function plMsPreviewHtml() {
       ${plChangesHtml(pv, "in Microsoft")}
       ${plMore(`${plCount(pv.numbers.length, "Employee ID")} in Microsoft ${pv.numbers.length === 1 ? "isn't" : "aren't"} used`,
         pv.numbers.map(m => `<b>${esc(m.name)}</b>: ${esc(m.theirs)} in Microsoft, ${m.ours ? `${esc(m.ours)} here, which stays` : "which someone else here has"}`))}
-      ${pv.unplaced.length ? `<p class="note">These from Microsoft don't match a location here: ${esc(pv.unplaced.map(u => `${u.store} (${u.people})`).join(", "))}.
-        Anyone already on the list keeps the location they have. Add the name to a location's other names on
-        <button type="button" class="cab-goto" data-goto-tab="org">Groups &amp; Locations</button> to have it count.</p>` : ""}
+      ${plPlacesHtml(pv, "microsoft", "Anyone already on the list keeps the location they have.")}
       ${pv.no_place ? `<p class="note">${plCount(pv.no_place, "person", "people")} would have no location, so ${pv.no_place === 1 ? "is" : "are"} on no
         location's lists: fill in ${esc((PL_MS_PLACES.find(([v]) => v === plMsChoices().location_field) || [])[1] || "Office")} for them in Microsoft.</p>` : ""}
       ${out.no_email && out.no_email.length ? plMore(`${plCount(out.no_email.length, "account")} left out, with no email in Microsoft`,
@@ -826,6 +885,8 @@ document.addEventListener("click", async (e) => {
     if (error) { plProblem = error.message; return renderPeopleList(); }
     return plReload(`${plName(row)} is back on the list.`);
   }
+  const places = e.target.closest("[data-pl-places]");
+  if (places) return plMakePlaces(places);
   const copy = e.target.closest("[data-pl-copy]");
   if (copy) {
     try { await navigator.clipboard.writeText(copy.dataset.plCopy); speak(copy.closest(".row"), copy.dataset.said, false); }
@@ -978,6 +1039,7 @@ HOW_IT_WORKS.peoplelist = () => [
     "<b>Check what it would do</b> reads Microsoft and changes nothing. A night that would take off more than a tenth of the list, or everyone at a location, stops and says so here."]]
   : ["Kept here", [
     "<b>Bulk upload</b> adds a lot of people at once, from a sheet you download and fill in. It adds and updates. It never takes anyone off, and a blank leaves what's here.",
+    "A location in the sheet, or in Microsoft, that isn't here yet can be made from what the check shows: tick it, and it's a location. One that's nearly the name of yours isn't ticked, since it may only be misspelled.",
     "From then on, <b>Add someone</b>, <b>Edit</b> and <b>Remove</b> as people come and go.",
     `A company on Microsoft 365 can have its directory keep the list instead: connect it on ${cabGoto("company", "Company")}.`]],
   ["Getting someone in", [

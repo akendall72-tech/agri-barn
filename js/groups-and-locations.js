@@ -170,7 +170,7 @@ $("admin").addEventListener("click", async (event) => {
     renderOrg();
     return speak(box, isGroup
       ? `Added ${name}. It's in the app's group lists the next time they're opened.`
-      : `Added ${name}. People can pick it when they first sign in.`, false);
+      : `Added ${name}. People are put there from the People list.`, false);
   }
 
   const isGroup = act.endsWith("-group");
