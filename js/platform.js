@@ -12,12 +12,17 @@ let pfOpen = null, pfBusy = false, pfMessage = "", pfProblem = "";
 // Each company's signed usage agreements (0184), by company, and why there
 // are none to show when the migration hasn't run.
 let pfAgreements = {}, pfAgreementsNote = "";
+// Whether Wallet cards can be signed (0208), and until when: Apple's
+// certificate lasts about a year. Null when the function isn't there to ask.
+let pfWallet = null;
 
 async function loadPlatform() {
   if (!platformOwner) return;
-  const [companies, waiting, log, agreements] = await Promise.all([
+  const [companies, waiting, log, agreements, wallet] = await Promise.all([
     db.rpc("platform_companies"), db.rpc("platform_people", { target: null }), db.rpc("platform_recent_log", { how_many: 40 }),
-    db.rpc("platform_agreements", { target: null }), mfaLoadList(), loadProgram609()]);
+    db.rpc("platform_agreements", { target: null }), db.functions.invoke("wallet", { body: { action: "setup" } }).catch(() => ({})),
+    mfaLoadList(), loadProgram609()]);
+  pfWallet = wallet.data && "ready" in wallet.data ? wallet.data : null;
   pfError = (companies.error || waiting.error || log.error || {}).message || null;
   pfCompanies = companies.data || [];
   pfWaiting = waiting.data || [];
@@ -77,6 +82,7 @@ function platformBody() {
     </section>
     ${pfWaitingCard()}
     ${pfNewCompanyCard()}
+    ${pfWalletCard()}
     ${mfaCard()}
     ${pfLogCard()}
   </div>
@@ -105,6 +111,9 @@ const PF_HOW = [
     `Each company has its own switch, off until you turn it on, and a number of courses it can have. One course can be up to ${SCORM_MAX_MB} MB unzipped.`,
     "Switched off, nothing new can be uploaded and no course can be given a newer version. What's there already still plays, and everyone's results stay.",
     "Videos, documents and tests made on the page don't count, and every company has those."]],
+  ["Apple Wallet cards", [
+    "People add their forklift, crane and rigging, and EPA 609 certifications to Apple Wallet from My Certifications, on an iPhone. Every company has it.",
+    "The cards are signed with a certificate Apple gives us for about a year. Its panel here says until when, and turns amber 45 days before."]],
   ["Signing in here", [
     "It takes your password and a code from an authenticator app. Keep a second authenticator, so losing a phone doesn't lock you out."]]
 ];
@@ -359,6 +368,24 @@ function pfWaitingCard() {
             <option value="employee">Employee</option><option value="admin">Admin</option><option value="owner">Owner</option></select>
           <button type="button" data-pf-place="${esc(p.id)}" ${pfBusy ? "disabled" : ""}>Place</button>
         </div>`).join("")}</div>`}
+    </section>`;
+}
+
+// Wallet cards are signed with a certificate Apple gives Prime Theory Labs for
+// about a year. Run out, none can be added and none already in Wallet updates.
+function pfWalletCard() {
+  if (!pfWallet) return "";
+  const days = pfWallet.ready ? Math.floor((new Date(pfWallet.until) - Date.now()) / 864e5) : -1;
+  const soon = days <= 45;
+  return `<section class="sx-panel" style="${lit(!soon ? "green" : days < 0 ? "red" : "amber")}">
+      <header><h3>Apple Wallet cards</h3><span>${!pfWallet.ready ? "Not set up" : days < 0 ? "Run out" : soon ? "Renew it" : "Working"}</span></header>
+      <p class="note">${!pfWallet.ready ? `Cards can't be made: ${esc(pfWallet.why || "the signing secret doesn't read")}.`
+        : `Apple's certificate for signing cards ${days < 0 ? "ran out" : "is good until"} ${esc(pfWhen(pfWallet.until))}.`}
+        ${!pfWallet.ready ? "Run <code>tools/wallet/wallet-key.sh</code> and put what it makes in Supabase, as <code>WALLET_SIGNING</code>."
+          : !soon ? "This turns amber 45 days before."
+          : `Run <code>tools/wallet/wallet-key.sh renew</code> and put the new secret in Supabase. ${days < 0 ? "Until then nobody can add a card, and cards already in Wallet don't update."
+            : "Once it runs out nobody can add a card, and cards already in Wallet stop updating."}`}
+        ${pfWallet.push ? "" : "The push key's secrets are missing, so phones aren't told when a card changes."}</p>
     </section>`;
 }
 

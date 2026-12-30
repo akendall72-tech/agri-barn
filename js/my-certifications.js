@@ -145,6 +145,7 @@ function myCertsView() {
             line: `Not approved${mycEpaUpload.decision_note ? `: ${mycEpaUpload.decision_note}` : ""}`, extra: "Upload it again" })
         : row({ button: `data-myc-edit="epa"`, icon: "safety", title: "EPA 609", tag: "Upload", tint: "slate",
             line: "Not certified. Upload your certificate, and the Training Manager approves it." })}
+      ${awcRowHtml()}
     </div>
     <div class="cab-heading">Optional<span class="trail">Your location admin sees these</span></div>
     <div class="inv-list">${tracked.join("")}</div>

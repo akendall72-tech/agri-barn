@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://gzmtxsgaulzkghaqyibt.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Certification check · Agri-Barn</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="images/barn-32.png">
+  <link rel="icon" type="image/svg+xml" href="images/barn.svg">
+  <link rel="apple-touch-icon" href="images/barn-180.png">
+  <link rel="stylesheet" href="card.css">
+</head>
+<body>
+  <!-- What the code on someone's Wallet card opens (0208), for whoever scans it:
+       agri-barn.com/card.html#<the card's own code>. The code is after the #, so it
+       goes to Agri-Barn's database and not to the site's host. It shows what's
+       current this minute, never an employee or certificate number, and nothing
+       about anyone whose card isn't current any more. card.js asks the wallet
+       function; no sign-in. -->
+  <main>
+    <p class="brand"><img src="images/barn-180.png" alt="" width="28" height="28"> Agri-Barn certification check</p>
+    <section id="card" aria-live="polite"><p class="wait">Checking…</p></section>
+    <noscript><p class="wait">This page needs JavaScript to check a card.</p></noscript>
+    <p class="foot">Agri-Barn is made by Prime Theory Labs. <a href="privacy.html">Privacy</a></p>
+  </main>
+  <script src="card.js"></script>
+</body>
+</html>
