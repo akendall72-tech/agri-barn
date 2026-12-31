@@ -734,6 +734,8 @@ function fleetFormView() {
   const manages = isOwner() || isAdmin();
   const names = isOwner() ? null : new Set(myLocations().map(id => locations[id]));
   const drivers = fvPeople.filter(p => !names || names.has(p.location || "")).filter(p => !me || p.id !== me.id);
+  // One added from Motive has nobody yet: it says so, and stays that way until someone's picked.
+  const undriven = editing && !(fvVehicle(d.id) || d).driver_id;
   if (manages && !fvPeople.length) setTimeout(fvLoadPeople);
   const f = (key, label, value, more = "") => `<div><label for="fvf-${key}">${label}</label><input id="fvf-${key}" data-fvf="${key}" value="${esc(value ?? "")}" ${more}></div>`;
   return hero(editing ? `Edit ${fvName({ fleet_number: d.fleet_number })}` : "Add a Vehicle",
@@ -753,13 +755,14 @@ function fleetFormView() {
         ${f("vin", "VIN (optional)", d.vin, 'maxlength="40"')}
         ${f("plate", "Plate (optional)", d.plate, 'maxlength="20"')}
         ${manages ? `<div><label for="fvfDriver">Driven by</label><select id="fvfDriver" data-fvf="driver_id">
-            <option value="${esc(me ? me.id : "")}">Me</option>
+            ${undriven ? `<option value=""${d.driver_id ? "" : " selected"}>No driver</option>` : ""}
+            <option value="${esc(me ? me.id : "")}"${me && d.driver_id === me.id ? " selected" : ""}>Me</option>
             ${drivers.map(p => `<option value="${esc(p.id)}"${d.driver_id === p.id ? " selected" : ""}>${esc(p.full_name)}${p.location ? ` · ${esc(p.location)}` : ""}</option>`).join("")}
             ${d.driver_id && d.driver_id !== (me && me.id) && !drivers.some(p => p.id === d.driver_id)
               ? `<option value="${esc(d.driver_id)}" selected>${esc(d.driver_name || "Their driver")}</option>` : ""}
           </select></div>` : ""}
       </div>
-      <p class="note">The fleet number is the one painted on it. No two vehicles on the road share one. A nickname, like Big Red, shows beside it to tell similar trucks apart.${manages ? " It's kept at the driver's location, and they get the Fleet check on their To-Do list every week." : ""}</p>
+      <p class="note">The fleet number is the one painted on it. No two vehicles on the road share one. A nickname, like Big Red, shows beside it to tell similar trucks apart.${!manages ? "" : editing ? " Its driver gets the Fleet check on their To-Do list every week." : " It's kept at the driver's location, and they get the Fleet check on their To-Do list every week."}</p>
       ${(() => { const meter = d.kind === "forklift" ? (d.meter === "none" ? "none" : "hours") : "miles";
         return `<h2>${{ miles: "Mileage and service", hours: "Hours and service" }[meter] || "Service"}</h2>
       <div class="fields">
@@ -1044,7 +1047,8 @@ async function fvSaveVehicle(button) {
     vin: String(d.vin).trim(), plate: String(d.plate).trim(), odometer: meter === "miles" ? n(d.odometer) : null, hours,
     tire_condition: d.tire_condition || null, tread_32nds: tread, service_every_miles: every, service_every_hours: everyHours,
     service_every_months: months, notes: String(d.notes).trim() };
-  if (isOwner() || isAdmin()) row.driver_id = d.driver_id || (me && me.id);
+  // A new one is yours unless you say otherwise; one here with no driver keeps none.
+  if (isOwner() || isAdmin()) row.driver_id = d.driver_id || (d.id ? null : me && me.id);
   button.disabled = true;
   let id = d.id, error;
   if (id) {
