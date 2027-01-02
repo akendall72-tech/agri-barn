@@ -97,7 +97,8 @@ HOW_IT_WORKS.locationslips = () => [
   ["Password slips", [
     "For someone who signs in with an Agri-Barn password and has forgotten it. It works the same way.",
     plMicrosoftSignIn() && "Someone who signs in with Microsoft goes to your IT for that.",
-    "A location's admin gives them to employees. One for an admin or an owner comes from an owner."]],
+    "A location's admin gives them to employees. One for an admin or an owner comes from an owner.",
+    "They're told on their phone when one is made for them and when it's used, and it signs them out everywhere else. Owners see every one that's made."]],
   ["Print them before you leave the page", [
     "The codes show only once, and nobody can look one up later. If one is lost, give another."]],
   ["If someone isn't here", [

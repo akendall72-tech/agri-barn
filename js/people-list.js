@@ -16,6 +16,13 @@ let plQuery = "", plFilter = "here", plAdding = false, plMessage = "", plProblem
 let plSlips = [], plSlipBusy = false;
 // Who becomes an admin or an owner when they first sign in (0210): owners see it.
 let plChosen = new Map();
+// The password slips of the last 90 days (0211), for owners: who made one, for whom,
+// and whether it was used. Never their codes.
+let plPasswordSlips = [], plPasswordSlipsAll = false;
+async function plLoadPasswordSlips() {
+  const { data, error } = isOwner() ? await db.rpc("recent_password_slips") : { data: [] };
+  plPasswordSlips = error ? null : data || [];
+}
 
 async function loadEmployees() {
   // Owners see everyone; a location's admins their locations' people (the
@@ -26,7 +33,8 @@ async function loadEmployees() {
     db.from("employee_runs").select("*").order("at", { ascending: false }).limit(5),
     company.microsoft_tenant && isOwner()
       ? db.from("microsoft_syncs").select("*").order("at", { ascending: false }).limit(1) : { data: [] },
-    isOwner() ? db.from("chosen_roles").select("employee_id,role").is("used_at", null) : { data: [] }]);
+    isOwner() ? db.from("chosen_roles").select("employee_id,role").is("used_at", null) : { data: [] },
+    plLoadPasswordSlips()]);
   plMsLast = (!nights.error && nights.data && nights.data[0]) || null;
   plChosen = new Map((chosen.data || []).map(c => [c.employee_id, c.role]));
   plError = rows.error ? rows.error.message : null;
@@ -40,6 +48,35 @@ async function loadEmployees() {
 function plAccount(e) {
   return people.find(p => e.employee_number && p.employee_number === e.employee_number)
     || people.find(p => e.email && (p.email || "").toLowerCase() === e.email) || null;
+}
+
+// People who've left whose account still signs in. Not one that's somebody here's
+// now, such as an address given to a new hire.
+function plStillIn() {
+  const theirs = new Set(plRows.filter(e => e.here && !e.left_off_at).map(e => (plAccount(e) || {}).id).filter(Boolean));
+  return plRows.filter(e => {
+    const a = !e.here && !e.left_off_at ? plAccount(e) : null;
+    return a && !a.deactivated_at && !theirs.has(a.id);
+  });
+}
+
+function plPasswordSlipsHtml() {
+  if (!isOwner() || !plPasswordSlips) return "";
+  const when = (iso) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const how = (s) => s.used_at ? `<span class="badge b-current">Used</span><small>${esc(when(s.used_at))}</small>`
+    : s.withdrawn_at ? `<span class="badge b-none">Canceled</span>`
+    : new Date(s.expires_at) < new Date() ? `<span class="badge b-none">Ran out</span>` : `<span class="badge b-expiring">Not used yet</span>`;
+  const shown = plPasswordSlipsAll ? plPasswordSlips : plPasswordSlips.slice(0, 8), more = plPasswordSlips.length - shown.length;
+  return `<section class="sx-panel" id="plPasswordSlips" style="${lit("slate")}">
+      <header><h3>Password slips</h3><span>Last 90 days</span></header>
+      <p class="note">A password slip lets whoever has it set a new password for that person's account, so each one is listed here. The person is
+        told on their phone when one is made for them, and again when it's used.</p>
+      ${!plPasswordSlips.length ? `<p class="sx-empty">None made.</p>` : `<div class="lc-scroll"><table class="lc-table">
+        <thead><tr><th>For</th><th>Made</th><th>By</th><th>What came of it</th></tr></thead>
+        <tbody>${shown.map(s => `<tr><td><b>${esc(s.full_name || "")}</b><small>${esc(s.location || "")}</small></td>
+          <td>${esc(when(s.made_at))}</td><td>${esc(s.made_by_name || "")}</td><td>${how(s)}</td></tr>`).join("")}</tbody></table></div>
+        ${more > 0 ? `<div class="pl-actions"><button type="button" class="btn-secondary" data-pl-pwslips-all>Show all ${sxNum(plPasswordSlips.length)}</button></div>` : ""}`}
+    </section>`;
 }
 
 // What their account signs in with, when that isn't the work email here: a
@@ -91,6 +128,7 @@ function renderPeopleList() {
   const here = plRows.filter(e => e.here && !e.left_off_at), gone = plRows.filter(e => !e.here && !e.left_off_at);
   const noAccount = here.filter(e => !plAccount(e)), needSlip = plNeedsSlip(here);
   const byHand = plRows.filter(e => e.source === "by hand" && !e.left_off_at);
+  const stillIn = new Set(plStillIn());
   const q = plQuery.trim().toLowerCase();
   const shown = (plFilter === "left" ? gone : plFilter === "leftoff" ? leftOff : plFilter === "noaccount" ? noAccount : plFilter === "byhand" ? byHand : here)
     .filter(e => !q || [plName(e), e.email, e.employee_number, e.job, plPlace(e)].some(v => String(v || "").toLowerCase().includes(q)));
@@ -124,7 +162,7 @@ function renderPeopleList() {
         : needSlip.length ? `${sxNum(needSlip.length)} ${needSlip.length === 1 ? "needs" : "need"} a join slip` : "They can use Microsoft: no slip needed",
         needSlip.length ? "amber" : "green", needSlip.length > 0)}
       ${tile("byhand", "Added by hand", byHand.length, plFromMicrosoft() ? "Microsoft never takes them off" : "One at a time, below", "steel")}
-      ${tile("left", "Left", gone.length, "Kept, marked as left", "muted")}
+      ${tile("left", "Left", gone.length, stillIn.size ? `${sxNum(stillIn.size)} can still sign in` : "Kept, marked as left", stillIn.size ? "amber" : "muted", stillIn.size > 0)}
       ${leftOff.length || company.microsoft_tenant ? tile("leftoff", "Left off", leftOff.length, "Not people: every update skips them", "slate") : ""}
     </div>
 
@@ -141,18 +179,22 @@ function renderPeopleList() {
       ${plTwice()}
       ${plFilter !== "noaccount" ? "" : plTellHtml(here) + (needSlip.length ? `<div class="pl-actions"><button type="button"
         data-pl-slips-all ${plSlipBusy ? "disabled" : ""}>Join slips for ${plMicrosoftSignIn() ? `the ${needSlip.length} who ${needSlip.length === 1 ? "needs" : "need"} one` : `all ${needSlip.length} with no account`}</button></div>` : "")}
+      ${plFilter === "left" && stillIn.size ? `<p class="note pl-leftoff-note"><b>${sxNum(stillIn.size)} of them can still sign in.</b> Deactivate their
+        accounts on ${cabGoto("people", "Accounts")}${company.deactivate_leavers ? "" : `, and tick <b>Switch off the account of someone who leaves the list</b>,
+        further down this page, so it's done by itself from now on`}.</p>` : ""}
       ${plFilter === "leftoff" ? `<p class="note pl-leftoff-note">Accounts that aren't people, like a test account or a
         shared mailbox. They aren't counted anywhere, can't get a join slip or sign in with Microsoft for a new account, and every
         Microsoft sync and bulk upload skips them. <b>Put back</b> returns someone to the list.</p>` : ""}
       ${!shown.length ? `<p class="sx-empty">Nobody${q ? " matches" : plFilter === "leftoff" ? " left off" : " here"}.</p>` : `
       <div class="lc-scroll"><table class="lc-table pl-table">
         <thead><tr><th>Name</th><th>Job</th><th>Location</th><th>Account</th><th></th></tr></thead>
-        <tbody>${shown.map(e => { const a = plAccount(e); return `<tr class="${e.here ? "" : "pl-gone"}">
+        <tbody>${shown.map(e => { const a = plAccount(e); return `<tr class="${e.here || stillIn.has(e) ? "" : "pl-gone"}">
           <td><b>${esc(plName(e))}</b><small>${[e.employee_number && `#${e.employee_number}`, e.email].filter(Boolean).map(esc).join(" · ")}</small>${e.left_off_at ? `<small>Left off ${esc(new Date(e.left_off_at).toLocaleDateString())}${
             e.left_off_by_name ? ` by ${esc(e.left_off_by_name)}` : ""}${e.left_off_reason ? `: ${esc(e.left_off_reason)}` : ""}</small>`
             : e.here ? "" : `<small>Left ${esc(new Date(e.left_at).toLocaleDateString())}</small>`}</td>
           <td>${esc(e.job || "")}</td><td>${esc(plPlace(e))}</td>
-          <td>${!a ? e.here && !e.left_off_at ? plNoAccountHtml(e) : `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>` : `<span class="badge b-current">Has one</span>`}
+          <td>${!a ? e.here && !e.left_off_at ? plNoAccountHtml(e) : `<span class="note">None yet</span>` : a.deactivated_at ? `<span class="badge b-none">Switched off</span>`
+            : stillIn.has(e) ? `<span class="badge b-expired">Can still sign in</span>` : `<span class="badge b-current">Has one</span>`}
             ${a && !a.deactivated_at && plSignsIn(a, e) ? `<small>Signs in with ${esc(plSignsIn(a, e))}</small>` : ""}
             <small>${e.source === "by hand" ? "Added by hand" : e.source === "microsoft" ? "From Microsoft" : "Uploaded"}</small></td>
           <td class="pl-do"><span class="cab-actions">${e.left_off_at ? (isOwner() ? `<button type="button" class="pdf" data-pl-putback="${esc(e.id)}">Put back</button>` : "")
@@ -172,6 +214,8 @@ function renderPeopleList() {
         <span><b>Switch off the account of someone who leaves the list</b>, and back on if they return.
           Owners' accounts are never switched off this way. Off, an owner switches accounts off by hand on Accounts.</span></label>
     </section>
+
+    ${plPasswordSlipsHtml()}
   </div>`;
   place();
 }
@@ -365,6 +409,7 @@ async function plMakeSlips(list) {
       plSlips.push({ ...data[0], kind, person: e.id });
     }
   }
+  await plLoadPasswordSlips();
   plSlipBusy = false;
   plProblem = problems.length ? [...new Set(problems)].join(" ") : "";
   plRedrawSlips();
@@ -952,6 +997,7 @@ document.addEventListener("click", async (e) => {
     if (problem) plMsProblem = problem;
     return renderPeopleList();
   }
+  if (e.target.closest("[data-pl-pwslips-all]")) { plPasswordSlipsAll = true; return renderPeopleList(); }
   if (e.target.closest("[data-pl-undo]")) {
     if (!confirm("Put the list back as it was before the last change? Anyone it switched off is switched back on.")) return;
     const { data, error } = await db.rpc("undo_employee_run");
@@ -1044,11 +1090,13 @@ HOW_IT_WORKS.peoplelist = () => [
     `A company on Microsoft 365 can have its directory keep the list instead: connect it on ${cabGoto("company", "Company")}.`]],
   ["Getting someone in", [
     "<b>Join slip</b> gives someone a code to make their account with. It's shown once, lasts 14 days and works once.",
-    "<b>Password slip</b> is the same for someone who has an account and has forgotten their password.",
+    "<b>Password slip</b> is the same for someone who has an account and has forgotten their password. Using it signs them out everywhere else.",
+    "They're told on their phone when a password slip is made for them and when it's used, and owners see the last 90 days' under <b>Password slips</b>.",
     "At a company that signs in with Microsoft, most people only need telling to use it. The page marks who needs a slip."]],
   ["When someone leaves", [
     "They're marked as left, by Remove or by Microsoft. Their records all stay, and <b>Put back</b>, under Left, returns them.",
-    `Whether their account is switched off by itself is the tick at the foot of the page. Otherwise switch it off on ${cabGoto("people", "Accounts")}.`,
+    `Whether their account is switched off by itself is the tick near the foot of the page. Otherwise deactivate it on ${cabGoto("people", "Accounts")}.`,
+    "Anyone who's left and can still sign in is counted on the <b>Left</b> tile, marked in the list under it, and named as needing attention on Admin's Overview.",
     "<b>Leave off</b> is for something that isn't a person, such as a test account or a shared mailbox. It's skipped from then on and counted nowhere."]],
   ["Numbers and emails", [
     "Someone's records are kept under their employee number, or their work email if they have none. Change either and you're asked whether the records come along.",

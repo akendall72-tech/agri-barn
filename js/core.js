@@ -126,7 +126,11 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 const SUPABASE_URL = "https://gzmtxsgaulzkghaqyibt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Yvapp2YhfG8tTRKw4ihCCg_OjmKkvNQ";
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// A sign-in only ever comes back to the browser that asked for it: what Microsoft
+// hands back is a one-time code, good only with the secret this browser kept (PKCE),
+// and a sign-in written into an address isn't read at all. An address can't sign
+// anyone in, or out, by being opened.
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce", detectSessionInUrl: () => false } });
 
 // Supabase hands back at most 1,000 rows a read (the project's "Max rows") and
 // leaves the rest off without saying so. A list that keeps growing (Safety
@@ -297,20 +301,64 @@ $("msSignIn").onclick = async () => {
     options: { redirectTo: location.origin + location.pathname, scopes: "email", queryParams: { login_hint: $("email").value.trim() } } });
   if (error) $("authError").textContent = error.message;
 };
+// What an address says happened is anybody's to write, so the page never repeats it:
+// it's matched to one of these, and they're what's shown. Each list ends with what's
+// said when nothing matches. A sign-in name is let through only if it reads as one.
+const CAME_BACK = {
+  signIn: [
+    [/banned/i, "This account has been deactivated. Ask the training department if that's a mistake."],
+    [/has been deactivated on Agri-Barn/i, "Your company has been deactivated on Agri-Barn. Ask your manager if that's a mistake."],
+    [/already have an Agri-Barn account/i, (said) => {
+      const name = (said.match(/Sign in with (\S+) and your password/) || [])[1] || "";
+      return `You already have an Agri-Barn account. Sign in with ${/^[\w.+'-]{1,64}@[a-z0-9.-]{1,80}$/i.test(name) ? name : "the email or sign-in name it has"
+        } and your password, or ask your location admin for a password slip.`;
+    }],
+    [/People list yet/i, "You're not on your company's People list yet. Ask your location admin to add you."],
+    [/isn't in .{1,120} Microsoft 365/i, "That Microsoft account isn't in your company's Microsoft 365. Sign in with your work account."],
+    [/didn't confirm your email/i, "Microsoft didn't confirm your email address, so you can't sign in this way. Ask your location admin for a join slip."],
+    [/doesn't sign in (to Agri-Barn )?with Microsoft/i,
+      "Your company doesn't sign in to Agri-Barn with Microsoft. Use your email and password, or ask your location admin for a slip."],
+    [/AADSTS65004|access.denied|declined|cancel/i, "Microsoft sign-in was canceled. Press Continue with Microsoft to try again."],
+    [/AADSTS\d{4,8}/, (said) => `Microsoft turned that sign-in down. Your IT can look up why: ${said.match(/AADSTS\d{4,8}/)[0]}.`],
+    [/expired|invalid|already been used/i, "That link has been used already or has run out. Sign in below."],
+    [/$/, "That sign-in didn't go through. Try again, or ask your location admin for help."]
+  ],
+  microsoft: [
+    [/isn't an administrator/i, "the account that signed in isn't an administrator of that Microsoft 365. Open the link again and sign in with one that is."],
+    [/used already|run out/i, "that link was used already or has run out. An owner can make a new one on Admin → Company."],
+    [/already connected to/i, "that Microsoft 365 is already connected to another company on Agri-Barn. Ask Prime Theory Labs."],
+    [/MICROSOFT_CLIENT_SECRET/, "Agri-Barn's side of it isn't set up. Ask Prime Theory Labs."],
+    [/AADSTS65004|access.denied|declined|cancel|consent/i, "it wasn't approved at Microsoft. Open the link again and press Accept."],
+    [/AADSTS\d{4,8}/, (said) => `Microsoft turned it down, and your IT can look up why: ${said.match(/AADSTS\d{4,8}/)[0]}.`],
+    [/$/, "it didn't go through. Open the link again; if it keeps happening, ask Prime Theory Labs."]
+  ],
+  motive: [
+    [/used already|run out/i, "that link was used already or has run out. Make a new one below."],
+    [/already connected to/i, "that Motive account is already connected to another company on Agri-Barn. Ask Prime Theory Labs."],
+    [/isn't set up yet|Companies ticked|which account/i, "Agri-Barn's side of it isn't set up. Ask Prime Theory Labs."],
+    [/denied|declined|cancel|didn't approve/i, "it wasn't approved at Motive. Start again and approve it there."],
+    [/Couldn't reach Motive/i, "Motive couldn't be reached. Try again in a minute."],
+    [/$/, "it didn't go through. Start again below."]
+  ]
+};
+function cameBackWords(about, said) {
+  const text = String(said || "");
+  const words = CAME_BACK[about].find(([means]) => means.test(text))[1];
+  return typeof words === "function" ? words(text) : words;
+}
+
 // Back from Microsoft with a no from the gate, or from IT's approval of the
 // company's Microsoft 365: said once, then taken off the address.
 (function cameBack() {
   const params = new URLSearchParams(location.search + location.hash.replace(/^#/, "&"));
-  const refused = params.get("error_description");
-  if (refused) $("authError").textContent = /banned/i.test(refused)
-    ? "This account has been deactivated. Ask the training department if that's a mistake." : refused.replace(/\+/g, " ");
+  const refused = params.get("error_description") || params.get("error");
+  if (refused) $("authError").textContent = cameBackWords("signIn", refused);
   // IT may not have an account here: the sign-in card says it too.
   const ms = params.get("microsoft");
   if (ms === "connected") {
-    window.microsoftResult = { ok: `Microsoft 365 is connected${params.get("company") ? ` to ${params.get("company")}` : ""}${
-      params.get("domains") ? `, for ${params.get("domains")}` : ""}. Microsoft sign-in is on.` };
+    window.microsoftResult = { ok: "Microsoft 365 is connected, and Microsoft sign-in is on. Admin → Company says for which email domains." };
   } else if (ms) {
-    window.microsoftResult = { no: `Microsoft 365 wasn't connected: ${(params.get("why") || "it didn't go through").replace(/\.$/, "")}.` };
+    window.microsoftResult = { no: `Microsoft 365 wasn't connected: ${cameBackWords("microsoft", params.get("why"))}` };
   }
   if (window.microsoftResult) {
     $("authError").textContent = window.microsoftResult.ok || window.microsoftResult.no;
@@ -319,9 +367,9 @@ $("msSignIn").onclick = async () => {
   // Motive (0164), back from approving Agri-Barn: said on the Company tab.
   const mo = params.get("motive");
   if (mo === "connected") {
-    window.motiveResult = { ok: `Motive is connected${params.get("account") ? `: ${params.get("account")}` : ""}.` };
+    window.motiveResult = { ok: "Motive is connected." };
   } else if (mo) {
-    window.motiveResult = { no: `Motive wasn't connected: ${(params.get("why") || "it didn't go through").replace(/\.$/, "")}.` };
+    window.motiveResult = { no: `Motive wasn't connected: ${cameBackWords("motive", params.get("why"))}` };
   }
   if (refused || ms || mo) history.replaceState(null, "", location.pathname);
 })();
@@ -539,6 +587,15 @@ function refreshShown() {
   else if (page === "location") showLocation();
   else if (page === "admin") showAdmin(adminTab);
   window.scrollTo(0, y);
+}
+
+// The photos of an inspection ("inspection") or a Safety Report ("safety_report") that
+// aren't what was sent: replaced since, or gone (0211). The database kept what each one
+// was. Said beside the photo and in the PDF; when it can't be asked, nothing is said.
+const PHOTO_CHANGED = "Changed after it was sent";
+async function sentPhotosChanged(what, id) {
+  const { data } = await db.rpc("sent_photos_changed", { what, sent_id: id });
+  return new Set(Array.isArray(data) ? data : []);
 }
 
 // A picture of a certificate on its way up, for EPA 609 and My Certifications:

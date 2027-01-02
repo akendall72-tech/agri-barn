@@ -1,0 +1,7 @@
+# Agri-Barn, by Prime Theory Labs. Found a security problem? Please tell us:
+# what you saw, where, and how to see it again. Don't use it to look at, change
+# or keep anyone's information. We read every report and answer.
+Contact: mailto:support@primetheorylabs.com
+Expires: 2027-12-02T00:00:00Z
+Preferred-Languages: en
+Canonical: https://agri-barn.com/.well-known/security.txt

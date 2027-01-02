@@ -104,13 +104,13 @@ function payrollView() {
 // means the importers (the one below, and Who Does What's) don't care which format was dropped.
 async function rowsFromFile(file) {
   if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
-    return parseCSV(await file.text());
+    return sheetWords(parseCSV(await file.text()));
   }
   const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   // raw:true keeps dates as Excel serial numbers, which excelDate below turns
   // into real dates. Letting SheetJS format them gives locale-dependent text.
-  return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "" });
+  return sheetWords(XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "" }));
 }
 
 // Excel counts days from 1899-12-30 — the offset that absorbs its 1900

@@ -253,7 +253,8 @@ function makeClient() {
     ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         global: { headers: { Authorization: `Bearer ${appToken}` } } })
-    : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // The sign-in the main page left, and never one written into the address.
+    : supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce", detectSessionInUrl: false } });
 }
 window.agriSetToken = (token) => {
   appToken = token;

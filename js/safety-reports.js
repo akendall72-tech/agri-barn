@@ -382,6 +382,10 @@ function safetyReportOneView() {
       const img = document.querySelector(`[data-sr-photo="${i}"]`);
       if (img && data && data.signedUrl) img.src = data.signedUrl;
     }
+    if (photoPaths.length) (await sentPhotosChanged("safety_report", r.id)).forEach(path => {
+      const img = document.querySelector(`[data-sr-photo="${photoPaths.indexOf(path)}"]`);
+      if (img) img.insertAdjacentHTML("afterend", `<em class="photo-changed">${PHOTO_CHANGED}</em>`);
+    });
   });
   return hero(srTitle(r), [a.kind ? srShortKind(a.kind) : "", `Sent ${new Date(r.created_at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}`].filter(Boolean).join(" · "))
     + `<div class="srl srd" style="${lit("ember")}">
@@ -399,7 +403,7 @@ function safetyReportOneView() {
       return `<div class="srf-card"><span class="srf-label">${esc(f.label)}</span><p class="srd-value${v ? "" : " empty"}">${v ? esc(v).replace(/\n/g, "<br>") : "—"}</p></div>`;
     }).join("")}` : ""}
     ${photoPaths.length ? `<div class="group-title">Photos<span class="srl-count">${photoPaths.length}</span></div>
-      <div class="srd-photos">${photoPaths.map((_, i) => `<img data-sr-photo="${i}" alt="Photo ${i + 1}">`).join("")}</div>` : ""}
+      <div class="srd-photos">${photoPaths.map((_, i) => `<div><img data-sr-photo="${i}" alt="Photo ${i + 1}"></div>`).join("")}</div>` : ""}
   </div>`;
 }
 
@@ -474,6 +478,7 @@ async function srDownloadPdf(r, box = document.querySelector(".srd-acts")) {
   if (paths.length) {
     const cellW = (CW - 12) / 2, cellH = cellW * 0.75;
     ensure(cellH + 44); section("Photos");
+    const changed = await sentPhotosChanged("safety_report", r.id);
     for (const [i, path] of paths.entries()) {
       if (i % 2 === 0) { if (i > 0) y += cellH + 12; ensure(cellH + 4); }
       const x = M + (i % 2) * (cellW + 12);
@@ -485,6 +490,10 @@ async function srDownloadPdf(r, box = document.querySelector(".srd-acts")) {
         const s = Math.min(cellW / img.width, cellH / img.height), w = img.width * s, h = img.height * s;
         doc.addImage(url, "JPEG", x + (cellW - w) / 2, y + (cellH - h) / 2, w, h);
       } catch { /* a photo that can't be fetched is left out */ }
+      if (changed.has(path)) {
+        doc.setFillColor(...red); doc.rect(x, y + cellH - 15, cellW, 15, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor(255); doc.text(PHOTO_CHANGED, x + 6, y + cellH - 5);
+      }
     }
     y += cellH + 12;
   }
@@ -836,6 +845,10 @@ function renderSrrEditor(box, r) {
       const img = box.querySelector(`[data-srr-img="${i}"]`);
       if (img && data && data.signedUrl) img.src = data.signedUrl;
     }
+    if (photos.length) (await sentPhotosChanged("safety_report", r.id)).forEach(path => {
+      const img = box.querySelector(`[data-srr-img="${photos.indexOf(path)}"]`);
+      if (img) img.insertAdjacentHTML("afterend", `<em class="photo-changed">${PHOTO_CHANGED}</em>`);
+    });
   });
 }
 

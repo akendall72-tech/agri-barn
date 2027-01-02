@@ -195,6 +195,10 @@ function inspRecordHtml(record) {
 // Private photos need signed links, fetched when an inspection is opened.
 async function inspLoadPhotos(scope) {
   const images = [...scope.querySelectorAll("img[data-photo]")].filter(img => !img.src);
+  const whose = scope.dataset.insp || (scope.querySelector("[data-insp]") || { dataset: {} }).dataset.insp;
+  if (images.length && whose) sentPhotosChanged("inspection", whose).then(changed => images.forEach(img => {
+    if (changed.has(img.dataset.photo)) img.closest(".insp-photo").insertAdjacentHTML("beforeend", `<em class="photo-changed">${PHOTO_CHANGED}</em>`);
+  }));
   const missing = [...new Set(images.map(img => img.dataset.photo).filter(p => !inspPhotoUrls[p]))];
   if (missing.length) {
     const { data } = await db.storage.from("inspection-photos").createSignedUrls(missing, 3600);
@@ -1260,7 +1264,13 @@ async function downloadInspectionPDF(record, button) {
 
     const photoPaths = (snapshot, answers) => (snapshot || []).filter(f => f.type === "photos")
       .flatMap(f => (answers && Array.isArray(answers[key(f)])) ? answers[key(f)] : []);
-    const load = async (paths) => (await Promise.all(paths.map(inspPhotoData))).filter(Boolean);
+    const changed = await sentPhotosChanged("inspection", record.id);
+    let gone = 0;
+    const load = async (paths) => (await Promise.all(paths.map(async (path) => {
+      const photo = await inspPhotoData(path);
+      if (!photo && changed.has(path)) gone++;
+      return photo && { ...photo, changed: changed.has(path) };
+    }))).filter(Boolean);
     const beforePhotos = await load(photoPaths(record.fields_snapshot, record.answers));
     const afterPhotos = await load(photoPaths(record.post_fields_snapshot, record.post_answers));
 
@@ -1342,12 +1352,17 @@ async function downloadInspectionPDF(record, button) {
         const s = Math.min(cw / p.width, ch / p.height);
         const w = p.width * s, h = p.height * s;
         doc.addImage(p.url, "JPEG", cx + (cw - w) / 2, y + (ch - h) / 2, w, h);
+        if (p.changed) {
+          doc.setFillColor(204, 0, 51); doc.rect(cx, y + ch - 13, cw, 13, "F");
+          write(PHOTO_CHANGED, cx + 5, y + ch - 11, { size: 8, style: "bold", color: [255, 255, 255] });
+        }
       });
       if (photos.length) y += ch + gap;
     };
     const photoRowHeight = ((WIDTH - 20) / 3) * 0.75;
     if (beforePhotos.length) { ensure(photoRowHeight + 40); section(twoPart ? "Photos - Before Class" : "Photos"); grid(beforePhotos); }
     if (afterPhotos.length) { ensure(photoRowHeight + 40); section("Photos - After Class"); grid(afterPhotos); }
+    if (gone) { y += 4; caption(`${gone === 1 ? "1 photo" : `${gone} photos`} sent with this inspection can't be found any more.`); }
 
     write(`Generated from the ${companyName()} web page · ${new Date().toLocaleDateString("en-US",
       { month: "short", day: "numeric", year: "numeric" })}`, MARGIN, PAGE_H - MARGIN, { size: 8, color: [130, 130, 130] });

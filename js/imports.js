@@ -61,9 +61,17 @@ function toBool(v) {
 // read either. The byte order mark is what makes Excel treat it as UTF-8, so
 // names with accents survive the round trip.
 
+// A spreadsheet runs a cell that starts with = or @, or with + or - and words, as a
+// formula, whoever typed it. An apostrophe in front makes it text, and
+// sheetWords() takes it off again when the sheet comes back.
+const RUNS_AS_FORMULA = /^(?:[=@\t\r]|[+-](?![\d\s().,%/+-]*$))/;
+const asSheetText = (value) => RUNS_AS_FORMULA.test(value) ? `'${value}` : value;
+const sheetWords = (rows) => rows.map(row => row.map(cell =>
+  typeof cell === "string" && cell[0] === "'" && RUNS_AS_FORMULA.test(cell.slice(1)) ? cell.slice(1) : cell));
+
 function csvText(rows) {
   return "﻿" + rows.map(row => row.map(cell => {
-    const value = String(cell ?? "");
+    const value = asSheetText(String(cell ?? ""));
     return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
   }).join(",")).join("\r\n") + "\r\n";
 }

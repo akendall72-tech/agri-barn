@@ -23,8 +23,10 @@ const AO_CARDS = {
       ? "Everyone who works here, kept up to date by Microsoft 365. Add someone it doesn't have, and hand out join slips and password slips."
       : "Everyone who works here. Add people one at a time or all at once, remove someone who's left, and hand out join slips and password slips.",
     now: () => {
-      const here = plRows.filter(wdWorking), slips = plNeedsSlip(here).length;
-      return [`${sxNum(here.length)} here now`, slips && `${aoMany(slips, "person", "people")} ${slips === 1 ? "needs" : "need"} a join slip`, `${sxNum(slips)} ${slips === 1 ? "needs" : "need"} a join slip`];
+      const here = plRows.filter(wdWorking), slips = plNeedsSlip(here).length, left = plStillIn().length;
+      const needs = [left && `${aoMany(left, "person", "people")} who ${left === 1 ? "has" : "have"} left can still sign in`,
+        slips && `${aoMany(slips, "person", "people")} ${slips === 1 ? "needs" : "need"} a join slip`].filter(Boolean);
+      return [`${sxNum(here.length)} here now`, needs.join(", and "), left ? `${sxNum(left)} who left can still sign in` : `${sxNum(slips)} ${slips === 1 ? "needs" : "need"} a join slip`];
     } },
   people: {
     what: () => "Who can sign in. Make someone a location admin or an owner, set their location, choose the Safety and Training Managers, or deactivate an account.",

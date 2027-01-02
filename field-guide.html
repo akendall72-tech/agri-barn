@@ -23,7 +23,7 @@
       <p>What the app does, how each screen works, on the phone and on the web page at
   agri-barn.com, who can do what, and how people get in. Written for everyone who uses it, from a
   technician's first sign-in to the owners who run it for their company.</p>
-      <p class="updated">Updated December 31, 2026</p>
+      <p class="updated">Updated January 2, 2027</p>
     </div>
     <nav class="card toc" aria-label="On this page">
       <h2>On this page</h2>
@@ -306,6 +306,7 @@
       <tbody>
         <tr><td>You're not on your company's People list yet</td><td>Ask your location admin to add you, then try again</td></tr>
         <tr><td>Your company doesn't sign in with Microsoft</td><td>Ask your location admin for a join slip</td></tr>
+        <tr><td>That Microsoft account isn't in your company's Microsoft 365</td><td>You're signed in to Microsoft with another account, such as a personal one: sign in with your work account</td></tr>
         <tr><td>Microsoft didn't confirm your email address</td><td>Your Microsoft account needs an email address at one of your company's domains: ask your IT</td></tr>
         <tr><td>No Continue with Microsoft button</td><td>Your company doesn't sign in that way, or the email isn't at its domain: use your password, or a join slip</td></tr>
       </tbody>
@@ -476,6 +477,10 @@
     slip</strong>. It works like a join slip, and the person picks a new password with it. A location admin
     gives them to the employees at their locations; a password slip for an admin or an owner comes from an
     owner.</p>
+  <p>Whoever has the slip can set a new password, so nobody can do it quietly. The person gets a notification when one
+    is made for them, unless they made it themselves, and another when it's used, which also signs them out everywhere
+    else. Owners see every one made in the last 90 days, who made it and what came of it, under <strong>Password
+    slips</strong> on the People list. A notification about one you didn't ask for? Tell an owner at your company.</p>
 
   <h3 id="microsoft">Sign in with Microsoft</h3>
   <p>For a company on Microsoft 365. Its people sign in with their work Microsoft account instead of a password
@@ -517,8 +522,10 @@
     address in Microsoft at one of your verified domains. Someone with a mailbox has one. An account with no
     licence may not: in the Microsoft Entra admin center, open the user, <em>Edit properties</em>, and fill in
     <em>Email</em> under <em>Contact information</em>.</p>
+  <p>Only accounts in the Microsoft 365 you connected can sign in this way, whatever email address another
+    company's Microsoft says someone has.</p>
   <p><strong>Switching it off.</strong> Untick <em>Sign in with Microsoft</em> on Admin → Company to stop it for
-    now; anyone whose account was made with Microsoft then needs a password slip to sign in.
+    now, for everyone; anyone whose account was made with Microsoft then needs a password slip to sign in.
     <strong>Disconnect</strong> forgets your Microsoft 365 altogether; the accounts stay.</p>
 
   <h3 id="microsoft-list">The People list from Microsoft 365</h3>
@@ -582,8 +589,11 @@
     <li><strong>By hand</strong> — an owner presses <strong>Deactivate</strong> beside them on Admin → Accounts.</li>
     <li><strong>By itself</strong> — with <em>Switch off the account of someone who leaves the list</em> ticked on
       the People list, an account is switched off when its person leaves the list, and back on if they return.
-      Never an owner's. It's off unless an owner turns it on.</li>
+      Never an owner's. A company that joined Agri-Barn in 2026 has it off until an owner ticks it; a newer one
+      starts with it on.</li>
   </ul>
+  <p>Anyone who has left and can still sign in is counted on the People list's <strong>Left</strong> tile, marked
+    in the list under it, and named on Admin's Overview as needing attention.</p>
   <p>A switched-off account can't sign in, is signed out of the app and the web page, gets no more
     notifications, and loses any admin or owner access at once. Everything they did stays, with their name on
     it. <strong>Reactivate</strong> lets them back in as they were.</p>
@@ -1781,6 +1791,9 @@
     it, a <em>Status</em> filter, and whether a follow-up was asked for. Open one for every answer and the
     photos, and <strong>PDF</strong> for a report to print or send on. Approving is done on the web page's
     <a href="#safety-reports-admin">Safety dashboard</a>.</p>
+  <p><strong>A photo stays as it was sent.</strong> From three days after a report is sent, its photos can't be replaced by
+    anyone. One replaced before then says <em>Changed after it was sent</em>, on the web page and in its PDF. (The three
+    days are for a phone that lost its signal halfway and sends the same photos again.)</p>
   <p><strong>For owners and location admins</strong> a report is a number: on the Location Dashboard, how many each
     person sent a month; in <a href="#programs">Programs</a>, each report's kind, day and where it happened (an
     admin their locations'), never who sent it or what it says.</p>
@@ -2037,6 +2050,8 @@
   </ul>
   <p>An owner or the location's admin can correct an answer or delete an inspection on Admin →
     <a href="#admin-inspections">Inspections</a>; it then says who edited it.</p>
+  <p>The photos stay as they were sent. From three days after, they can't be replaced by anyone, and one replaced before
+    then says <em>Changed after it was sent</em>, on the web page and in the PDF made there.</p>
   <p>The summary finds its questions by name, because an owner can change the form: hours is the number question with
     <em>hour</em> in its name, and condition is any
     question with <em>condition</em> in its name. Renaming one? Keep that word in it.</p>
@@ -3117,6 +3132,8 @@
         <tr><td>Someone else registers you for a class, puts you on its waitlist, or cancels you</td><td>You, unless you did it yourself. Tapping it opens My Classes</td></tr>
         <tr><td>A seat opens and you move up from the waitlist</td><td>You: <em>You're in</em></td></tr>
         <tr><td>Your class is moved, canceled or put back on</td><td>Everyone registered or waiting, with the new day, time and place</td></tr>
+        <tr><td>Someone makes a <a href="#password-slips">password slip</a> for you</td><td>You, unless you made it: who made it. No switch turns these two off</td></tr>
+        <tr><td>A password slip made for you is used</td><td>You: <em>Your password was changed</em></td></tr>
         <tr><td>Your class is completed, or your result changes after</td><td>You: passed (with your score, and that it's on your training record) or not passed</td></tr>
       </tbody>
     </table>
@@ -3240,7 +3257,10 @@
     <li>Otherwise <strong>Add someone by hand</strong>, <strong>Edit</strong> and <strong>Remove</strong> beside each person,
       and the <strong>Bulk upload</strong>, a sheet to fill in and send back to add a lot at once.</li>
     <li><strong>Join slip</strong> gives someone their way in, and <strong>Password slip</strong> a new password.</li>
-    <li>Whether leavers' accounts are switched off by themselves is set at the foot of the page.</li>
+    <li>Whether leavers' accounts are switched off by themselves is set near the foot of the page. Anyone who's left and can
+      still sign in is counted on the <strong>Left</strong> tile.</li>
+    <li><strong>Password slips</strong>, under that, lists every one made in the last 90 days: for whom, by whom, and whether
+      it was used.</li>
   </ul>
   <p>All of it is in <a href="#people">Bringing people in</a>: <a href="#keeping-the-list">keeping the list</a>,
     <a href="#join-slips">join slips</a>, <a href="#microsoft-list">Microsoft 365</a> and
@@ -3513,6 +3533,9 @@
     the AGCO catalog, which comes from AGCO as it is. Payroll, Who Does What and Special Tools also offer
     <strong>what's in the app now</strong>, to edit and send back, and Forklift Certifications its starting list. Save as CSV
     or Excel; both upload.</p>
+  <p>In a CSV file from Agri-Barn, something typed here that starts with <em>=</em>, <em>@</em>, <em>+</em> or
+    <em>-</em> has an apostrophe in front, so a spreadsheet shows it as words instead of running it as a formula. Leave it
+    there: an upload takes it off again.</p>
   <p>An import <strong>replaces</strong> the whole list rather than adding to it, so upload the complete file each time. It
     happens in a single step: either the new list lands or the old one stays. There are two exceptions. The People list's
     sheet only adds and updates. And forklift's starting list replaces only the last starting list, and leaves every driving
